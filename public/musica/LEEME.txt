@@ -1,0 +1,6 @@
+Canciones propias (opcional)
+
+1. Copia aquí tus canciones (.mp3, .ogg, .m4a...).
+2. Escribe sus nombres en lista.json, por ejemplo:
+   ["cancion1.mp3", "otra cancion.mp3"]
+3. En el panel de Sonido aparecerá el estilo "Mis canciones".
