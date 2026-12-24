@@ -17,11 +17,15 @@
     "test": "vitest run",
     "audio": "tsx art/audio.ts",
     "posters": "tsx art/poster.ts",
-    "frames": "tsx art/ui.ts"
+    "frames": "tsx art/ui.ts",
+    "extras": "tsx art/extras.ts",
+    "icons": "tsx art/icons.ts"
   },
   "dependencies": {
+    "@gsap/react": "2.1.2",
     "better-auth": "1.7.32",
     "drizzle-orm": "0.45.4",
+    "gsap": "3.15.1",
     "next": "16.5.3",
     "pg": "8.23.1",
     "react": "19.3.1",

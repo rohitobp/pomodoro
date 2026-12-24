@@ -1,0 +1,116 @@
+.method {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 40px 72px;
+  padding: 140px var(--gutter);
+  background: #0b0e14;
+}
+.method h2 {
+  font-size: clamp(32px, 4vw, 60px);
+  font-weight: 900;
+  line-height: 1.08;
+}
+.steps {
+  counter-reset: step;
+  display: grid;
+  gap: 0;
+}
+.steps li {
+  counter-increment: step;
+  display: grid;
+  grid-template-columns: 1.4em 1fr;
+  padding: 14px 0;
+  font-size: clamp(20px, 1.8vw, 26px);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.steps li::before {
+  content: counter(step);
+  color: #ff7a66;
+}
+.cycle {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 22px;
+  margin-top: 34px;
+}
+.bar {
+  display: flex;
+  gap: 4px;
+  height: 92px;
+}
+.bar span {
+  display: grid;
+  place-items: center;
+  flex: var(--min) 1 0;
+  min-width: 26px;
+  font-weight: 900;
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+  transition: flex-grow 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.bar [data-kind="focus"],
+.key [data-kind="focus"]::before {
+  background: #d13a28;
+}
+.bar [data-kind="short"],
+.key [data-kind="short"]::before {
+  background: #0b7d69;
+}
+.bar [data-kind="long"],
+.key [data-kind="long"]::before {
+  background: #2c6fd2;
+}
+.key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 26px;
+  color: #b9c4d0;
+}
+.key li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.key li::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+}
+.choose {
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  align-items: center;
+  gap: 16px 36px;
+  margin-top: 10px;
+}
+.choose p {
+  color: #b9c4d0;
+  font-size: 18px;
+}
+.choose strong {
+  color: #fff;
+  font-weight: 700;
+}
+@media (max-width: 1080px) {
+  .method {
+    grid-template-columns: 1fr;
+    padding-block: 90px;
+  }
+  .choose {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .cycle {
+    margin-top: 0;
+  }
+  .bar {
+    height: 76px;
+    gap: 3px;
+  }
+  .bar span {
+    min-width: 20px;
+    font-size: 15px;
+  }
+}

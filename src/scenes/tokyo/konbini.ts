@@ -14,9 +14,9 @@ const scene: SceneModule = {
   create(b: Batch): LiveScene {
     return {
       draw(c) {
-        const { t, timer, rest } = c;
+        const { t, timer, rest, arc } = c;
         // a downpour that eases off as the session goes on
-        const heavy = timer.state === "idle" ? 0.7 : 1 - 0.55 * ramp(0.1, 1, timer.progress);
+        const heavy = 1 - 0.62 * ramp(0.1, 1, arc);
 
         b.layer("sky", 0.05);
         b.loop("cloudsFar", 10, t * 1.6, 0.08);
@@ -78,11 +78,11 @@ const scene: SceneModule = {
         rain(b, c, { n: 130, heavy, color: [0.66, 0.76, 0.98], a: 0.32, len: 15, speed: 330, seed: 9 });
         rain(b, c, { n: 34, heavy, color: [0.8, 0.88, 1], a: 0.4, len: 30, speed: 520, seed: 14 });
       },
-      grade({ t, timer }) {
+      grade({ t, arc }) {
         // distant lightning, only early in a session when the storm is strongest
         const slot = Math.floor(t / 21);
         const d = t - slot * 21 - 6 - rand(slot, 91) * 10;
-        const strike = timer.progress < 0.5 && rand(slot, 92) < 0.5 && d > 0 && d < 0.5 ? Math.max(0, 1 - d * 2.4) * (rand(Math.floor(d * 18), slot) > 0.35 ? 1 : 0.3) : 0;
+        const strike = arc < 0.5 && rand(slot, 92) < 0.5 && d > 0 && d < 0.5 ? Math.max(0, 1 - d * 2.4) * (rand(Math.floor(d * 18), slot) > 0.35 ? 1 : 0.3) : 0;
         return { vignette: 0.36, flash: [strike * 0.14, strike * 0.17, strike * 0.28] };
       },
     };

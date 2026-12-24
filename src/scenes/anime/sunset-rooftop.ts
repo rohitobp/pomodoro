@@ -15,8 +15,7 @@ const scene: SceneModule = {
   create(b: Batch): LiveScene {
     return {
       draw(c) {
-        const { t, timer, rest } = c;
-        const p = timer.state === "idle" ? 0.12 : timer.progress;
+        const { t, rest, arc: p } = c;
         /** 0 = golden hour, 1 = night has fallen */
         const dusk = mixN(ramp(0.25, 1, p) * 0.82, 1, rest);
         const sun = 1 - dusk;
@@ -26,7 +25,8 @@ const scene: SceneModule = {
         b.layer("sky", 0.03);
         b.layer("dusk", 0.03, { a: dusk });
         b.layer("stars", 0.04, { add: true, a: ramp(0.45, 1, dusk), fx: Fx.Twinkle, p1: 1.3 });
-        const sy = 262 + ramp(0, 1, p) * 74 + rest * 60;
+        // it reaches the rooftops half way and is behind them at the end
+        const sy = 262 + Math.max(Math.pow(p, 1.6), rest) * 132;
         b.sprite("sunGlow", 478 - 190, sy - 190, { add: true, a: mixN(1, 0.35, dusk) }, 0.05);
         b.sprite("sun", 478 - 48, sy - 48, { tint: [1, mixN(1, 0.72, dusk), mixN(1, 0.62, dusk)] }, 0.05);
         b.layer("heapL", 0.07, { tint: cool(0.9) });
@@ -78,9 +78,8 @@ const scene: SceneModule = {
         b.layer("pole", 1.15, { tint: cool(0.8) });
         drift(b, c, { n: 22, colors: [[1, 0.72, 0.74], [1, 0.62, 0.66], [1, 0.82, 0.8]], fall: 17, wind: 190, size: 2, seed: 44, flutter: 18, a: 0.95 });
       },
-      grade({ rest, timer }) {
-        const p = timer.state === "idle" ? 0.12 : timer.progress;
-        return { vignette: 0.24 + 0.12 * Math.max(rest, p) };
+      grade({ rest, arc }) {
+        return { vignette: 0.24 + 0.12 * Math.max(rest, arc) };
       },
     };
   },

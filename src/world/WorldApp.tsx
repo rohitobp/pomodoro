@@ -8,7 +8,7 @@ import { useStore } from "@/state/persisted";
 import { pickScene, prefs } from "@/state/prefs";
 import { setSound, sound } from "@/state/sound";
 import { clockText, remaining } from "@/timer/core";
-import { actions, onFinish, runClock, setWhere, signal, timer } from "@/timer/service";
+import { actions, onFinish, runClock, signal, timer, where } from "@/timer/service";
 import { Backdrop } from "./Backdrop";
 import { Provide } from "./context";
 import { Dock } from "./Dock";
@@ -33,7 +33,7 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
   const here = useMemo(() => ({ world, locale, text }), [world, locale, text]);
 
   useEffect(() => runClock(), []);
-  useEffect(() => setWhere(scene), [scene]);
+  useEffect(() => where.set(scene), [scene]);
   useEffect(() => {
     // links such as /tokyo?scene=konbini open that scene
     const id = `${world}/${new URLSearchParams(location.search).get("scene")}`;

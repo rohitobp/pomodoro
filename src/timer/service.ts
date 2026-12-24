@@ -16,9 +16,8 @@ export const onFinish = (fn: (e: FinishEvent) => void) => {
   return () => void listeners.delete(fn);
 };
 
-/** The scene on screen, stored with each session. */
-let where = "";
-export const setWhere = (id: string) => void (where = id);
+/** The scene last on screen. It is stored with each session and lets other pages link back to it. */
+export const where = persisted<string>("where", "", (raw) => (typeof raw === "string" ? raw : ""));
 
 function apply(c: Change) {
   if (c.state !== timer.get()) timer.set(c.state);
@@ -26,7 +25,7 @@ function apply(c: Change) {
   if (!f) return;
   // the id depends only on the session, so two open tabs cannot count it twice
   const id = `${f.phase}-${f.startedAt}`;
-  if (!log.get().some((e) => e.id === id)) log.set((l) => append(l, { ...f, id, scene: where, ...(task.get().trim() ? { task: task.get().trim() } : {}) }));
+  if (!log.get().some((e) => e.id === id)) log.set((l) => append(l, { ...f, id, scene: where.get(), ...(task.get().trim() ? { task: task.get().trim() } : {}) }));
   if (f.complete) listeners.forEach((fn) => fn({ finished: f, next: c.state }));
 }
 

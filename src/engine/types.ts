@@ -71,6 +71,8 @@ export type SceneCtx = {
   timer: TimerSignal;
   /** 0 = focus, 1 = break; eases between the two. */
   rest: number;
+  /** How far the focus session has gone, 0 to 1. It stays at 1 during the break and eases, so a skip never makes the scenery jump. */
+  arc: number;
 };
 
 export type LiveScene = { draw(ctx: SceneCtx): void; grade?(ctx: SceneCtx): Grade };

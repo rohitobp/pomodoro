@@ -1,0 +1,241 @@
+.landing {
+  --gutter: clamp(20px, 4.4vw, 84px);
+  position: relative;
+}
+
+/* your own music */
+.own {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 40px 80px;
+  padding: 130px var(--gutter);
+  background: #e9dfc8;
+  color: #221c18;
+}
+.tape {
+  --px: clamp(2px, 0.28vw, 5px);
+  position: relative;
+  justify-self: center;
+  width: calc(148 * var(--px));
+  height: calc(96 * var(--px));
+  rotate: -5deg;
+}
+.tape img {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.tape i {
+  position: absolute;
+  top: calc(36 * var(--px));
+  width: calc(15 * var(--px));
+  height: calc(15 * var(--px));
+  background: url("/art/hubs.webp") 0 0 / 600% 100%;
+  image-rendering: pixelated;
+  animation: turn 1.5s steps(6) infinite;
+}
+.tape i:nth-of-type(1) {
+  left: calc(41 * var(--px));
+}
+.tape i:nth-of-type(2) {
+  left: calc(92 * var(--px));
+}
+@keyframes turn {
+  to {
+    background-position-x: 120%;
+  }
+}
+.ownWords {
+  display: grid;
+  gap: 18px;
+}
+.ownWords h2 {
+  font-size: clamp(34px, 4.6vw, 70px);
+  font-weight: 900;
+  line-height: 1.06;
+}
+.ownWords p {
+  max-width: 42ch;
+  font-size: 20px;
+}
+.ownWords .note {
+  color: #665a4c;
+  font-size: 17px;
+}
+
+/* a very close look at the art */
+.made {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 0 72px;
+  background: #101a33;
+}
+.made img {
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+.made div {
+  display: grid;
+  gap: 20px;
+  justify-items: start;
+  padding: 60px var(--gutter) 60px 0;
+}
+.made h2 {
+  font-size: clamp(30px, 3.6vw, 56px);
+  font-weight: 900;
+  line-height: 1.1;
+}
+.made p {
+  max-width: 42ch;
+  color: #c4d0e6;
+  font-size: 19px;
+}
+.made a {
+  padding: 4px 0;
+  font-weight: 700;
+  font-size: 18px;
+  text-underline-offset: 6px;
+  text-decoration-thickness: 2px;
+}
+.made a:hover {
+  text-decoration-thickness: 4px;
+}
+
+.faq {
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  gap: 30px 72px;
+  padding: 130px var(--gutter);
+  background: #0b0e14;
+}
+.faq h2 {
+  font-size: clamp(32px, 4vw, 60px);
+  font-weight: 900;
+  line-height: 1.08;
+}
+.faq details {
+  border-bottom: 2px solid #2a323d;
+}
+.faq summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.35;
+  list-style: none;
+}
+.faq summary::-webkit-details-marker {
+  display: none;
+}
+.faq summary::after {
+  content: "";
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 5px;
+  background:
+    linear-gradient(#ff7a66 0 0) center / 18px 4px no-repeat,
+    linear-gradient(#ff7a66 0 0) center / 4px 18px no-repeat;
+}
+.faq details[open] summary::after {
+  background: linear-gradient(#ff7a66 0 0) center / 18px 4px no-repeat;
+}
+.faq details p {
+  max-width: 62ch;
+  padding: 0 40px 24px 0;
+  color: #c3cdd8;
+}
+
+.end {
+  position: relative;
+  display: grid;
+  align-content: end;
+  gap: 28px;
+  min-height: min(92svh, 900px);
+  padding: 120px var(--gutter) 80px;
+  overflow: hidden;
+  isolation: isolate;
+}
+.endPicture {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+/* dark only where the words are, so the knight keeps the light of the fire */
+.end::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(80deg, rgb(6 9 16 / 0.88) 12%, rgb(6 9 16 / 0.5) 34%, transparent 56%);
+}
+.end h2 {
+  max-width: 14ch;
+  font-size: clamp(36px, 5vw, 78px);
+  font-weight: 900;
+  line-height: 1.05;
+}
+.doors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.door {
+  display: grid;
+  place-items: center;
+  min-width: 200px;
+  min-height: 62px;
+  padding: 0 14px;
+  border: 14px solid transparent;
+  border-image: var(--f-button);
+  image-rendering: pixelated;
+  color: var(--on-phase);
+  font-family: var(--display);
+  font-weight: var(--display-weight);
+  font-size: 22px;
+  line-height: 1;
+  text-decoration: none;
+}
+.door[data-world="dark-fantasy"] {
+  font-size: 28px;
+}
+.door:hover {
+  filter: brightness(1.1);
+}
+.door:active {
+  border-image: var(--f-button-down);
+}
+
+@media (max-width: 900px) {
+  .own,
+  .made,
+  .faq {
+    grid-template-columns: 1fr;
+  }
+  .own,
+  .faq {
+    padding-block: 84px;
+  }
+  .own {
+    gap: 48px;
+  }
+  .made div {
+    padding: 48px var(--gutter) 72px;
+  }
+}
+@media (max-width: 760px) {
+  .doors {
+    display: grid;
+  }
+  .end {
+    padding-block: 80px 40px;
+  }
+  .end::before {
+    background: linear-gradient(transparent 30%, rgb(6 9 16 / 0.9) 72%);
+  }
+}

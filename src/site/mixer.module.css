@@ -1,0 +1,213 @@
+.mixer {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: 48px 72px;
+  padding: 140px var(--gutter);
+  background: #0b0e14;
+}
+.words {
+  display: grid;
+  gap: 20px;
+  justify-items: start;
+}
+.words h2 {
+  font-size: clamp(32px, 4vw, 60px);
+  font-weight: 900;
+  line-height: 1.08;
+}
+.words p {
+  max-width: 38ch;
+  color: #b9c4d0;
+  font-size: 19px;
+}
+.play {
+  min-width: 230px;
+  margin-top: 6px;
+  font-size: 18px;
+}
+.desk {
+  display: grid;
+  gap: 26px;
+  min-width: 0;
+  border: 14px solid transparent;
+  border-image: var(--f-panel);
+  image-rendering: pixelated;
+  padding: 16px 18px 18px;
+}
+.desk fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.desk legend {
+  padding: 0 0 12px;
+  font-weight: 700;
+  font-size: 17px;
+}
+.faders {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+.fader {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: #7f8c9a;
+  transition: color 0.2s;
+}
+.fader[data-live] {
+  color: #f3f6f9;
+}
+.slot {
+  position: relative;
+  width: 100%;
+  height: 210px;
+  background:
+    repeating-linear-gradient(#39434f 0 2px, transparent 2px 21px) center / 30px 100% no-repeat,
+    linear-gradient(#05070a, #05070a) center / 10px 100% no-repeat;
+}
+.level {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 6px;
+  height: calc(100% * var(--v));
+  margin-left: -3px;
+  background: #5b6b7d;
+}
+.desk[data-on] .level {
+  background: #e24a37;
+}
+.cap {
+  position: absolute;
+  left: 50%;
+  bottom: calc((100% - 28px) * var(--v));
+  width: 42px;
+  height: 28px;
+  margin-left: -21px;
+  border: 10px solid transparent;
+  border-image: var(--f-chip-on);
+}
+.cap::after {
+  content: "";
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  top: 2px;
+  height: 4px;
+  background: #f3f6f9;
+}
+.fader[data-live] .cap {
+  border-image: var(--f-button);
+}
+.slot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ns-resize;
+  writing-mode: vertical-lr;
+  direction: rtl;
+}
+.slot:has(input:focus-visible) {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.name {
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: center;
+}
+.music {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.music legend {
+  float: left;
+  width: 100%;
+}
+.chip {
+  font-size: 16px;
+  min-height: 44px;
+  padding: 0 4px;
+}
+.chip[data-on="true"] {
+  color: var(--on-phase);
+  border-image: var(--f-button);
+}
+
+@media (max-width: 1080px) {
+  .mixer {
+    grid-template-columns: 1fr;
+    padding-block: 110px;
+  }
+}
+/* On phones the faders lie down, so that a finger can still scroll the page. */
+@media (max-width: 760px) {
+  .mixer {
+    padding-block: 80px;
+  }
+  .desk {
+    margin-inline: -8px;
+    padding: 8px 6px;
+  }
+  .faders {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .fader {
+    grid-template-columns: 32px 104px minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: 10px;
+  }
+  .fader > svg {
+    order: -2;
+  }
+  .name {
+    order: -1;
+    font-size: 16px;
+    text-align: left;
+  }
+  .slot {
+    height: 46px;
+    background:
+      repeating-linear-gradient(90deg, #39434f 0 2px, transparent 2px 21px) center / 100% 24px no-repeat,
+      linear-gradient(#05070a, #05070a) center / 100% 10px no-repeat;
+  }
+  .level {
+    left: 0;
+    bottom: auto;
+    top: 50%;
+    margin: -3px 0 0;
+    width: calc(100% * var(--v));
+    height: 6px;
+  }
+  .cap {
+    left: calc((100% - 28px) * var(--v));
+    bottom: auto;
+    top: 50%;
+    width: 28px;
+    height: 38px;
+    margin: -19px 0 0;
+  }
+  .cap::after {
+    left: 2px;
+    right: auto;
+    top: -4px;
+    width: 4px;
+    height: 26px;
+  }
+  .slot input {
+    writing-mode: horizontal-tb;
+    direction: ltr;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+}

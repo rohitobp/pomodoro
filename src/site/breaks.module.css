@@ -1,0 +1,82 @@
+.breaks {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  align-items: end;
+  gap: 34px 60px;
+  padding: 120px 0 0;
+  background: #161b24;
+}
+.words {
+  display: grid;
+  gap: 16px;
+  padding-left: var(--gutter);
+}
+.words h2 {
+  max-width: 17ch;
+  font-size: clamp(30px, 3.7vw, 56px);
+  font-weight: 900;
+  line-height: 1.1;
+}
+.words p {
+  max-width: 56ch;
+  color: #b9c4d0;
+  font-size: 19px;
+}
+.toggle {
+  padding-right: var(--gutter);
+}
+.row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+.pair {
+  position: relative;
+  aspect-ratio: 8 / 6;
+  overflow: hidden;
+}
+/* the break wipes over the scene in vertical blinds, one place after another */
+.after {
+  position: absolute;
+  inset: 0;
+  mask: linear-gradient(90deg, #000 var(--open), transparent var(--open)) 0 0 / 12.5% 100%;
+  transition: --open 0.5s steps(8);
+}
+@property --open {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+.pair {
+  --open: 0%;
+}
+.row[data-part="rest"] .after {
+  --open: 100%;
+}
+.pair:nth-child(2) .after {
+  transition-delay: 0.12s;
+}
+.pair:nth-child(3) .after {
+  transition-delay: 0.24s;
+}
+@media (max-width: 1080px) {
+  .breaks {
+    grid-template-columns: 1fr;
+    padding-top: 90px;
+  }
+  .toggle {
+    padding-inline: var(--gutter);
+    max-width: 460px;
+  }
+  .words {
+    padding-right: var(--gutter);
+  }
+}
+@media (max-width: 760px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+  .pair {
+    aspect-ratio: 8 / 4.4;
+  }
+}

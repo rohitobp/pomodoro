@@ -44,4 +44,5 @@ export const sceneById = (id: string) => SCENES.find((s) => s.id === id);
 type Still = Framing & { v: string; ink: string };
 export const stills = index as unknown as Record<SceneId, Still>;
 /** Address of a file of a scene. The version makes browsers fetch it again after the art changes. */
-export const art = (id: SceneId, file: "atlas.webp" | "poster.webp" | "thumb.webp" | "break.webp" | "social.jpg") => `/scenes/${id}/${file}?v=${stills[id].v}`;
+export type SceneFile = "atlas.webp" | "poster.webp" | "focus.webp" | "break.webp" | "thumb.webp" | "social.jpg";
+export const art = (id: SceneId, file: SceneFile) => `/scenes/${id}/${file}?v=${stills[id].v}`;

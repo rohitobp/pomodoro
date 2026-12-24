@@ -16,9 +16,9 @@ const scene: SceneModule = {
   create(b: Batch): LiveScene {
     return {
       draw(c) {
-        const { t, timer, rest } = c;
-        // the fire burns high while you work and settles to embers on a break
-        const strength = mixN(1, 0.55, rest) * (timer.state === "idle" ? 0.85 : 1);
+        const { t, timer, rest, arc } = c;
+        // the fire burns down slowly while you work and settles to embers on a break
+        const strength = mixN(mixN(1, 0.76, arc), 0.55, rest);
         const fire = flame(t, 3, 0.34) * strength;
 
         b.layer("sky", 0.04);

@@ -30,5 +30,7 @@ export function frame(f: Framing, dw: number, dh: number): Placed {
   const pad = Math.max(6, Math.min(16, (w - c[2]) / 2));
   let x = Math.min(tx - w / 2, c[0] - pad);
   x = Math.max(x, c[0] + c[2] + pad - w);
-  return { scale: s, x: Math.round(Math.min(W - 10 - w, Math.max(10, x))), y: Math.round(Math.min(H - 3 - h, Math.max(3, ty - h / 2))), w, h };
+  const top = Math.max(4, Math.min(16, (h - c[3]) / 2));
+  const y = Math.max(Math.min(ty - h / 2, c[1] - top), c[1] + c[3] + top - h);
+  return { scale: s, x: Math.round(Math.min(W - 10 - w, Math.max(10, x))), y: Math.round(Math.min(H - 3 - h, Math.max(3, y))), w, h };
 }

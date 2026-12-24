@@ -11,7 +11,7 @@ import s from "./world.module.css";
 const useIsoLayout = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /** Runs the live scene inside a canvas. The engine is only downloaded when this is on the page. */
-export function useStage(canvas: RefObject<HTMLCanvasElement | null>, id: SceneId, signal: () => TimerSignal, calm: boolean) {
+export function useStage(canvas: RefObject<HTMLCanvasElement | null>, id: SceneId, signal: () => TimerSignal, calm: boolean, pace = 1) {
   const stage = useRef<Stage | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const [life, setLife] = useState(0);
@@ -49,7 +49,7 @@ export function useStage(canvas: RefObject<HTMLCanvasElement | null>, id: SceneI
     void import("@/engine/stage").then(({ Stage }) => {
       if (gone) return;
       try {
-        made = new Stage(el, () => live.current.signal(), { onLost: () => setState("failed") });
+        made = new Stage(el, () => live.current.signal(), { pace, onLost: () => setState("failed") });
       } catch {
         setState("failed");
         return;
@@ -71,7 +71,7 @@ export function useStage(canvas: RefObject<HTMLCanvasElement | null>, id: SceneI
       made?.dispose();
       stage.current = null;
     };
-  }, [canvas]);
+  }, [canvas, pace]);
 
   // load the chosen scene and dissolve into it
   useEffect(() => {

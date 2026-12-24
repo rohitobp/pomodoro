@@ -8,11 +8,11 @@ type Entry = Framing & { poster: string; atlas: string };
  * Runs while the page is still loading, before React. It shows the scene this person used last time and
  * lines the poster up with where the live scene will appear, so nothing jumps when the canvas takes over.
  */
-function boot(place: typeof frame, world: string, all: Record<string, Entry>, first: string) {
+function boot(place: typeof frame, world: string | null, all: Record<string, Entry>, first: string) {
   const img = document.currentScript?.previousElementSibling as HTMLImageElement | null;
   if (!img?.parentElement) return;
   let id = first;
-  try {
+  if (world) try {
     const link = `${world}/${new URLSearchParams(location.search).get("scene")}`;
     const last = JSON.parse(localStorage.getItem("pomodoro:prefs") || "{}")?.scenes?.[world];
     id = all[link] ? link : all[last] ? last : first;
@@ -34,11 +34,12 @@ function boot(place: typeof frame, world: string, all: Record<string, Entry>, fi
   document.head.append(link);
 }
 
-export function posterScript(world: World) {
-  const mine = SCENES.filter((s) => s.world === world);
+/** `only` keeps to one scene, for pages where nobody chooses. */
+export function posterScript(world: World, only = false) {
+  const mine = SCENES.filter((s) => s.world === world).slice(0, only ? 1 : undefined);
   const all = Object.fromEntries(mine.map(({ id }) => {
     const { size, clock, look, tall } = stills[id];
     return [id, { size, clock, look, tall, poster: art(id, "poster.webp"), atlas: art(id, "atlas.webp") }];
   }));
-  return `(${boot.toString()})(${frame.toString()},${JSON.stringify(world)},${JSON.stringify(all)},${JSON.stringify(mine[0].id)})`.replaceAll("</", "<\\/");
+  return `(${boot.toString()})(${frame.toString()},${JSON.stringify(only ? null : world)},${JSON.stringify(all)},${JSON.stringify(mine[0].id)})`.replaceAll("</", "<\\/");
 }

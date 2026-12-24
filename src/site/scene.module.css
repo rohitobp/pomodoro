@@ -1,0 +1,30 @@
+.scene {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #070a10;
+}
+.poster {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+.poster[style*="px"] {
+  object-fit: fill;
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.6s;
+}
+.scene[data-state="ready"] .canvas {
+  opacity: 1;
+}

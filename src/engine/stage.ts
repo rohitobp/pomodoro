@@ -44,6 +44,8 @@ export type StageOptions = {
   still?: boolean;
   /** Shows the entire scene at one pixel per pixel instead of framing it. */
   whole?: boolean;
+  /** How quickly the scenery follows the timer. 1 is a calm change of a few seconds. */
+  pace?: number;
   onLost?: () => void;
 };
 
@@ -71,6 +73,7 @@ export class Stage {
   private world = 0;
   private speed = 1;
   private rest = 0;
+  private arc = 0;
   /** 0 = scene visible, 1 = covered by ink */
   private cover = 0;
   private pending?: { mod: SceneModule; image: TexImageSource; done: () => void };
@@ -155,10 +158,18 @@ export class Stage {
     this.mod = mod;
     this.batch = new Batch(this.gl, mod.meta, image);
     this.live = mod.create(this.batch);
-    this.rest = this.signal().phase === "focus" ? 0 : 1;
+    this.settle();
     this.layout();
     if (this.opt.still) this.frame(1);
     else this.start();
+  }
+
+  private goal = (t: TimerSignal) => (t.phase !== "focus" ? 1 : t.state === "idle" ? 0 : t.progress);
+  /** Go to the state of the timer at once, without easing. */
+  private settle() {
+    const t = this.signal();
+    this.rest = t.phase === "focus" ? 0 : 1;
+    this.arc = this.goal(t);
   }
 
   /** Swap to another scene behind a pixel dissolve. */
@@ -191,7 +202,7 @@ export class Stage {
   snapshot(seconds: number) {
     this.world = seconds;
     this.cover = 0;
-    this.rest = this.signal().phase === "focus" ? 0 : 1;
+    this.settle();
     this.last = 0;
     this.frame(1, true);
   }
@@ -206,7 +217,9 @@ export class Stage {
     // the world slows down and drains of colour while the timer is paused
     this.speed = this.calm ? 0 : ease(this.speed, timer.state === "paused" ? 0.12 : 1, 2.5);
     this.sat = ease(this.sat, timer.state === "paused" ? 0.45 : 1, 2.5);
-    this.rest = ease(this.rest, timer.phase === "focus" ? 0 : 1, 1.2);
+    const pace = this.opt.pace ?? 1;
+    this.rest = ease(this.rest, timer.phase === "focus" ? 0 : 1, 1.2 * pace);
+    this.arc = ease(this.arc, this.goal(timer), 1.4 * pace);
     if (this.pending) {
       this.cover = Math.min(1, this.cover + dt * 2.6);
       if (this.cover === 1) {
@@ -224,7 +237,7 @@ export class Stage {
     const step = dt * this.speed;
     this.world += step;
 
-    const ctx: SceneCtx = { t: this.world, dt: step, view, timer, rest: this.rest };
+    const ctx: SceneCtx = { t: this.world, dt: step, view, timer, rest: this.rest, arc: this.arc };
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.viewport(0, 0, view.w, view.h);
     gl.clearColor(0, 0, 0, 1);
