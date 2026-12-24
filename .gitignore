@@ -1,3 +1,23 @@
+# dependencies and builds
 node_modules
+.next
+out
 dist
+*.tsbuildinfo
+next-env.d.ts
+
+# secrets and local settings
+.env*
+!.env.example
+
+# scratch space of the art studio
+art/tmp
+
+# test output
+coverage
+playwright-report
+test-results
+.lighthouse
+
+# data of the first version of the app
 datos/historial.json
