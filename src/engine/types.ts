@@ -1,0 +1,96 @@
+/** Position in the atlas (x, y, w, h) and in the scene (x, y). */
+export type Frame = readonly [number, number, number, number, number, number];
+export type SceneMeta = {
+  size: readonly [number, number];
+  atlas: readonly [number, number];
+  frames: Record<string, Frame>;
+};
+
+export type Phase = "focus" | "short" | "long";
+export type RunState = "idle" | "running" | "paused";
+
+/** What the scenery needs to know about the timer. The engine reads it every frame. */
+export type TimerSignal = {
+  /** Text on the in-scene clock, such as "24:59". */
+  text: string;
+  phase: Phase;
+  state: RunState;
+  /** 0 at the start of the session, 1 at the end. */
+  progress: number;
+  /** Focus sessions finished today. */
+  done: number;
+};
+
+export type DrawOpts = {
+  /** Opacity, or strength when `add` is set. */
+  a?: number;
+  /** Add light instead of painting over. */
+  add?: boolean;
+  tint?: readonly [number, number, number];
+  flipX?: boolean;
+  flipY?: boolean;
+  /** Per-pixel effect, see the shader in batch.ts */
+  fx?: Fx;
+  p1?: number;
+  p2?: number;
+  p3?: number;
+  w?: number;
+  h?: number;
+};
+
+export const enum Fx {
+  None = 0,
+  /** Wet-ground ripples. p1 = strength, p2 = scene row where the water starts. */
+  Ripple = 1,
+  /** Leaves and grass in the wind. p1 = pixels of sway, p2 = 1 anchored at the bottom, -1 at the top. */
+  Sway = 2,
+  /** Stars. p1 = speed. */
+  Twinkle = 3,
+  /** Image that repeats sideways. p1 = offset in pixels. */
+  Loop = 4,
+  /** Light that crawls over water. p1 = speed, p2 = threshold. */
+  Shimmer = 5,
+}
+
+export type View = {
+  /** Visible size in art pixels. */
+  w: number;
+  h: number;
+  /** Top-left of the visible area in the scene. */
+  x: number;
+  y: number;
+  /** Pointer sway in art pixels, already eased. */
+  sx: number;
+  sy: number;
+};
+
+export type SceneCtx = {
+  t: number;
+  dt: number;
+  view: View;
+  timer: TimerSignal;
+  /** 0 = focus, 1 = break; eases between the two. */
+  rest: number;
+};
+
+export type LiveScene = { draw(ctx: SceneCtx): void; grade?(ctx: SceneCtx): Grade };
+
+export type Grade = {
+  tint?: readonly [number, number, number];
+  /** 1 = unchanged */
+  saturation?: number;
+  vignette?: number;
+  /** Added to every pixel: lightning, sunrise. */
+  flash?: readonly [number, number, number];
+};
+
+export type SceneModule = {
+  meta: SceneMeta;
+  /** Rectangle of the in-scene clock. The camera keeps it in view on narrow screens. */
+  clock: { x: number; y: number; w: number; h: number };
+  /** Scene point shown in the middle of a wide screen. */
+  look: { x: number; y: number };
+  /** Same for tall screens; defaults to the clock. */
+  lookTall?: { x: number; y: number };
+  create(b: import("./batch").Batch): LiveScene;
+};
