@@ -1,0 +1,74 @@
+/**
+ * Runs the real browser engine in headless Chrome so scenes can be photographed
+ * at any size, moment and timer state. Used for posters, social images and tests.
+ */
+import { readFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { extname, join, normalize } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "@playwright/test";
+import { build } from "esbuild";
+import type { Phase, RunState } from "../../src/engine/types";
+
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
+const ENTRY = `
+import { Stage } from "@/engine/stage";
+import { loaders } from "@/scenes/registry";
+let stage, canvas, timer = { text: "25:00", phase: "focus", state: "running", progress: 0.3, done: 2 };
+window.lab = {
+  async open(id, w, h) {
+    stage?.dispose(); canvas?.remove();
+    canvas = document.createElement("canvas");
+    canvas.style.cssText = "width:" + w + "px;height:" + h + "px";
+    document.body.append(canvas);
+    stage = new Stage(canvas, () => timer, { still: true });
+    const mod = (await loaders[id]()).default;
+    const img = new Image(); img.src = "/scenes/" + id + "/atlas.webp"; await img.decode();
+    stage.resize(w, h); stage.show(mod, img); stage.resize(w, h);
+  },
+  shot(t, next) { Object.assign(timer, next); stage.snapshot(t); return canvas.toDataURL("image/png"); },
+  bench(n) { const a = performance.now(); for (let i = 0; i < n; i++) stage.snapshot(i / 30); const gl = canvas.getContext("webgl2"); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4)); return (performance.now() - a) / n; },
+};`;
+const TYPES: Record<string, string> = { ".webp": "image/webp", ".js": "text/javascript", ".html": "text/html" };
+
+export type ShotTimer = Partial<{ text: string; phase: Phase; state: RunState; progress: number; done: number }>;
+
+export async function openLab() {
+  const out = await build({ stdin: { contents: ENTRY, resolveDir: ROOT, loader: "ts" }, bundle: true, write: false, format: "esm", alias: { "@": join(ROOT, "src") }, logLevel: "error" });
+  const js = out.outputFiles[0].text;
+  const server = createServer(async (req, res) => {
+    const path = new URL(req.url ?? "/", "http://x").pathname;
+    try {
+      const body = path === "/" ? "<!doctype html><body style='margin:0;background:#000'><script type=module src=/lab.js></script>" : path === "/lab.js" ? js : await readFile(join(ROOT, "public", normalize(path)));
+      res.setHeader("content-type", TYPES[path === "/" ? ".html" : extname(path)] ?? "application/octet-stream").end(body);
+    } catch {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise<void>((ok) => server.listen(0, "127.0.0.1", ok));
+  const { port } = server.address() as { port: number };
+  const browser = await chromium.launch({ channel: "chrome", args: ["--use-angle=d3d11", "--ignore-gpu-blocklist"] });
+  const page = await browser.newPage();
+  page.on("pageerror", (e) => console.error("page error:", e.message));
+  page.on("console", (m) => m.type() === "error" && console.error("console:", m.text()));
+  await page.goto(`http://127.0.0.1:${port}/`);
+  await page.waitForFunction("window.lab");
+  return {
+    page,
+    /** Photograph a scene; `w` and `h` are device pixels. Returns PNG bytes. */
+    async shoot(id: string, w: number, h: number, shots: { t: number; timer?: ShotTimer }[]) {
+      await page.evaluate(([i, a, b]) => (window as never as { lab: { open(i: string, w: number, h: number): Promise<void> } }).lab.open(i, a, b), [id, w, h] as const);
+      const res: Buffer[] = [];
+      for (const s of shots) {
+        const url = await page.evaluate(([t, x]) => (window as never as { lab: { shot(t: number, x: unknown): string } }).lab.shot(t, x), [s.t, s.timer ?? {}] as const);
+        res.push(Buffer.from(url.split(",")[1], "base64"));
+      }
+      return res;
+    },
+    bench: (n = 90) => page.evaluate((k) => (window as never as { lab: { bench(n: number): number } }).lab.bench(k), n),
+    async close() {
+      await browser.close();
+      server.close();
+    },
+  };
+}
