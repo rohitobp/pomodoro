@@ -1,0 +1,89 @@
+@import "./frames.css";
+
+/* Each world brings its own colours and typefaces. The phase colour matches the clock in the scene. */
+[data-world="tokyo"] {
+  --display: var(--font-dela), sans-serif;
+  --text: var(--font-kaku), sans-serif;
+  --display-weight: 400;
+  --ink: #f3f6f9;
+  --muted: #a9b5c2;
+  --surface: #12161d;
+  --edge: #333c46;
+  --fill: #33465c;
+  --on-phase: #ffffff;
+  --focus-ring: #ffd23f;
+  --page: #0b0e14;
+  --phase: #d13a28;
+  --phase-text: #ff7a66;
+}
+[data-world="tokyo"][data-phase="short"] {
+  --phase: #0b7d69;
+  --phase-text: #4fd0b4;
+}
+[data-world="tokyo"][data-phase="long"] {
+  --phase: #2c6fd2;
+  --phase-text: #7fb0ff;
+}
+
+[data-world="dark-fantasy"] {
+  --display: var(--font-gotisch), serif;
+  --text: var(--font-grenze), serif;
+  --display-weight: 700;
+  --ink: #efe6d3;
+  --muted: #b8a88d;
+  --surface: #15110e;
+  --edge: #5a4120;
+  --fill: #55391a;
+  --on-phase: #1b1007;
+  --focus-ring: #ffe2a0;
+  --page: #0c0a0d;
+  --phase: #e2963a;
+  --phase-text: #f0a94e;
+}
+[data-world="dark-fantasy"][data-phase="short"] {
+  --phase: #7fb4cc;
+  --phase-text: #93c8df;
+}
+[data-world="dark-fantasy"][data-phase="long"] {
+  --phase: #c9c2ae;
+  --phase-text: #ddd6c2;
+}
+
+[data-world="anime"] {
+  --display: var(--font-mochiy), sans-serif;
+  --text: var(--font-maru), sans-serif;
+  --display-weight: 400;
+  --ink: #1d2a52;
+  --muted: #55628a;
+  --surface: #ffffff;
+  --edge: #1d2a52;
+  --fill: #ffc4b6;
+  --on-phase: #1d2a52;
+  --focus-ring: #e0442a;
+  --page: #f4f8ff;
+  --phase: #ff8a75;
+  --phase-text: #d2452d;
+}
+[data-world="anime"][data-phase="short"] {
+  --fill: #bfe1fb;
+  --phase: #7cc3f5;
+  --phase-text: #1b6fb0;
+}
+[data-world="anime"][data-phase="long"] {
+  --fill: #bdeedb;
+  --phase: #7fd6b4;
+  --phase-text: #137a58;
+}
+
+[data-phase="focus"] {
+  --f-button: var(--f-button-focus);
+  --f-button-down: var(--f-button-focus-down);
+}
+[data-phase="short"] {
+  --f-button: var(--f-button-short);
+  --f-button-down: var(--f-button-short-down);
+}
+[data-phase="long"] {
+  --f-button: var(--f-button-long);
+  --f-button-down: var(--f-button-long-down);
+}

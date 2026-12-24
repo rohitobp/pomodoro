@@ -11,7 +11,7 @@ const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
   clock: { x: 306, y: 144, w: 188, h: 62 },
   look: { x: 412, y: 290 },
-  lookTall: { x: 408, y: 268 },
+  lookTall: { x: 408, y: 310 },
   create(b: Batch): LiveScene {
     return {
       draw(c) {

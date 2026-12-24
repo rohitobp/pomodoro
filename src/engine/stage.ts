@@ -1,4 +1,5 @@
 import { Batch, compile } from "./batch";
+import { type Framing, frame } from "./frame";
 import type { LiveScene, SceneCtx, SceneModule, TimerSignal, View } from "./types";
 
 const BLIT_V = `#version 300 es
@@ -16,9 +17,11 @@ uniform vec3 tint;
 uniform vec3 flash;
 uniform float sat;
 uniform float vig;
-uniform float fade;
+uniform float cover;
+uniform vec3 ink;
 in vec2 uv;
 out vec4 frag;
+float rnd(vec2 v) { return fract(sin(dot(v, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   ivec2 p = ivec2(floor(uv * screen / scale));
   vec3 c = texelFetch(frame, p, 0).rgb;
@@ -26,20 +29,30 @@ void main() {
   c = mix(vec3(l), c, sat) * tint + flash * (0.35 + l);
   vec2 q = uv - 0.5;
   c *= 1.0 - vig * smoothstep(0.32, 0.86, length(q * vec2(1.0, 0.92)));
-  frag = vec4(c * fade, 1.0);
+  // scene changes: blocks of ink fill the picture in a loose sweep, then clear again
+  if (cover > 0.0) {
+    vec2 cell = floor(vec2(p) / 8.0);
+    float at = rnd(cell) * 0.55 + (cell.x * 8.0 * scale / screen.x) * 0.45;
+    if (at < cover * 1.02) c = ink;
+  }
+  frag = vec4(c, 1.0);
 }`;
 
-export type StageOptions = { fps?: number; still?: boolean; onLost?: () => void };
+export type StageOptions = {
+  fps?: number;
+  /** Only draws when asked to. For posters, social images and tests. */
+  still?: boolean;
+  /** Shows the entire scene at one pixel per pixel instead of framing it. */
+  whole?: boolean;
+  onLost?: () => void;
+};
 
-/** Largest whole-number scale that shows a comfortable part of the scene. */
-export function fit(dw: number, dh: number, W: number, H: number) {
-  let s = Math.max(1, Math.round(dh / 360));
-  const roomW = W - 20;
-  const roomH = H - 6;
-  while (s > 1 && dw / s < 232) s--;
-  while (dw / s > roomW || dh / s > roomH) s++;
-  return { scale: s, w: Math.ceil(dw / s), h: Math.ceil(dh / s) };
-}
+export const framing = (m: SceneModule): Framing => ({
+  size: m.meta.size,
+  clock: [m.clock.x, m.clock.y, m.clock.w, m.clock.h],
+  look: [m.look.x, m.look.y],
+  tall: m.lookTall ? [m.lookTall.x, m.lookTall.y] : [m.clock.x + m.clock.w / 2, m.look.y],
+});
 
 /** Owns the canvas: loads a scene, runs its clock and presents each frame. */
 export class Stage {
@@ -58,7 +71,9 @@ export class Stage {
   private world = 0;
   private speed = 1;
   private rest = 0;
-  private fade = 0;
+  /** 0 = scene visible, 1 = covered by ink */
+  private cover = 0;
+  private pending?: { mod: SceneModule; image: TexImageSource; done: () => void };
   private sat = 1;
   private px = 0;
   private py = 0;
@@ -67,13 +82,15 @@ export class Stage {
   private dead = false;
   /** Pointer position, -1..1 from the centre of the screen. */
   pointer = { x: 0, y: 0 };
+  /** Keeps the scenery still for people who prefer less motion; the clock goes on. */
+  calm = false;
 
   constructor(readonly canvas: HTMLCanvasElement, readonly signal: () => TimerSignal, private opt: StageOptions = {}) {
     const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "low-power", preserveDrawingBuffer: false });
     if (!gl) throw new Error("no-webgl2");
     this.gl = gl;
     this.blit = compile(gl, BLIT_V, BLIT_F);
-    for (const n of ["frame", "screen", "scale", "tint", "flash", "sat", "vig", "fade"]) this.bu[n] = gl.getUniformLocation(this.blit, n);
+    for (const n of ["frame", "screen", "scale", "tint", "flash", "sat", "vig", "cover", "ink"]) this.bu[n] = gl.getUniformLocation(this.blit, n);
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
     this.quad = gl.createBuffer()!;
@@ -110,23 +127,13 @@ export class Stage {
     if (!m) return;
     const { gl } = this;
     const [W, H] = m.meta.size;
-    const f = fit(this.canvas.width, this.canvas.height, W, H);
+    const f = this.opt.whole ? { scale: 1, x: 0, y: 0, w: W, h: H } : frame(framing(m), this.canvas.width, this.canvas.height);
     this.scale = f.scale;
-    const tall = f.h > f.w * 1.05;
-    // slide from the wide framing towards the clock as the screen gets narrower
-    const clock = { x: m.clock.x + m.clock.w / 2, y: m.clock.y + m.clock.h / 2 };
-    const narrow = Math.min(1, Math.max(0, (560 - f.w) / 240));
-    const target = tall ? (m.lookTall ?? { x: clock.x, y: m.look.y }) : { x: m.look.x + (clock.x - m.look.x) * narrow, y: m.look.y };
-    let x = target.x - f.w / 2;
-    // the clock must never be cut off
-    const pad = Math.max(6, Math.min(16, (f.w - m.clock.w) / 2));
-    x = Math.min(x, m.clock.x - pad);
-    x = Math.max(x, m.clock.x + m.clock.w + pad - f.w);
     const v = this.view;
     v.w = f.w;
     v.h = f.h;
-    v.x = Math.round(Math.min(W - 10 - f.w, Math.max(10, x)));
-    v.y = Math.round(Math.min(H - 3 - f.h, Math.max(3, target.y - f.h / 2)));
+    v.x = f.x;
+    v.y = f.y;
     gl.bindTexture(gl.TEXTURE_2D, this.fboTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, f.w, f.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
@@ -148,20 +155,28 @@ export class Stage {
     this.mod = mod;
     this.batch = new Batch(this.gl, mod.meta, image);
     this.live = mod.create(this.batch);
-    this.fade = this.opt.still ? 1 : 0;
     this.rest = this.signal().phase === "focus" ? 0 : 1;
     this.layout();
     if (this.opt.still) this.frame(1);
     else this.start();
   }
 
+  /** Swap to another scene behind a pixel dissolve. */
+  change(mod: SceneModule, image: TexImageSource): Promise<void> {
+    if (!this.live || !this.raf || this.calm) {
+      this.show(mod, image);
+      return Promise.resolve();
+    }
+    this.pending?.done();
+    return new Promise((done) => (this.pending = { mod, image, done }));
+  }
+
   start() {
     if (this.raf || this.dead || this.opt.still) return;
     this.last = 0;
-    const gap = 1000 / (this.opt.fps ?? 30) - 4;
     const loop = (now: number) => {
       this.raf = requestAnimationFrame(loop);
-      if (this.last && now - this.last < gap) return;
+      if (this.last && now - this.last < 1000 / (this.calm && !this.cover ? 4 : (this.opt.fps ?? 30)) - 4) return;
       this.frame(now);
     };
     this.raf = requestAnimationFrame(loop);
@@ -175,7 +190,7 @@ export class Stage {
   /** Draw one frame at an exact scene time. Used for posters and tests. */
   snapshot(seconds: number) {
     this.world = seconds;
-    this.fade = 1;
+    this.cover = 0;
     this.rest = this.signal().phase === "focus" ? 0 : 1;
     this.last = 0;
     this.frame(1, true);
@@ -189,12 +204,21 @@ export class Stage {
     const timer = this.signal();
     const ease = (from: number, to: number, rate: number) => from + (to - from) * (1 - Math.exp(-dt * rate));
     // the world slows down and drains of colour while the timer is paused
-    this.speed = ease(this.speed, timer.state === "paused" ? 0.12 : 1, 2.5);
+    this.speed = this.calm ? 0 : ease(this.speed, timer.state === "paused" ? 0.12 : 1, 2.5);
     this.sat = ease(this.sat, timer.state === "paused" ? 0.45 : 1, 2.5);
     this.rest = ease(this.rest, timer.phase === "focus" ? 0 : 1, 1.2);
-    this.fade = Math.min(1, this.fade + dt * 1.6);
-    this.px = ease(this.px, this.pointer.x, 3);
-    this.py = ease(this.py, this.pointer.y, 3);
+    if (this.pending) {
+      this.cover = Math.min(1, this.cover + dt * 2.6);
+      if (this.cover === 1) {
+        const { mod, image, done } = this.pending;
+        this.pending = undefined;
+        this.show(mod, image);
+        done();
+        return;
+      }
+    } else if (this.cover) this.cover = Math.max(0, this.cover - dt * 1.9);
+    this.px = this.calm ? 0 : ease(this.px, this.pointer.x, 3);
+    this.py = this.calm ? 0 : ease(this.py, this.pointer.y, 3);
     view.sx = this.px * 5;
     view.sy = this.py * 2;
     const step = dt * this.speed;
@@ -224,7 +248,8 @@ export class Stage {
     gl.uniform3fv(this.bu.flash, g.flash ?? [0, 0, 0]);
     gl.uniform1f(this.bu.sat, (g.saturation ?? 1) * this.sat);
     gl.uniform1f(this.bu.vig, g.vignette ?? 0.32);
-    gl.uniform1f(this.bu.fade, this.fade);
+    gl.uniform1f(this.bu.cover, this.cover);
+    gl.uniform3f(this.bu.ink, 0.035, 0.043, 0.07);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.bindVertexArray(null);
   }

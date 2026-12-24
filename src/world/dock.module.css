@@ -1,0 +1,227 @@
+.dock {
+  container-type: inline-size;
+  color: var(--ink);
+}
+.inner {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr) auto auto;
+  grid-template-areas: "name tracker when controls";
+  align-items: center;
+  gap: 8px 22px;
+  border: 14px solid transparent;
+  border-image: var(--f-panel);
+  image-rendering: pixelated;
+  padding: 0 0 0 4px;
+}
+.name {
+  grid-area: name;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.words {
+  flex: 1;
+  min-width: 0;
+}
+.words h2 {
+  font-family: var(--display);
+  font-weight: var(--display-weight);
+  font-size: 23px;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+/* The task reads like a line of the panel and turns into a field when you touch it. */
+.task {
+  display: block;
+  width: calc(100% + 12px);
+  height: 28px;
+  margin: 0 -6px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  text-overflow: ellipsis;
+}
+.task::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.task:hover,
+.task:focus {
+  background: var(--fill);
+}
+.when {
+  grid-area: when;
+  text-align: right;
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.when strong {
+  display: block;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tracker {
+  grid-area: tracker;
+  min-width: 0;
+}
+.controls {
+  grid-area: controls;
+  display: grid;
+  grid-template-columns: 50px minmax(158px, auto) 50px;
+  gap: 6px;
+}
+.controls > * {
+  width: 100%;
+  min-height: 50px;
+}
+.go {
+  font-size: 18px;
+  white-space: nowrap;
+}
+
+/* Station number: letter for the kind of stop, number for the session. */
+.code {
+  display: grid;
+  place-content: center;
+  flex: none;
+  width: 50px;
+  height: 50px;
+  border: 5px solid var(--phase);
+  border-radius: 50%;
+  background: #fff;
+  color: #10141a;
+  font-weight: 900;
+  font-size: 17px;
+  line-height: 1;
+  text-align: center;
+}
+.code b {
+  display: block;
+  font-size: 14px;
+}
+
+[data-world="dark-fantasy"] .inner {
+  border-width: 28px;
+  margin: -4px;
+}
+/* the ornament needs a wide border; let the content use part of it */
+[data-world="dark-fantasy"] .inner > * {
+  margin-block: -10px;
+}
+[data-world="dark-fantasy"] .words h2 {
+  font-size: 31px;
+  line-height: 0.95;
+  color: var(--phase-text);
+}
+[data-world="dark-fantasy"] :is(.when, .task) {
+  font-size: 18px;
+}
+[data-world="dark-fantasy"] .tracker,
+[data-world="anime"] .tracker {
+  justify-self: center;
+}
+[data-world="dark-fantasy"] .go,
+[data-world="dark-fantasy"] .when strong {
+  font-size: 20px;
+}
+
+/* The name of the speaker sits on the edge of the dialogue box. */
+[data-world="anime"] .inner {
+  padding-top: 4px;
+}
+[data-world="anime"] .words h2 {
+  position: absolute;
+  top: -42px;
+  left: 2px;
+  padding: 0 6px;
+  border: 12px solid transparent;
+  border-image: var(--f-button);
+  font-size: 18px;
+  line-height: 1.2;
+  color: var(--on-phase);
+}
+[data-world="anime"] .line {
+  overflow: hidden;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Tablets, and wide screens with a panel open */
+@container (max-width: 920px) {
+  .inner {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name when"
+      "tracker controls";
+  }
+  [data-world="anime"] .inner {
+    padding-top: 10px;
+  }
+  [data-world="dark-fantasy"] .inner > * {
+    margin-block: 0;
+  }
+}
+
+/* Phones */
+@container (max-width: 560px) {
+  .inner {
+    grid-template-areas:
+      "name when"
+      "tracker tracker"
+      "controls controls";
+    gap: 8px 12px;
+    padding: 0 2px;
+  }
+  .controls {
+    grid-template-columns: 54px minmax(0, 1fr) 54px;
+  }
+  .controls > * {
+    min-height: 54px;
+  }
+  .code {
+    width: 44px;
+    height: 44px;
+    border-width: 4px;
+  }
+  .when {
+    font-size: 15px;
+  }
+  .when strong {
+    font-size: 17px;
+  }
+  .when span {
+    display: none;
+  }
+  [data-world="dark-fantasy"] .inner {
+    border-width: 24px;
+    row-gap: 10px;
+  }
+  [data-world="anime"] .line {
+    white-space: normal;
+    font-size: 17px;
+    line-height: 1.2;
+  }
+}
+
+/* Phones on their side */
+@media (max-height: 480px) and (min-width: 560px) {
+  .inner {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "name when controls";
+  }
+  .tracker {
+    display: none;
+  }
+}

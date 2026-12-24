@@ -11,8 +11,8 @@ const RING = 36;
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
   clock: { x: MOON.x - 60, y: MOON.y - 26, w: 120, h: 52 },
-  look: { x: 412, y: 280 },
-  lookTall: { x: 428, y: 268 },
+  look: { x: 412, y: 302 },
+  lookTall: { x: 428, y: 330 },
   create(b: Batch): LiveScene {
     return {
       draw(c) {

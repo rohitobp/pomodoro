@@ -1,0 +1,58 @@
+"use client";
+import Link from "next/link";
+import { useStore } from "@/state/persisted";
+import { setSound, sound } from "@/state/sound";
+import { type Locale, href } from "@/i18n";
+import { Icon, type IconName } from "@/ui/icons";
+import { IconButton } from "@/ui/kit";
+import { Tomato } from "@/ui/Tomato";
+import { useHere } from "./context";
+import { useBlocked, useFullscreen } from "./hooks";
+import s from "./topbar.module.css";
+import kit from "@/ui/kit.module.css";
+
+export type PanelName = "worlds" | "scenes" | "sound" | "settings";
+
+export function TopBar({ open, onOpen }: { open: PanelName | null; onOpen: (p: PanelName) => void }) {
+  const { world, locale, text } = useHere();
+  const muted = useStore(sound, (v) => v.muted);
+  const blocked = useBlocked();
+  const full = useFullscreen();
+  const other: Locale = locale === "en" ? "es" : "en";
+  const tab = (name: PanelName, icon: IconName, label: string) => (
+    <button type="button" className={`${kit.button} ${s.tab}`} aria-expanded={open === name} aria-label={label} title={label} onClick={() => onOpen(name)} data-panel={name}>
+      <Icon name={icon} />
+      <span className={s.word}>{label}</span>
+    </button>
+  );
+  return (
+    <header className={s.bar}>
+      <div className={s.group}>
+        <Link href={href(locale)} className={`${kit.button} ${kit.icon}`} aria-label={text.bar.home} title={text.bar.home}>
+          <Tomato size={32} />
+        </Link>
+        <button type="button" className={`${kit.button} ${s.world}`} aria-expanded={open === "worlds"} aria-label={`${text.worlds[world]}. ${text.bar.worlds}`} title={text.bar.worlds} onClick={() => onOpen("worlds")} data-panel="worlds">
+          {text.worlds[world]}
+          <Icon name="down" />
+        </button>
+      </div>
+      <nav className={s.group} aria-label={text.bar.settings}>
+        {tab("scenes", "picture", text.bar.scenes)}
+        <span className={s.soundTab}>
+          {tab("sound", muted ? "mute" : "sound", text.bar.sound)}
+          {blocked && !muted && (
+            <button type="button" className={s.blocked} onClick={() => setSound({ muted: false })}>
+              {text.bar.soundBlocked}
+            </button>
+          )}
+        </span>
+        {tab("settings", "gear", text.bar.settings)}
+        {full.possible && <IconButton icon={full.on ? "shrink" : "expand"} label={full.on ? text.bar.exitFullscreen : text.bar.fullscreen} className={s.full} onClick={full.toggle} />}
+        {/* a full page load: each language is its own document */}
+        <a href={href(other, `/${world}`)} hrefLang={other} lang={other} className={`${kit.button} ${s.language}`}>
+          {text.bar.language}
+        </a>
+      </nav>
+    </header>
+  );
+}

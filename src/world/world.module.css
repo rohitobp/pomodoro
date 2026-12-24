@@ -1,0 +1,198 @@
+.view {
+  position: relative;
+  height: 100vh;
+  height: 100svh;
+  min-height: 420px;
+  overflow: hidden;
+  background: #070a10;
+  font-family: var(--text);
+  isolation: isolate;
+}
+:fullscreen .view {
+  height: 100vh;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+.poster {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+.poster[style*="px"] {
+  object-fit: fill;
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.7s;
+}
+.backdrop[data-state="ready"] .canvas {
+  opacity: 1;
+}
+.clock {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.stillClock {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  background: rgb(7 10 16 / 0.86);
+  color: #fff;
+  font-family: var(--display);
+  font-size: calc(var(--h) * 0.62);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.note {
+  position: absolute;
+  left: 50%;
+  top: 84px;
+  translate: -50% 0;
+  width: min(520px, calc(100% - 32px));
+  padding: 10px 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 16px;
+  text-align: center;
+}
+
+/* keeps the controls readable over bright skies */
+.shadeTop,
+.shadeBottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  transition: opacity 0.6s;
+}
+.shadeTop {
+  top: 0;
+  height: 110px;
+  background: linear-gradient(rgb(5 7 12 / 0.42), transparent);
+}
+.shadeBottom {
+  bottom: 0;
+  height: 130px;
+  background: linear-gradient(transparent, rgb(5 7 12 / 0.36));
+}
+
+.top {
+  position: absolute;
+  z-index: 3;
+  top: max(14px, env(safe-area-inset-top));
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  transition: opacity 0.6s;
+}
+.bottom {
+  --room: 0px;
+  position: absolute;
+  z-index: 2;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  left: calc((100% - var(--room)) / 2);
+  width: min(1120px, calc(100% - var(--room) - 32px));
+  translate: -50% 0;
+  transition: opacity 0.6s;
+}
+.side {
+  position: absolute;
+  z-index: 4;
+  top: 78px;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: 18px;
+  width: 428px;
+  display: flex;
+  align-items: flex-start;
+}
+.side > * {
+  width: 100%;
+}
+@media (min-width: 900px) {
+  .view[data-open] .bottom {
+    --room: 436px;
+  }
+}
+
+.about {
+  position: absolute;
+  z-index: 1;
+  right: 18px;
+  bottom: 36px;
+  padding: 8px 12px;
+  background: rgb(5 7 12 / 0.62);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: opacity 0.6s;
+}
+.about:hover {
+  background: rgb(5 7 12 / 0.9);
+}
+.view[data-open] .about {
+  display: none;
+}
+
+/* while you focus, only the scene is left */
+.view[data-hidden] {
+  cursor: none;
+}
+.view[data-hidden] :is(.top, .bottom, .about, .shadeTop, .shadeBottom) {
+  opacity: 0;
+}
+.view[data-hidden] :is(.top, .bottom, .about) {
+  pointer-events: none;
+}
+
+@media (max-width: 1560px) {
+  .about {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .top {
+    top: max(8px, env(safe-area-inset-top));
+    left: 8px;
+    right: 8px;
+  }
+  .bottom {
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: calc(100% - 16px);
+  }
+  .side {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
+    width: auto;
+    max-height: min(72svh, 640px);
+    height: min(72svh, 640px);
+    align-items: flex-end;
+  }
+}
+@media (max-height: 480px) {
+  .side {
+    top: 8px;
+    bottom: 8px;
+    height: auto;
+    max-height: none;
+  }
+}

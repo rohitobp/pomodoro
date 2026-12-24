@@ -13,7 +13,11 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "art": "tsx art/build.ts"
+    "art": "tsx art/build.ts",
+    "test": "vitest run",
+    "audio": "tsx art/audio.ts",
+    "posters": "tsx art/poster.ts",
+    "frames": "tsx art/ui.ts"
   },
   "dependencies": {
     "better-auth": "1.7.32",

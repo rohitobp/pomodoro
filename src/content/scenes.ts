@@ -1,0 +1,47 @@
+import type { AmbienceId } from "@/audio/ambience";
+import type { StyleId } from "@/audio/styles";
+import type { Framing } from "@/engine/frame";
+import type { SceneId } from "@/scenes/registry";
+import index from "@/scenes/data/index.json";
+import type { World } from "./worlds";
+
+/** What plays during one kind of phase. Volumes go from 0 to 1. */
+export type Mix = { music: MusicId; volume: number; ambience: Partial<Record<AmbienceId, number>> };
+export type Mixes = { focus: Mix; rest: Mix };
+/** "gen:…" is composed live, "rec:…" is a recording from src/content/tracks.ts */
+export type MusicId = `gen:${StyleId}` | `rec:${string}` | "none";
+
+/**
+ * "free" scenes are open to everyone. "plus" is ready for the future subscription:
+ * change the tier here and `canUse` in src/content/access.ts does the rest.
+ */
+export type Tier = "free" | "plus";
+
+export type SceneInfo = {
+  id: SceneId;
+  world: World;
+  /** Short name used in links: /tokyo?scene=konbini */
+  slug: string;
+  tier: Tier;
+  mix: Mixes;
+};
+
+const scene = (id: SceneId, focus: Mix, rest: Mix, tier: Tier = "free"): SceneInfo => {
+  const [world, slug] = id.split("/") as [World, string];
+  return { id, world, slug, tier, mix: { focus, rest } };
+};
+
+/** The first scene of each world is the one people see first. */
+export const SCENES: readonly SceneInfo[] = [
+  scene("tokyo/konbini", { music: "gen:tokyo-night", volume: 0.6, ambience: { rain: 0.55, street: 0.2 } }, { music: "gen:kissaten", volume: 0.55, ambience: { rain: 0.3, cafe: 0.3 } }),
+  scene("dark-fantasy/knights-rest", { music: "gen:hearth", volume: 0.55, ambience: { fire: 0.6, wind: 0.25 } }, { music: "gen:wanderer", volume: 0.45, ambience: { fire: 0.4, night: 0.45 } }),
+  scene("anime/sunset-rooftop", { music: "gen:sunset", volume: 0.6, ambience: { cicadas: 0.35, wind: 0.15 } }, { music: "gen:dream", volume: 0.55, ambience: { night: 0.4, chimes: 0.35 } }),
+];
+
+export const scenesOf = (w: World) => SCENES.filter((s) => s.world === w);
+export const sceneById = (id: string) => SCENES.find((s) => s.id === id);
+
+type Still = Framing & { v: string; ink: string };
+export const stills = index as unknown as Record<SceneId, Still>;
+/** Address of a file of a scene. The version makes browsers fetch it again after the art changes. */
+export const art = (id: SceneId, file: "atlas.webp" | "poster.webp" | "thumb.webp" | "break.webp" | "social.jpg") => `/scenes/${id}/${file}?v=${stills[id].v}`;

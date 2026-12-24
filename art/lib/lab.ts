@@ -16,12 +16,12 @@ import { Stage } from "@/engine/stage";
 import { loaders } from "@/scenes/registry";
 let stage, canvas, timer = { text: "25:00", phase: "focus", state: "running", progress: 0.3, done: 2 };
 window.lab = {
-  async open(id, w, h) {
+  async open(id, w, h, whole) {
     stage?.dispose(); canvas?.remove();
     canvas = document.createElement("canvas");
     canvas.style.cssText = "width:" + w + "px;height:" + h + "px";
     document.body.append(canvas);
-    stage = new Stage(canvas, () => timer, { still: true });
+    stage = new Stage(canvas, () => timer, { still: true, whole });
     const mod = (await loaders[id]()).default;
     const img = new Image(); img.src = "/scenes/" + id + "/atlas.webp"; await img.decode();
     stage.resize(w, h); stage.show(mod, img); stage.resize(w, h);
@@ -55,9 +55,9 @@ export async function openLab() {
   await page.waitForFunction("window.lab");
   return {
     page,
-    /** Photograph a scene; `w` and `h` are device pixels. Returns PNG bytes. */
-    async shoot(id: string, w: number, h: number, shots: { t: number; timer?: ShotTimer }[]) {
-      await page.evaluate(([i, a, b]) => (window as never as { lab: { open(i: string, w: number, h: number): Promise<void> } }).lab.open(i, a, b), [id, w, h] as const);
+    /** Photograph a scene; `w` and `h` are device pixels. `whole` ignores framing and shows all of it. Returns PNG bytes. */
+    async shoot(id: string, w: number, h: number, shots: { t: number; timer?: ShotTimer }[], whole = false) {
+      await page.evaluate(([i, a, b, c]) => (window as never as { lab: { open(i: string, w: number, h: number, whole: boolean): Promise<void> } }).lab.open(i, a, b, c), [id, w, h, whole] as const);
       const res: Buffer[] = [];
       for (const s of shots) {
         const url = await page.evaluate(([t, x]) => (window as never as { lab: { shot(t: number, x: unknown): string } }).lab.shot(t, x), [s.t, s.timer ?? {}] as const);
