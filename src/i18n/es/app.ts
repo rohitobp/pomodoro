@@ -8,8 +8,11 @@ const app: AppText = {
   },
   scenes: {
     "tokyo/konbini": { name: "Konbini bajo la lluvia", line: "El letrero de la tienda es tu reloj. La lluvia amaina mientras trabajas." },
+    "tokyo/last-train": { name: "El último tren", line: "La pantalla sobre las puertas es tu reloj. La ciudad queda atrás mientras trabajas y cada descanso es una estación." },
     "dark-fantasy/knights-rest": { name: "El descanso del caballero", line: "La luna es tu reloj. Un anillo de estrellas se cierra a su alrededor mientras arde el fuego." },
+    "dark-fantasy/cathedral": { name: "Catedral sobre el abismo", line: "La hora cuelga entre dos torres. El rosetón se enciende pétalo a pétalo." },
     "anime/sunset-rooftop": { name: "Azotea al atardecer", line: "La hora flota en el cielo. El sol se pone mientras trabajas y en los descansos hay fuegos artificiales." },
+    "anime/koi-pond": { name: "Estanque de carpas", line: "La hora flota en el agua. Los lotos se abren mientras trabajas y en los descansos pasan farolillos." },
   },
   phases: { focus: "Concentración", short: "Descanso corto", long: "Descanso largo" },
   lines: {

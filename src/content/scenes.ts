@@ -34,8 +34,11 @@ const scene = (id: SceneId, focus: Mix, rest: Mix, tier: Tier = "free"): SceneIn
 /** The first scene of each world is the one people see first. */
 export const SCENES: readonly SceneInfo[] = [
   scene("tokyo/konbini", { music: "gen:tokyo-night", volume: 0.6, ambience: { rain: 0.55, street: 0.2 } }, { music: "gen:kissaten", volume: 0.55, ambience: { rain: 0.3, cafe: 0.3 } }),
+  scene("tokyo/last-train", { music: "gen:before-dawn", volume: 0.55, ambience: { train: 0.5 } }, { music: "gen:kissaten", volume: 0.5, ambience: { crowd: 0.2 } }),
   scene("dark-fantasy/knights-rest", { music: "gen:hearth", volume: 0.55, ambience: { fire: 0.6, wind: 0.25 } }, { music: "gen:wanderer", volume: 0.45, ambience: { fire: 0.4, night: 0.45 } }),
+  scene("dark-fantasy/cathedral", { music: "gen:cathedral", volume: 0.6, ambience: { wind: 0.35 } }, { music: "gen:wanderer", volume: 0.45, ambience: { bells: 0.45, wind: 0.2 } }),
   scene("anime/sunset-rooftop", { music: "gen:sunset", volume: 0.6, ambience: { cicadas: 0.35, wind: 0.15 } }, { music: "gen:dream", volume: 0.55, ambience: { night: 0.4, chimes: 0.35 } }),
+  scene("anime/koi-pond", { music: "gen:garden", volume: 0.55, ambience: { stream: 0.5, cicadas: 0.12 } }, { music: "gen:dream", volume: 0.5, ambience: { stream: 0.35, night: 0.35 } }),
 ];
 
 export const scenesOf = (w: World) => SCENES.filter((s) => s.world === w);

@@ -10,8 +10,11 @@ import { DRAFT, FINAL, type Quality } from "./lib/rt";
 
 const SCENES: Record<string, () => Promise<{ compose: (q: Quality) => Promise<SceneArt> }>> = {
   "tokyo/konbini": () => import("./scenes/tokyo-konbini"),
+  "tokyo/last-train": () => import("./scenes/tokyo-train"),
   "dark-fantasy/knights-rest": () => import("./scenes/fantasy-knight"),
+  "dark-fantasy/cathedral": () => import("./scenes/fantasy-cathedral"),
   "anime/sunset-rooftop": () => import("./scenes/anime-rooftop"),
+  "anime/koi-pond": () => import("./scenes/anime-koi"),
 };
 
 const args = process.argv.slice(2);

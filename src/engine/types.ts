@@ -50,6 +50,8 @@ export const enum Fx {
   Loop = 4,
   /** Light that crawls over water. p1 = speed, p2 = threshold. */
   Shimmer = 5,
+  /** Fish seen from above, painted nose to the right. p1 = heading, p2 = bend of the spine per pixel, p3 = phase of the tail. The area drawn is a square 8 px wider than the image. */
+  Swim = 6,
 }
 
 export type View = {

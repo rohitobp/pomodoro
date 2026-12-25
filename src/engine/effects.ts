@@ -183,6 +183,26 @@ export function passing(t: number, o: { every: number; speed: number; from: numb
   return dir * (o.to - x) < 0 ? null : { x, slot, local };
 }
 
+/**
+ * A row of pictures of the same width that passes by for ever. Each one is chosen when it comes into
+ * view and stays the same until it has gone. `fresh` forgets the choices, for single photographs.
+ */
+export function conveyor(width: number, pick: (i: number) => string) {
+  const seen = new Map<number, string>();
+  return (b: Batch, y: number, offset: number, o: DrawOpts & { par?: number; fresh?: boolean } = {}) => {
+    const { par = 1, fresh, ...draw } = o;
+    if (fresh) seen.clear();
+    const left = offset + b.view.x + b.view.sx * par;
+    const first = Math.floor(left / width);
+    for (const k of seen.keys()) if (k < first) seen.delete(k);
+    for (let i = first; i * width < left + b.view.w + 1; i++) {
+      let n = seen.get(i);
+      if (!n) seen.set(i, (n = pick(i)));
+      b.sprite(n, i * width - offset, y, draw, par);
+    }
+  };
+}
+
 /** Fireworks far away over the city. Every burst is computed from the clock, so nothing has to be stored. */
 export function fireworks(b: Batch, c: SceneCtx, o: { x: number; y: number; w: number; h: number; ground: number; every: number; a: number; colors: readonly Rgb[]; par?: number; seed?: number }) {
   const par = o.par ?? 0.2;

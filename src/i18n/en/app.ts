@@ -7,8 +7,11 @@ const app = {
   },
   scenes: {
     "tokyo/konbini": { name: "Rainy Konbini", line: "The shop sign is your clock. The rain eases off as you work." },
+    "tokyo/last-train": { name: "Last Train", line: "The screen above the doors is your clock. The city thins out as you work, and every break is a station." },
     "dark-fantasy/knights-rest": { name: "Knight’s Rest", line: "The moon is your clock. A ring of stars closes around it while the fire burns." },
+    "dark-fantasy/cathedral": { name: "Cathedral over the Abyss", line: "The time hangs between two towers. The rose window lights up petal by petal." },
     "anime/sunset-rooftop": { name: "Sunset Rooftop", line: "The time hangs in the sky. The sun goes down as you work, and breaks have fireworks." },
+    "anime/koi-pond": { name: "Koi Pond", line: "The time floats on the water. The lotus flowers open as you work, and lanterns drift by on breaks." },
   },
   phases: { focus: "Focus", short: "Short break", long: "Long break" },
   // a line of character for each world, under the name of the phase

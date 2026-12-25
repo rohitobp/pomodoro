@@ -133,8 +133,11 @@ const site: SiteText = {
   },
   facts: {
     "tokyo/konbini": ["El letrero de la tienda es el reloj. Haz clic en él para empezar o pausar.", "Diluvia cuando empiezas y casi ha parado cuando terminas.", "El semáforo está rojo mientras te concentras, verde en los descansos y ámbar si pausas.", "Pasan personas y taxis. En los descansos hay menos taxis."],
+    "tokyo/last-train": ["El tren avanza mientras te concentras. Los rascacielos dan paso a un río y a barrios tranquilos.", "En los descansos para en una estación y abre las puertas.", "La línea sobre las puertas se llena parada a parada.", "Un pasajero duerme, otro lee el periódico y un gato viaja sin billete."],
     "dark-fantasy/knights-rest": ["La luna es el reloj, y 36 estrellas cierran un anillo a su alrededor con el paso del tiempo.", "El fuego arde con fuerza mientras te concentras y se calma en los descansos, cuando salen las luciérnagas.", "Una luz azul flota sobre la hierba por cada sesión que has terminado hoy.", "El caballero respira, las runas de la espada brillan y de vez en cuando cae una estrella."],
+    "dark-fantasy/cathedral": ["El rosetón tiene doce pétalos, y todos están encendidos cuando acaba la sesión.", "Unos monjes con faroles cruzan el puente y llegan a la puerta justo a tiempo.", "En los descansos se balancean las campanas y se abre la puerta.", "En la terraza arde una vela por cada sesión que has terminado hoy."],
     "anime/sunset-rooftop": ["El sol baja mientras trabajas y desaparece cuando acaba la sesión.", "Las ventanas de la ciudad se encienden una a una.", "En los descansos es de noche y hay fuegos artificiales.", "Pasan trenes, el viento mueve la bufanda y el gato no se mueve de su sitio."],
+    "anime/koi-pond": ["Ocho flores de loto se abren una tras otra a medida que avanza la sesión.", "Nueve carpas nadan bajo los números. En los descansos forman un círculo a su alrededor.", "En los descansos cae la tarde y pasan farolillos de papel flotando.", "Bajo el reloj espera un barco de papel por cada sesión que has terminado hoy."],
   },
   missing: { title: "Esta calle no lleva a ninguna parte", text: "La página que buscas no existe. Los tres mundos siguen abiertos.", home: "Ir a la página de inicio" },
 };

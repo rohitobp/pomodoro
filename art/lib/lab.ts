@@ -27,6 +27,8 @@ window.lab = {
     stage.resize(w, h); stage.show(mod, img); stage.resize(w, h);
   },
   shot(t, next) { Object.assign(timer, next); stage.snapshot(t); return canvas.toDataURL("image/png"); },
+  /** Let a number of frames go by at 30 per second, then photograph the last one. */
+  play(frames, next) { Object.assign(timer, next); window.clock ??= 1000; for (let i = 0; i < frames; i++) stage.frame((window.clock += 1000 / 30)); return canvas.toDataURL("image/png"); },
   bench(n) { const a = performance.now(); for (let i = 0; i < n; i++) stage.snapshot(i / 30); const gl = canvas.getContext("webgl2"); gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4)); return (performance.now() - a) / n; },
 };`;
 const TYPES: Record<string, string> = { ".webp": "image/webp", ".js": "text/javascript", ".html": "text/html" };
@@ -61,6 +63,16 @@ export async function openLab() {
       const res: Buffer[] = [];
       for (const s of shots) {
         const url = await page.evaluate(([t, x]) => (window as never as { lab: { shot(t: number, x: unknown): string } }).lab.shot(t, x), [s.t, s.timer ?? {}] as const);
+        res.push(Buffer.from(url.split(",")[1], "base64"));
+      }
+      return res;
+    },
+    /** Let time pass, changing the timer between parts. Returns the last frame of each part. */
+    async film(id: string, w: number, h: number, parts: { frames: number; timer?: ShotTimer }[]) {
+      await page.evaluate(([i, a, b]) => (window as never as { lab: { open(i: string, w: number, h: number, whole: boolean): Promise<void> } }).lab.open(i, a, b, false), [id, w, h] as const);
+      const res: Buffer[] = [];
+      for (const p of parts) {
+        const url = await page.evaluate(([n, x]) => (window as never as { lab: { play(n: number, x: unknown): string } }).lab.play(n, x), [p.frames, p.timer ?? {}] as const);
         res.push(Buffer.from(url.split(",")[1], "base64"));
       }
       return res;

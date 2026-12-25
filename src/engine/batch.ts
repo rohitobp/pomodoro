@@ -65,6 +65,18 @@ void main() {
     } else if (fx == 5) {
       float n = hash(vec2(floor(q.x / 3.0) + floor(time * vFx.y * (0.5 + hash(vec2(q.y, 1.0)))), q.y));
       if (n < vFx.z) discard;
+    } else if (fx == 6) {
+      vec2 m = q + 0.5 - (vSrc.z + 8.0) * 0.5;
+      float cs = cos(vFx.y), sn = sin(vFx.y);
+      vec2 f = vec2(m.x * cs + m.y * sn, m.y * cs - m.x * sn);
+      if (abs(vFx.z) > 0.001) {
+        float side = sign(vFx.z), R = 1.0 / abs(vFx.z);
+        f.y *= side;
+        f = vec2(atan(f.x, R - f.y) * R, (R - length(vec2(f.x, R - f.y))) * side);
+      }
+      float back = clamp(0.5 - f.x / vSrc.z, 0.0, 1.0);
+      f.y -= sin(back * 4.6 - vFx.w) * vSrc.z * 0.075 * back * back;
+      q = floor(vSrc.zw * 0.5 + f);
     }
     if (q.x < 0.0 || q.y < 0.0 || q.x >= vSrc.z || q.y >= vSrc.w) discard;
     q = mix(q, vSrc.zw - 1.0 - q, vFlip);
@@ -161,6 +173,12 @@ export class Batch {
     if (f) this.image(f, this.sx(x, par), this.sy(y, par), o);
   }
 
+  /** Draw a piece of a sprite: `u`, `v`, `w`, `h` are in pixels of the image. Doors use it to slide into a wall. */
+  part(name: string, x: number, y: number, u: number, v: number, w: number, h: number, o: DrawOpts = {}, par = 1) {
+    const f = this.meta.frames[name];
+    if (f && w > 0 && h > 0) this.image([f[0] + u, f[1] + v, w, h], this.sx(x, par), this.sy(y, par), o);
+  }
+
   /** Repeat an image sideways across the whole view, moved by `offset` pixels. */
   loop(name: string, y: number, offset: number, par = 1, o: DrawOpts = {}) {
     const f = this.meta.frames[name];
@@ -175,6 +193,7 @@ export class Batch {
     const a = o.a ?? 1;
     if (a <= 0.003) return;
     const t = o.tint;
+    if (o.fx === Fx.Swim) o = { ...o, w: f[2] + 8, h: f[2] + 8 };
     this.push(x, y, o.w ?? f[2], o.h ?? f[3], f[0], f[1], o.flipX ? -f[2] : f[2], o.flipY ? -f[3] : f[3], t ? t[0] : 1, t ? t[1] : 1, t ? t[2] : 1, o.add ? -a : a, o.fx ?? Fx.None, o.p1 ?? 0, o.p2 ?? 0, o.p3 ?? 0);
   }
 

@@ -132,8 +132,11 @@ const site = {
   },
   facts: {
     "tokyo/konbini": ["The sign over the shop is the clock. Click it to start or pause.", "It pours when you begin and has almost stopped by the time you finish.", "The traffic light is red while you focus, green on breaks and amber when you pause.", "People and taxis go by. On breaks there are fewer taxis."],
+    "tokyo/last-train": ["The train runs while you focus. Towers give way to a river and quiet suburbs.", "On breaks it stops at a station and opens its doors.", "The line above the doors fills up stop by stop.", "One passenger sleeps, another reads the news and a cat travels without a ticket."],
     "dark-fantasy/knights-rest": ["The moon is the clock, and 36 stars close a ring around it as time goes by.", "The fire burns high while you focus and settles on breaks, when the fireflies come out.", "A blue light floats over the grass for every session you finished today.", "The knight breathes, the runes on the sword glow and now and then a star falls."],
+    "dark-fantasy/cathedral": ["The rose window has twelve petals, and all of them are lit when the session ends.", "Monks with lanterns cross the bridge and reach the door just in time.", "On breaks the bells swing and the door opens.", "A candle burns on the terrace for every session you finished today."],
     "anime/sunset-rooftop": ["The sun goes down as you work and is gone when the session ends.", "The windows of the city light up one by one.", "On breaks it is night and there are fireworks.", "Trains go by, the wind moves the scarf and the cat stays where it is."],
+    "anime/koi-pond": ["Eight lotus flowers open one after another as the session goes on.", "Nine koi swim under the numerals. On breaks they form a circle around them.", "On breaks evening falls and paper lanterns float down the pond.", "A paper boat waits under the clock for every session you finished today."],
   },
   missing: { title: "This street does not go anywhere", text: "The page you are looking for does not exist. The three worlds are still open.", home: "Go to the home page" },
 } as const;
