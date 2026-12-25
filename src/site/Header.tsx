@@ -68,7 +68,7 @@ export function Footer({ locale, site, path = "/" }: { locale: Locale; site: Sit
           </ul>
         </div>
       </div>
-      <p>{site.footer.art.replace("{year}", "2026").replace("{name}", SITE_NAME)}</p>
+      <p>{site.footer.art.replace("{name}", SITE_NAME)}</p>
     </footer>
   );
 }

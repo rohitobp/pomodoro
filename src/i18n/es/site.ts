@@ -94,7 +94,7 @@ const site: SiteText = {
     ],
   },
   end: { title: "¿Dónde quieres trabajar hoy?" },
-  footer: { worlds: "Mundos", site: "Esta web", licences: "Licencias y créditos", privacy: "Privacidad", language: "English", art: "Escenas, interfaz y música generada © {year} {name}." },
+  footer: { worlds: "Mundos", site: "Esta web", licences: "Licencias y créditos", privacy: "Privacidad", language: "English", art: "Escenas, interfaz y música generada hechas para {name}." },
   about: {
     scenes: "Escenas de este mundo",
     open: "Abrir esta escena",

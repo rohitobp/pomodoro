@@ -1,0 +1,24 @@
+{
+  "page": "https://archive.org/details/Komiku-Poupis_incredible_adventures",
+  "api": "https://archive.org/metadata/Komiku-Poupis_incredible_adventures",
+  "retrieved": "2026-12-25",
+  "title": "Poupi's incredible adventures !",
+  "creator": "Komiku",
+  "published": "2018-02-11 18:34:53",
+  "licenseurl": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "description": "Loyaltyfreakmusic.com It's the story of Poupi (they/them/their), a cute little non gendered doggo. They know that their is a prophecy that they have to work on, and they can only work on one week before the prophecy is achieved. The Prophecy goes like this : an other universe will fusion with the Poupi's Universe, but the universe that attempts to fusion is completely full with solid matter so it ",
+  "files": [
+    {
+      "name": "Komiku_-_55_-_Sunset_on_the_beach.mp3",
+      "bytes": 3328573,
+      "sha1": "00287ccc29232897c364c831f2f3a83fee574dc9",
+      "md5": "d2d8e4c45640603ab450efe702570a86"
+    },
+    {
+      "name": "Komiku_-_57_-_Quiet_Saturday.mp3",
+      "bytes": 4654548,
+      "sha1": "c9f18dbe02a813a1d9cf7ff2b432549a2f9bda03",
+      "md5": "296ae5ef6b0b8f5943822e393d0bf61d"
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+import type { PagesText } from "../pages";
+
+const pages: PagesText = {
+  credits: {
+    title: "Licencias y créditos",
+    lead: "Todo lo que ves y oyes en esta web se ha hecho para ella o es de uso libre. Aquí puedes ver quién ha hecho cada cosa y la licencia que permite usarla.",
+    own: {
+      title: "Hecho para esta web",
+      art: "Las escenas, los iconos y los marcos los pintan programas escritos para este proyecto. No se han usado fotos, imágenes de archivo ni dibujos de otras personas.",
+      music: "La música generada y los sonidos de fondo se sintetizan en tu navegador mientras los escuchas. No usan grabaciones.",
+    },
+    music: {
+      title: "Música grabada",
+      text: "Los artistas publicaron estas grabaciones con licencia CC0: cualquiera puede usarlas para lo que quiera. Los nombramos porque son buenos.",
+      song: "Canción",
+      artist: "Artista",
+      source: "Publicada en",
+      licence: "Licencia",
+    },
+    fonts: {
+      title: "Tipografías",
+      text: "Todas tienen la SIL Open Font License, que permite usarlas en cualquier web.",
+      use: { site: "Textos de la web y de Tokio", tokyo: "Títulos de Tokio", "dark-fantasy": "Fantasía oscura", anime: "Anime", signs: "Carteles dentro de las escenas", clock: "Números de la luna" },
+    },
+    software: { title: "Programas", text: "La web funciona con estos proyectos." },
+    others: { title: "Spotify y YouTube", text: "Lo que pones con Spotify o YouTube viene directamente de ellos, en su propio reproductor y con sus condiciones. Esta web no lo copia, no lo guarda y no lo modifica." },
+  },
+  privacy: {
+    title: "Privacidad",
+    lead: "El temporizador funciona sin cuenta, y no hay anuncios, ni analíticas, ni cookies de seguimiento.",
+    device: {
+      title: "Lo que se queda en tu dispositivo",
+      text: "Tu tarea, la duración de tus sesiones, cuántas has terminado hoy, tus mezclas de sonido y tus ajustes los guarda tu navegador en este dispositivo. Nosotros no los recibimos nunca.",
+      button: "Borrar todo lo guardado en este dispositivo",
+      sure: "Se borrarán tu tarea, tus mezclas de sonido y tus ajustes, y se parará el temporizador. No se puede deshacer.",
+      yes: "Borrar",
+      no: "Conservarlo",
+      done: "Borrado. Este dispositivo ya no guarda nada de esta web.",
+    },
+    server: { title: "Lo que ve el servidor", text: "Para enviarte una página, el servidor necesita conocer tu dirección IP, como en cualquier web. La empresa que aloja la web puede guardarla en registros técnicos por seguridad." },
+    account: {
+      title: "Si creas una cuenta",
+      text: "Guardamos tu nombre, tu correo y tu foto tal como los da el servicio con el que entras, las sesiones que terminas y tus ajustes, para que puedas usarlos en otro dispositivo. Si conectas Spotify o YouTube, guardamos también, cifrado, el permiso que nos dan. Puedes borrar la cuenta y todo lo anterior desde los ajustes cuando quieras.",
+    },
+    players: {
+      title: "Spotify y YouTube",
+      text: "No se carga nada de ellos hasta que pides poner algo. En ese momento, su reproductor llega desde sus servidores: ven tu dirección IP, pueden usar cookies y se aplican sus normas. El reproductor de YouTube usa los servicios de la API de YouTube, así que usarlo implica aceptar los Términos del Servicio de YouTube.",
+      links: [
+        { text: "Política de privacidad de Spotify", url: "https://www.spotify.com/es/legal/privacy-policy/" },
+        { text: "Términos del Servicio de YouTube", url: "https://www.youtube.com/t/terms?hl=es" },
+        { text: "Política de privacidad de Google", url: "https://policies.google.com/privacy?hl=es" },
+      ],
+    },
+    contact: { title: "Contacto", text: "Escribe a {email} si tienes cualquier pregunta sobre tus datos." },
+    updated: "Última actualización: {date}.",
+  },
+};
+
+export default pages;

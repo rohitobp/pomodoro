@@ -9,6 +9,17 @@ export type Store<T> = {
 };
 
 const PREFIX = "pomodoro:";
+const everything = new Set<() => void>();
+
+/** Deletes all that the site keeps in this browser and puts every store back to its first value. */
+export function forgetAll() {
+  try {
+    for (const key of Object.keys(localStorage)) if (key.startsWith(PREFIX)) localStorage.removeItem(key);
+  } catch {
+    // storage is blocked, so nothing was kept
+  }
+  everything.forEach((reset) => reset());
+}
 
 export function persisted<T>(key: string, initial: T, revive: (raw: unknown) => T): Store<T> {
   const name = PREFIX + key;
@@ -23,6 +34,11 @@ export function persisted<T>(key: string, initial: T, revive: (raw: unknown) => 
       return initial;
     }
   };
+  everything.add(() => {
+    if (Object.is(value, initial)) return;
+    value = initial;
+    subs.forEach((f) => f());
+  });
   const load = () => {
     if (loaded || typeof window === "undefined") return;
     loaded = true;

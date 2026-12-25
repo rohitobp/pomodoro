@@ -93,7 +93,7 @@ const site = {
     ],
   },
   end: { title: "Where do you want to work today?" },
-  footer: { worlds: "Worlds", site: "This site", licences: "Licences and credits", privacy: "Privacy", language: "Español", art: "Scenes, interface and generated music © {year} {name}." },
+  footer: { worlds: "Worlds", site: "This site", licences: "Licences and credits", privacy: "Privacy", language: "Español", art: "Scenes, interface and generated music made for {name}." },
   about: {
     scenes: "Scenes in this world",
     open: "Open this scene",

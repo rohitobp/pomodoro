@@ -1,0 +1,30 @@
+{
+  "page": "https://archive.org/details/komiku-animal-summer-music-camp",
+  "api": "https://archive.org/metadata/komiku-animal-summer-music-camp",
+  "retrieved": "2026-12-25",
+  "title": "Komiku Animal Summer Music Camp",
+  "creator": "komiku",
+  "published": "2020-05-31 23:03:34",
+  "licenseurl": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "description": "\"This is my 200th album, all projects combined ! It’s heavily inspired of Animal Crossing, it’s about a summer musical camp for little animals. It’s filled with electronic cute music, solo acoustic instruments, band acoustic music… I hope you’ll like it and use it in your projects ! Under creative commons 0 licence\"",
+  "files": [
+    {
+      "name": "Komiku - Animal Summer Music Camp - 10 Play the guitar while I pick up some flowers, please !.mp3",
+      "bytes": 2104527,
+      "sha1": "99443aa0e83b46c9c55ee32e9b33da15ae429a9d",
+      "md5": "848f1ef862ba24f1e01cf0d6311c3ae6"
+    },
+    {
+      "name": "Komiku - Animal Summer Music Camp - 08 Duet guitar to chill !.mp3",
+      "bytes": 2413567,
+      "sha1": "db4df57147bdf3ceaecaa59a9199b78105f4c5d3",
+      "md5": "83d6f2b86208ef38fde695b6825fe54b"
+    },
+    {
+      "name": "Komiku - Animal Summer Music Camp - 34 Sleepy time, good night !.mp3",
+      "bytes": 2673554,
+      "sha1": "9b374787c35ba9881d2f396420b06c78af564eb4",
+      "md5": "cbc467897187fcdd5437e313fc3204a7"
+    }
+  ]
+}

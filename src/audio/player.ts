@@ -15,18 +15,22 @@ type Voice = { id: string; volume(v: number, fade?: number): void; stop(fade?: n
 class Recording implements Voice {
   private el = new Audio();
   private gain: GainNode;
+  /** Brings every recording to the same loudness. */
+  private level: GainNode;
   private at: number;
   constructor(rig: Rig, readonly id: string, private onTrack: (id: string) => void) {
     this.gain = rig.ctx.createGain();
     this.gain.gain.value = 0;
+    this.level = rig.ctx.createGain();
     this.at = TRACKS.findIndex((t) => t.id === id);
     this.el.preload = "auto";
     this.el.addEventListener("ended", this.next);
-    (rig.ctx as AudioContext).createMediaElementSource(this.el).connect(this.gain).connect(rig.music);
+    (rig.ctx as AudioContext).createMediaElementSource(this.el).connect(this.level).connect(this.gain).connect(rig.music);
     this.play();
   }
   private play() {
     this.el.src = TRACKS[this.at].file;
+    this.level.gain.value = 10 ** (TRACKS[this.at].gain / 20);
     void this.el.play().catch(() => {});
     this.onTrack(TRACKS[this.at].id);
   }

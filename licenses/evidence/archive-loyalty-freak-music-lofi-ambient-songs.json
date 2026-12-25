@@ -1,0 +1,24 @@
+{
+  "page": "https://archive.org/details/loyalty-freak-music-lofi-ambient-songs",
+  "api": "https://archive.org/metadata/loyalty-freak-music-lofi-ambient-songs",
+  "retrieved": "2026-12-25",
+  "title": "LOFI AMBIENT SONGS !",
+  "creator": "Loyalty Freak Music",
+  "published": "2021-12-08 04:54:11",
+  "licenseurl": "http://creativecommons.org/publicdomain/zero/1.0/",
+  "description": "Drowning in your smile, Dancing in the street, Aeroplane, I’m glad you are here with me, Sugar and Coffee originally created for Lack of Color videos. lackofcolor.com/pages/video",
+  "files": [
+    {
+      "name": "Loyalty Freak Music - LOFI AMBIENT SONGS ! - 05 Crying those tears I've kept so long.mp3",
+      "bytes": 4742693,
+      "sha1": "c1f1482a724cdfc66fd5d24a761759cd0d7d5f9e",
+      "md5": "086fbdab52713a4e29e44e9655980a9d"
+    },
+    {
+      "name": "Loyalty Freak Music - LOFI AMBIENT SONGS ! - 08 Lack of Color - Sugar and coffee.mp3",
+      "bytes": 4352548,
+      "sha1": "1e70866250974568e3bff687237589fb5217610b",
+      "md5": "3c26d748b836b5ace95de5f2853382a6"
+    }
+  ]
+}

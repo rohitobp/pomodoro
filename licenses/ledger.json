@@ -1,0 +1,473 @@
+{
+  "own": [
+    {
+      "id": "scenes",
+      "made": [
+        "art"
+      ],
+      "files": [
+        "public/scenes",
+        "public/art",
+        "src/ui/frames.css",
+        "src/app/icon.svg"
+      ]
+    },
+    {
+      "id": "music",
+      "made": [
+        "src/audio"
+      ],
+      "files": [
+        "src/audio"
+      ]
+    }
+  ],
+  "works": [
+    {
+      "kind": "music",
+      "id": "soft-as-a-dry-pillow",
+      "world": "tokyo",
+      "title": "Soft as a dry pillow",
+      "author": "Loyalty Freak Music",
+      "from": "CHILL FOR REAL !",
+      "licence": "CC0-1.0",
+      "source": "https://archive.org/details/loyalty-freak-music-chill-for-real",
+      "evidence": "licenses/evidence/archive-loyalty-freak-music-chill-for-real.json",
+      "checked": "2026-12-25",
+      "changes": "none",
+      "files": [
+        {
+          "path": "public/audio/tokyo/soft-as-a-dry-pillow.mp3",
+          "sha256": "45967a67fad2bce9176222ce4fd4462b1bdf7f3bbeed44431c2844c2b69aebd9",
+          "original": "https://archive.org/download/loyalty-freak-music-chill-for-real/Loyalty%20Freak%20Music%20-%20CHILL%20FOR%20REAL%20!%20-%2005%20Soft%20as%20a%20dry%20pillow.mp3"
+        }
+      ],
+      "text": "licenses/texts/CC0-1.0.txt"
+    },
+    {
+      "kind": "music",
+      "id": "crying-those-tears",
+      "world": "tokyo",
+      "title": "Crying those tears I've kept so long",
+      "author": "Loyalty Freak Music",
+      "from": "LOFI AMBIENT SONGS !",
+      "licence": "CC0-1.0",
+      "source": "https://archive.org/details/loyalty-freak-music-lofi-ambient-songs",
+      "evidence": "licenses/evidence/archive-loyalty-freak-music-lofi-ambient-songs.json",
+      "checked": "2026-12-25",
+      "changes": "none",
+      "files": [
+        {
+          "path": "public/audio/tokyo/crying-those-tears.mp3",
+          "sha256": "52e23d4ad0ed414ac1f18de6625a4056893143ce828f440a60690344e0ec5860",
+          "original": "https://archive.org/download/loyalty-freak-music-lofi-ambient-songs/Loyalty%20Freak%20Music%20-%20LOFI%20AMBIENT%20SONGS%20!%20-%2005%20Crying%20those%20tears%20I've%20kept%20so%20long.mp3"
+        }
+      ],
+      "text": "licenses/texts/CC0-1.0.txt"
+    },
+    {
+      "kind": "music",
+      "id": "sugar-and-coffee",
+      "world": "tokyo",
+      "title": "Sugar and coffee",
+      "author": "Loyalty Freak Music",
+      "from": "LOFI AMBIENT SONGS !",
+      "licence": "CC0-1.0",
+      "source": "https://archive.org/details/loyalty-freak-music-lofi-ambient-songs",
+      "evidence": "licenses/evidence/archive-loyalty-freak-music-lofi-ambient-songs.json",
+      "checked": "2026-12-25",
+      "changes": "none",
+      "files": [
+        {
+          "path": "public/audio/tokyo/sugar-and-coffee.mp3",
+          "sha256": "e78b083a8bb3a81e86c7a294b44c1ce60b4edf9e3d81061f67d14eb72901e025",
+          "original": "https://archive.org/download/loyalty-freak-music-lofi-ambient-songs/Loyalty%20Freak%20Music%20-%20LOFI%20AMBIENT%20SONGS%20!%20-%2008%20Lack%20of%20Color%20-%20Sugar%20and%20coffee.mp3"
+        }
+      ],
+      "text": "licenses/texts/CC0-1.0.txt"
+    },
+    {
+      "kind": "music",
+      "id": "the-old-tower-inn",
+      "world": "dark-fantasy",
+      "title": "The Old Tower Inn",
+      "author": "RandomMind",
+      "from": "OpenGameArt.org",
+      "licence": "CC0-1.0",
+      "source": "https://opengameart.org/content/medieval-the-old-tower-inn",
+      "evidence": "licenses/evidence/opengameart-medieval-the-old-tower-inn.json",
+      "checked": "2026-12-25",
+      "changes": "none",
+      "files": [
+        {
+          "path": "public/audio/dark-fantasy/the-old-tower-inn.mp3",
+          "sha256": "3fe4070015b880b591c79a7fca31156a0083a8768d88a39da39ab6c54f2f014d",
+          "original": "https://opengameart.org/sites/default/files/The_Old_Tower_Inn.mp3"
+        }
+      ],
+      "archived": "https://web.archive.org/web/20261211111257/https://opengameart.org/content/medieval-the-old-tower-inn",
+      "text": "licenses/texts/CC0-1.0.txt"
+    },
+    {
+      "kind": "music",
+      "id": "the-bards-tale",
+      "world": "dark-fantasy",
+      "title": "The Bard's Tale",
+      "author": "RandomMind",
+      "from": "OpenGameArt.org",
+      "licence": "CC0-1.0",
+      "source": "https://opengameart.org/content/medieval-the-bards-tale",
+      "evidence": "licenses/evidence/opengameart-medieval-the-bards-tale.json",
+      "checked": "2026-12-25",
+      "changes": "none",
+      "files": [
+        {
+          "path": "public/audio/dark-fantasy/the-bards-tale.mp3",
+          "sha256": "6e93e8e8215bea17a209c321c182111058e024c53e3ad775ce1481ca1d1fcfc2",
+          "original": "https://opengameart.org/sites/default/files/The_Bards_Tale.mp3"
+        }
+      ],
+      "archived": "https://web.archive.org/web/20261213131140/https://opengameart.org/content/medieval-the-bards-tale",
+      "text": "licenses/texts/CC0-1.0.txt"
+    },
+    {
+      "kind": "music",
+      "id": "exploration",
+      "world": "dark-fantasy",
+      "title": "Exploration",
+      "author": "RandomMind",
+      "from": "OpenGameArt.org",
+      "licence": "CC0-1.0",
+      "source": "https://opengameart.org/content/medieval-exploration",
+      "evidence": "licenses/evidence/opengameart-medieval-exploration.json",
+      "checked": "2026-12-25",
+      "changes": "none",
+      "files": [
+        {
+          "path": "public/audio/dark-fantasy/exploration.mp3",
+          "sha256": "7e412350d4f4a777981285ca36b1c1a30feb7e5e255d7774ce61480e99daa8d9",
+          "original": "https://opengameart.org/sites/default/files/Exploration.mp3"
+        }
+      ],
+      "archived": "https://web.archive.org/web/20261126072857/https://opengameart.org/content/medieval-exploration",
+      "text": "licenses/texts/CC0-1.0.txt"
+    },
+    {
+      "kind": "music",
+      "id": "sunset-on-the-beach",
+      "world": "anime",
+      "title": "Sunset on the beach",
+      "author": "Komiku",
+      "from": "Poupi's incredible adventures !",
+      "licence": "CC0-1.0",
+      "source": "https://archive.org/details/Komiku-Poupis_incredible_adventures",
+      "evidence": "licenses/evidence/archive-Komiku-Poupis_incredible_adventures.json",
+      "checked": "2026-12-25",
+      "changes": "none",
+      "files": [
+        {
+          "path": "public/audio/anime/sunset-on-the-beach.mp3",
+          "sha256": "7ced6b85d475a365bf0ac2d22f84b19a8458fe03e6de8faf94e4941f16a18881",
+          "original": "https://archive.org/download/Komiku-Poupis_incredible_adventures/Komiku_-_55_-_Sunset_on_the_beach.mp3"
+        }
+      ],
+      "text": "licenses/texts/CC0-1.0.txt"
+    },
+    {
+      "kind": "music",
+      "id": "quiet-saturday",
+      "world": "anime",
+      "title": "Quiet Saturday",
+      "author": "Komiku",
+      "from": "Poupi's incredible adventures !",
+      "licence": "CC0-1.0",
+      "source": "https://archive.org/details/Komiku-Poupis_incredible_adventures",
+      "evidence": "licenses/evidence/archive-Komiku-Poupis_incredible_adventures.json",
+      "checked": "2026-12-25",
+      "changes": "none",
+      "files": [
+        {
+          "path": "public/audio/anime/quiet-saturday.mp3",
+          "sha256": "c35d8623b316e0cb544388e4b76232d263e5eb50882d8fc3a5bc97a4505f1719",
+          "original": "https://archive.org/download/Komiku-Poupis_incredible_adventures/Komiku_-_57_-_Quiet_Saturday.mp3"
+        }
+      ],
+      "text": "licenses/texts/CC0-1.0.txt"
+    },
+    {
+      "kind": "music",
+      "id": "play-the-guitar-while-i-pick-up-some-flowers",
+      "world": "anime",
+      "title": "Play the guitar while I pick up some flowers, please !",
+      "author": "Komiku",
+      "from": "Komiku Animal Summer Music Camp",
+      "licence": "CC0-1.0",
+      "source": "https://archive.org/details/komiku-animal-summer-music-camp",
+      "evidence": "licenses/evidence/archive-komiku-animal-summer-music-camp.json",
+      "checked": "2026-12-25",
+      "changes": "none",
+      "files": [
+        {
+          "path": "public/audio/anime/play-the-guitar-while-i-pick-up-some-flowers.mp3",
+          "sha256": "7635a395c2fed558c91ded1589f0332a501aa8219b461efb03b1bd27fc344864",
+          "original": "https://archive.org/download/komiku-animal-summer-music-camp/Komiku%20-%20Animal%20Summer%20Music%20Camp%20-%2010%20Play%20the%20guitar%20while%20I%20pick%20up%20some%20flowers%2C%20please%20!.mp3"
+        }
+      ],
+      "text": "licenses/texts/CC0-1.0.txt"
+    },
+    {
+      "kind": "music",
+      "id": "duet-guitar-to-chill",
+      "world": "anime",
+      "title": "Duet guitar to chill !",
+      "author": "Komiku",
+      "from": "Komiku Animal Summer Music Camp",
+      "licence": "CC0-1.0",
+      "source": "https://archive.org/details/komiku-animal-summer-music-camp",
+      "evidence": "licenses/evidence/archive-komiku-animal-summer-music-camp.json",
+      "checked": "2026-12-25",
+      "changes": "none",
+      "files": [
+        {
+          "path": "public/audio/anime/duet-guitar-to-chill.mp3",
+          "sha256": "027a29bca74e9c895fe90fdbe0405c5673c69cee677e5446e1beae6cecbf60c0",
+          "original": "https://archive.org/download/komiku-animal-summer-music-camp/Komiku%20-%20Animal%20Summer%20Music%20Camp%20-%2008%20Duet%20guitar%20to%20chill%20!.mp3"
+        }
+      ],
+      "text": "licenses/texts/CC0-1.0.txt"
+    },
+    {
+      "kind": "music",
+      "id": "sleepy-time-good-night",
+      "world": "anime",
+      "title": "Sleepy time, good night !",
+      "author": "Komiku",
+      "from": "Komiku Animal Summer Music Camp",
+      "licence": "CC0-1.0",
+      "source": "https://archive.org/details/komiku-animal-summer-music-camp",
+      "evidence": "licenses/evidence/archive-komiku-animal-summer-music-camp.json",
+      "checked": "2026-12-25",
+      "changes": "none",
+      "files": [
+        {
+          "path": "public/audio/anime/sleepy-time-good-night.mp3",
+          "sha256": "a7352c8c76e08dd609be6a3da09ffdfea916d3ec2b3af905d4d7f83fe2671346",
+          "original": "https://archive.org/download/komiku-animal-summer-music-camp/Komiku%20-%20Animal%20Summer%20Music%20Camp%20-%2034%20Sleepy%20time%2C%20good%20night%20!.mp3"
+        }
+      ],
+      "text": "licenses/texts/CC0-1.0.txt"
+    },
+    {
+      "kind": "font",
+      "id": "zen-kaku-gothic-new",
+      "title": "Zen Kaku Gothic New",
+      "author": "The Zen Kaku Gothic Project Authors",
+      "licence": "OFL-1.1",
+      "source": "https://github.com/googlefonts/zen-kakugothic",
+      "text": "licenses/fonts/zenkakugothicnew-OFL.txt",
+      "checked": "2026-12-25",
+      "use": "site",
+      "changes": "Latin characters only, as served by Google Fonts",
+      "files": [
+        {
+          "path": "src/fonts/files/ZenKakuGothicNew-500.woff2",
+          "sha256": "e4ab8e9dc6984461551cf416f31f8e976cccee7359464ba4b86163c62d233251"
+        },
+        {
+          "path": "src/fonts/files/ZenKakuGothicNew-700.woff2",
+          "sha256": "3be1f563567099c0b7350440246e5861621da99e68900890978d5824dead5f4c"
+        },
+        {
+          "path": "src/fonts/files/ZenKakuGothicNew-900.woff2",
+          "sha256": "9b7779306c604c1c056261847ce5f7dda666f8ac6f7de0ff8105cf88bcce450f"
+        }
+      ]
+    },
+    {
+      "kind": "font",
+      "id": "dela-gothic-one",
+      "title": "Dela Gothic One",
+      "author": "The Dela Gothic Project Authors",
+      "licence": "OFL-1.1",
+      "source": "https://github.com/syakuzen/DelaGothic",
+      "text": "licenses/fonts/delagothicone-OFL.txt",
+      "checked": "2026-12-25",
+      "use": "tokyo",
+      "changes": "Latin characters only, as served by Google Fonts",
+      "files": [
+        {
+          "path": "src/fonts/files/DelaGothicOne-400.woff2",
+          "sha256": "00ffa61fea9edb126e8e4fd3cf2b46e96ad158a0c1078b3cd22a3f6964993a88"
+        }
+      ]
+    },
+    {
+      "kind": "font",
+      "id": "grenze-gotisch",
+      "title": "Grenze Gotisch",
+      "author": "The Grenze Gotisch Project Authors",
+      "licence": "OFL-1.1",
+      "source": "https://github.com/Omnibus-Type/Grenze-Gotisch",
+      "text": "licenses/fonts/grenzegotisch-OFL.txt",
+      "checked": "2026-12-25",
+      "use": "dark-fantasy",
+      "changes": "Latin characters only, as served by Google Fonts",
+      "files": [
+        {
+          "path": "src/fonts/files/GrenzeGotisch.woff2",
+          "sha256": "6820b1812cd41eab5eef70f7433f95127d99c72afe76d097f00486f840a9930a"
+        }
+      ]
+    },
+    {
+      "kind": "font",
+      "id": "grenze",
+      "title": "Grenze",
+      "author": "The Grenze Project Authors",
+      "licence": "OFL-1.1",
+      "source": "https://github.com/Omnibus-Type/Grenze",
+      "text": "licenses/fonts/grenze-OFL.txt",
+      "checked": "2026-12-25",
+      "use": "dark-fantasy",
+      "changes": "Latin characters only, as served by Google Fonts",
+      "files": [
+        {
+          "path": "src/fonts/files/Grenze.woff2",
+          "sha256": "2f76a162fd9d9684e68b06d00aaa9cd1caee01f215acafca0422a8191efa3a55"
+        }
+      ]
+    },
+    {
+      "kind": "font",
+      "id": "mochiy-pop-one",
+      "title": "Mochiy Pop One",
+      "author": "The Mochiypop Project Authors",
+      "licence": "OFL-1.1",
+      "source": "https://github.com/fontdasu/Mochiypop",
+      "text": "licenses/fonts/mochiypopone-OFL.txt",
+      "checked": "2026-12-25",
+      "use": "anime",
+      "changes": "Latin characters only, as served by Google Fonts",
+      "files": [
+        {
+          "path": "src/fonts/files/MochiyPopOne-400.woff2",
+          "sha256": "5b66adb405feda34a6bf45eadc404aebedcf0858873805fd6a4ba71f12396a63"
+        }
+      ]
+    },
+    {
+      "kind": "font",
+      "id": "zen-maru-gothic",
+      "title": "Zen Maru Gothic",
+      "author": "The Zen Maru Gothic Project Authors",
+      "licence": "OFL-1.1",
+      "source": "https://github.com/googlefonts/zen-marugothic",
+      "text": "licenses/fonts/zenmarugothic-OFL.txt",
+      "checked": "2026-12-25",
+      "use": "anime",
+      "changes": "Latin characters only, as served by Google Fonts",
+      "files": [
+        {
+          "path": "src/fonts/files/ZenMaruGothic-500.woff2",
+          "sha256": "2c5953da616e5e6dcad34ae8b744f7e759f1647c041389681fa2360908508d55"
+        },
+        {
+          "path": "src/fonts/files/ZenMaruGothic-700.woff2",
+          "sha256": "9d65f92a3e11edcef9d73694b5b73cb6888243aee54e8034b162eb368c6ff3ed"
+        },
+        {
+          "path": "src/fonts/files/ZenMaruGothic-900.woff2",
+          "sha256": "3e04ec1d29dcfdd8dc0a52169a7ba78c0c07259ab6085cd6b1179ad955136dca"
+        }
+      ]
+    },
+    {
+      "kind": "font",
+      "id": "fusion-pixel",
+      "title": "Fusion Pixel Font",
+      "author": "TakWolf",
+      "licence": "OFL-1.1",
+      "source": "https://github.com/TakWolf/fusion-pixel-font",
+      "text": "licenses/fonts/fusionpixel-OFL.txt",
+      "checked": "2026-12-25",
+      "use": "signs",
+      "changes": "Converted to small bitmaps that the art build uses to paint shop signs",
+      "files": [
+        {
+          "path": "art/fonts/s8.json",
+          "sha256": "1851828ead4170cafafb981ee41b41588cc4c69c2125cabfcd2071d4818b4a69"
+        },
+        {
+          "path": "art/fonts/s10.json",
+          "sha256": "20357877168473e8120d782b0819562ae1a3820975cde92dee3bd85ae0eac4a8"
+        },
+        {
+          "path": "art/fonts/s12.json",
+          "sha256": "57e1721476e0e0bc19a788e9057c5b2abbf2478a1ec529957f55c292d6d5f745"
+        }
+      ]
+    },
+    {
+      "kind": "font",
+      "id": "unifraktur-cook",
+      "title": "UnifrakturCook",
+      "author": "j. ‘mach’ wust and Peter Wiegel",
+      "licence": "OFL-1.1",
+      "source": "https://github.com/unifraktur/unifraktur",
+      "text": "licenses/fonts/unifrakturcook-OFL.txt",
+      "checked": "2026-12-25",
+      "use": "clock",
+      "changes": "none",
+      "files": [
+        {
+          "path": "art/fonts/UnifrakturCook-Bold.ttf",
+          "sha256": "ea002fa9c65f1a612af100e00d87ab65f16381f450020ec3d021f3dbf79a6dcd"
+        }
+      ]
+    }
+  ],
+  "software": [
+    {
+      "name": "Next.js",
+      "author": "Vercel",
+      "licence": "MIT",
+      "source": "https://github.com/vercel/next.js"
+    },
+    {
+      "name": "React",
+      "author": "Meta",
+      "licence": "MIT",
+      "source": "https://github.com/facebook/react"
+    },
+    {
+      "name": "GSAP",
+      "author": "Webflow",
+      "licence": "Standard “no charge” licence",
+      "source": "https://gsap.com/standard-license"
+    },
+    {
+      "name": "Drizzle ORM",
+      "author": "Drizzle Team",
+      "licence": "Apache-2.0",
+      "source": "https://github.com/drizzle-team/drizzle-orm"
+    },
+    {
+      "name": "Better Auth",
+      "author": "Better Auth",
+      "licence": "MIT",
+      "source": "https://github.com/better-auth/better-auth"
+    },
+    {
+      "name": "node-postgres",
+      "author": "Brian Carlson",
+      "licence": "MIT",
+      "source": "https://github.com/brianc/node-postgres"
+    },
+    {
+      "name": "Zod",
+      "author": "Colin McDonnell",
+      "licence": "MIT",
+      "source": "https://github.com/colinhacks/zod"
+    }
+  ]
+}
