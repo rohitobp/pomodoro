@@ -22,6 +22,7 @@ window.lab = {
     canvas.style.cssText = "width:" + w + "px;height:" + h + "px";
     document.body.append(canvas);
     stage = new Stage(canvas, () => timer, { still: true, whole });
+    await stage.ready;
     const mod = (await loaders[id]()).default;
     const img = new Image(); img.src = "/scenes/" + id + "/atlas.webp"; await img.decode();
     stage.resize(w, h); stage.show(mod, img); stage.resize(w, h);

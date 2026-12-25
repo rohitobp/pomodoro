@@ -1,0 +1,132 @@
+/*
+ * The typefaces of the site, cut down to the letters it uses (art/fonts/extract.mjs makes the files).
+ *
+ * They are written out here instead of using next/font because the bundler joins small stylesheets,
+ * and next/font then asks every page for the faces of all three worlds. What each page needs
+ * straight away is in faces.ts.
+ *
+ * "… meanwhile" is Arial stretched to the measures of the real face, so that nothing moves when it arrives.
+ */
+@font-face {
+  font-family: "Zen Kaku";
+  src: url("./files/ZenKakuGothicNew-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Zen Kaku";
+  src: url("./files/ZenKakuGothicNew-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Zen Kaku";
+  src: url("./files/ZenKakuGothicNew-900.woff2") format("woff2");
+  font-weight: 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Zen Kaku meanwhile";
+  src: local("Arial");
+  ascent-override: 116.34%;
+  descent-override: 28.88%;
+  line-gap-override: 0%;
+  size-adjust: 99.71%;
+}
+
+@font-face {
+  font-family: "Dela";
+  src: url("./files/DelaGothicOne-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Dela meanwhile";
+  src: local("Arial");
+  ascent-override: 88.05%;
+  descent-override: 21.86%;
+  line-gap-override: 0%;
+  size-adjust: 131.74%;
+}
+
+@font-face {
+  font-family: "Grenze Gotisch";
+  src: url("./files/GrenzeGotisch.woff2") format("woff2");
+  font-weight: 500 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Grenze Gotisch meanwhile";
+  src: local("Arial");
+  ascent-override: 138.4%;
+  descent-override: 47.81%;
+  line-gap-override: 0%;
+  size-adjust: 79.48%;
+}
+@font-face {
+  font-family: "Grenze";
+  src: url("./files/Grenze.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Grenze meanwhile";
+  src: local("Arial");
+  ascent-override: 137.47%;
+  descent-override: 47.49%;
+  line-gap-override: 0%;
+  size-adjust: 80.02%;
+}
+
+@font-face {
+  font-family: "Mochiy";
+  src: url("./files/MochiyPopOne-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Mochiy meanwhile";
+  src: local("Arial");
+  ascent-override: 89.58%;
+  descent-override: 22.24%;
+  line-gap-override: 0%;
+  size-adjust: 129.49%;
+}
+@font-face {
+  font-family: "Zen Maru";
+  src: url("./files/ZenMaruGothic-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Zen Maru";
+  src: url("./files/ZenMaruGothic-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Zen Maru";
+  src: url("./files/ZenMaruGothic-900.woff2") format("woff2");
+  font-weight: 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Zen Maru meanwhile";
+  src: local("Arial");
+  ascent-override: 116.34%;
+  descent-override: 28.88%;
+  line-gap-override: 0%;
+  size-adjust: 99.71%;
+}
+
+:root {
+  /* text of the site and of the Tokyo world */
+  --font-kaku: "Zen Kaku", "Zen Kaku meanwhile", "Yu Gothic", "Hiragino Sans", "Noto Sans JP", system-ui, sans-serif;
+  /* titles: a poster gothic for Tokyo, a broken-pen blackletter for Dark Fantasy and a round pop face for Anime */
+  --font-dela: "Dela", "Dela meanwhile", Impact, sans-serif;
+  --font-gotisch: "Grenze Gotisch", "Grenze Gotisch meanwhile", "Old English Text MT", Georgia, serif;
+  --font-mochiy: "Mochiy", "Mochiy meanwhile", "Arial Rounded MT Bold", sans-serif;
+  /* text of Dark Fantasy and of Anime */
+  --font-grenze: "Grenze", "Grenze meanwhile", Georgia, serif;
+  --font-maru: "Zen Maru", "Zen Maru meanwhile", "Hiragino Maru Gothic ProN", "Yu Gothic", system-ui, sans-serif;
+}

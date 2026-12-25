@@ -99,7 +99,7 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
   return (
     <Provide value={here}>
       <div ref={view} className={s.view} data-world={world} data-phase={phase} data-run={run} data-hidden={idle || undefined} data-open={panel ?? undefined} data-deck={playing}>
-        <Backdrop world={world} id={scene} script={script} signal={signal} calm={calm} onClock={actions.toggle} clockLabel={running ? text.dock.pause : text.dock.start} note={text.fallback} />
+        <Backdrop world={world} id={scene} signal={signal} calm={calm} onClock={actions.toggle} clockLabel={running ? text.dock.pause : text.dock.start} note={text.fallback} />
         <div className={s.shadeTop} />
         <div className={s.shadeBottom} />
         {turn && <Turn key={turn.at} turn={turn} calm={calm} dock={foot} onDone={() => setTurn(null)} />}
@@ -124,6 +124,8 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
         <p role="status" className="sr-only">
           {said}
         </p>
+        {/* last, so that the controls are already there the first time the browser paints */}
+        <script type={typeof window === "undefined" ? "text/javascript" : "text/plain"} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: script }} />
       </div>
     </Provide>
   );

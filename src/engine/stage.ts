@@ -1,9 +1,10 @@
-import { Batch, compile } from "./batch";
+import { Batch, FRAG, VERT } from "./batch";
 import { type Framing, frame } from "./frame";
+import { built, program, release } from "./gl";
 import type { LiveScene, SceneCtx, SceneModule, TimerSignal, View } from "./types";
 
 const BLIT_V = `#version 300 es
-in vec2 corner;
+layout(location=0) in vec2 corner;
 out vec2 uv;
 void main() { uv = vec2(corner.x, 1.0 - corner.y); gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0); }`;
 
@@ -60,6 +61,7 @@ export const framing = (m: SceneModule): Framing => ({
 export class Stage {
   private gl: WebGL2RenderingContext;
   private blit: WebGLProgram;
+  private paint: WebGLProgram;
   private bu: Record<string, WebGLUniformLocation | null> = {};
   private quad: WebGLBuffer;
   private vao: WebGLVertexArrayObject;
@@ -87,21 +89,25 @@ export class Stage {
   pointer = { x: 0, y: 0 };
   /** Keeps the scenery still for people who prefer less motion; the clock goes on. */
   calm = false;
+  /** Wait for this before the first scene. It rejects if the graphics card cannot draw it. */
+  readonly ready: Promise<void>;
 
-  constructor(readonly canvas: HTMLCanvasElement, readonly signal: () => TimerSignal, private opt: StageOptions = {}) {
-    const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "low-power", preserveDrawingBuffer: false });
+  constructor(readonly canvas: HTMLCanvasElement | OffscreenCanvas, readonly signal: () => TimerSignal, private opt: StageOptions = {}) {
+    const gl = (canvas as HTMLCanvasElement).getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "low-power", preserveDrawingBuffer: false });
     if (!gl) throw new Error("no-webgl2");
     this.gl = gl;
-    this.blit = compile(gl, BLIT_V, BLIT_F);
-    for (const n of ["frame", "screen", "scale", "tint", "flash", "sat", "vig", "cover", "ink"]) this.bu[n] = gl.getUniformLocation(this.blit, n);
+    this.blit = program(gl, BLIT_V, BLIT_F);
+    this.paint = program(gl, VERT, FRAG);
+    this.ready = built(gl, [this.blit, this.paint]).then(() => {
+      for (const n of ["frame", "screen", "scale", "tint", "flash", "sat", "vig", "cover", "ink"]) this.bu[n] = gl.getUniformLocation(this.blit, n);
+    });
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
     this.quad = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
-    const loc = gl.getAttribLocation(this.blit, "corner");
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.bindVertexArray(null);
     this.fbo = gl.createFramebuffer()!;
     this.fboTex = gl.createTexture()!;
@@ -122,7 +128,8 @@ export class Stage {
       this.canvas.height = dh;
     }
     this.layout();
-    if (this.opt.still) this.frame(this.last || 1);
+    // a canvas goes blank when its size changes, so it is painted again at once
+    this.frame(this.last || 1);
   }
 
   private layout() {
@@ -145,18 +152,11 @@ export class Stage {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.fboTex, 0);
   }
 
-  /** Where the in-scene clock is on the page, in CSS pixels. */
-  clockRect() {
-    if (!this.mod) return null;
-    const k = this.scale / (this.canvas.width / (this.canvas.clientWidth || 1));
-    const c = this.mod.clock;
-    return { x: (c.x - this.view.x) * k, y: (c.y - this.view.y) * k, w: c.w * k, h: c.h * k };
-  }
-
   show(mod: SceneModule, image: TexImageSource) {
     this.batch?.dispose();
     this.mod = mod;
-    this.batch = new Batch(this.gl, mod.meta, image);
+    this.batch = new Batch(this.gl, this.paint, mod.meta, image);
+    release(image);
     this.live = mod.create(this.batch);
     this.settle();
     this.layout();
@@ -178,7 +178,10 @@ export class Stage {
       this.show(mod, image);
       return Promise.resolve();
     }
-    this.pending?.done();
+    if (this.pending) {
+      release(this.pending.image);
+      this.pending.done();
+    }
     return new Promise((done) => (this.pending = { mod, image, done }));
   }
 
@@ -267,7 +270,8 @@ export class Stage {
     gl.bindVertexArray(null);
   }
 
-  dispose() {
+  /** `forGood` also gives the graphics memory back at once; the canvas cannot be used again. */
+  dispose(forGood = false) {
     this.dead = true;
     this.stop();
     this.canvas.removeEventListener("webglcontextlost", this.lost);
@@ -278,5 +282,7 @@ export class Stage {
     gl.deleteBuffer(this.quad);
     gl.deleteVertexArray(this.vao);
     gl.deleteProgram(this.blit);
+    gl.deleteProgram(this.paint);
+    if (forGood) gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 }

@@ -1,6 +1,7 @@
 import "@/ui/worlds.css";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { askForFaces } from "@/fonts/faces";
 import { type Locale, fill } from "@/i18n";
 import { pagesText } from "@/i18n/pages";
 import { siteText } from "@/i18n/site";
@@ -14,6 +15,7 @@ import s from "./page.module.css";
 const UPDATED = "2026-12-25";
 
 export function Privacy({ locale }: { locale: Locale }) {
+  askForFaces("text");
   const t = pagesText[locale].privacy;
   const site = siteText[locale];
   return (

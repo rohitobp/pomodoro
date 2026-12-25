@@ -1,5 +1,6 @@
 import { LICENCES, software, works } from "@/content/licences";
 import { WORLDS } from "@/content/worlds";
+import { askForFaces } from "@/fonts/faces";
 import { type Locale, appText } from "@/i18n";
 import { pagesText } from "@/i18n/pages";
 import { siteText } from "@/i18n/site";
@@ -7,6 +8,7 @@ import { Footer, Header } from "./Header";
 import s from "./page.module.css";
 
 export function Credits({ locale }: { locale: Locale }) {
+  askForFaces("text");
   const t = pagesText[locale].credits;
   const site = siteText[locale];
   const uses = t.fonts.use as Record<string, string>;

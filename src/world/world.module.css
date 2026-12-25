@@ -31,15 +31,24 @@
 .poster[style*="px"] {
   object-fit: fill;
 }
-.canvas {
+/* it stays out of sight for the instant it takes the script of the page to put it in its place */
+@media (scripting: enabled) {
+  .poster:not([style]) {
+    visibility: hidden;
+  }
+}
+.live {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
   opacity: 0;
   transition: opacity 0.7s;
 }
-.backdrop[data-state="ready"] .canvas {
+.live canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.backdrop[data-state="ready"] .live {
   opacity: 1;
 }
 .clock {

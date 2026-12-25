@@ -10,11 +10,12 @@ export function Panel({ name, title, onClose, children }: { name: string; title:
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const opener = document.querySelector<HTMLElement>(`button[data-panel="${name}"]`);
+    const byKeyboard = opener?.matches(":focus-visible");
     ref.current?.focus({ preventScroll: true });
     return () => {
-      // give the focus back, unless it already moved on to something else
+      // give the focus back to people who use the keyboard, unless it already moved on to something else
       const at = document.activeElement;
-      if (!at || at === document.body || !at.isConnected) opener?.focus({ preventScroll: true });
+      if (byKeyboard && (!at || at === document.body || !at.isConnected)) opener?.focus({ preventScroll: true });
     };
   }, [name]);
   return (

@@ -26,7 +26,7 @@ const site = {
   nav: { label: "Site", worlds: "Worlds", sound: "Sound", method: "Method", questions: "Questions", back: "{time} left. Back to {world}", paused: "Paused at {time}. Back to {world}" },
   hero: {
     title: "A pomodoro timer in three animated worlds",
-    text: "The clock is part of the scene, and the scene changes while you work. It is free and there is no sign-up.",
+    text: "The clock is part of the scene, and the scene changes while you work. It is free and you do not need an account.",
     pick: "Pick a world to start",
   },
   day: {
@@ -89,7 +89,7 @@ const site = {
       { q: "Can I change how long a session lasts?", a: "Yes, from 1 minute to 3 hours. There are ready-made rhythms of 25/5, 50/10 and 90/15 minutes, and you choose how many sessions come before a long break." },
       { q: "Will it slow my computer down?", a: "It should not. The scenes are drawn small and enlarged, 30 times a second, and they stop when you switch to another tab. In the settings you can also keep the picture still." },
       { q: "Does it work on a phone?", a: "Yes, in any recent browser. Each scene is framed again for tall screens so that the clock is always in view." },
-      { q: "Where are my tasks and settings stored?", a: "In your browser, on your device. If you clear the data of this site, they are gone." },
+      { q: "Where are my tasks and settings stored?", a: "In your browser, on your device. Without an account that is the only copy, so if you clear the data of this site, they are gone." },
     ],
   },
   end: { title: "Where do you want to work today?" },

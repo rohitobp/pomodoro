@@ -4,6 +4,7 @@ import { AMBIENCE_GROUPS } from "@/audio/ambience";
 import { STYLE_GROUPS } from "@/audio/styles";
 import { scenesOf } from "@/content/scenes";
 import { WORLDS, type World } from "@/content/worlds";
+import { askForFaces } from "@/fonts/faces";
 import { type Locale, appText, fill, href } from "@/i18n";
 import { siteText } from "@/i18n/site";
 import { WorldApp } from "@/world/WorldApp";
@@ -16,6 +17,7 @@ import s from "./about.module.css";
 
 /** The timer fills the screen; what there is to read about the world comes after it. */
 export function WorldPage({ world, locale }: { world: World; locale: Locale }) {
+  askForFaces(world);
   const text = appText[locale];
   const site = siteText[locale];
   const about = site.about[world];

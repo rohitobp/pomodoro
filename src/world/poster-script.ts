@@ -9,7 +9,8 @@ type Entry = Framing & { poster: string; atlas: string };
  * lines the poster up with where the live scene will appear, so nothing jumps when the canvas takes over.
  */
 function boot(place: typeof frame, world: string | null, all: Record<string, Entry>, first: string) {
-  const img = document.currentScript?.previousElementSibling as HTMLImageElement | null;
+  // the poster is the first picture next to this script
+  const img = document.currentScript?.parentElement?.querySelector("img");
   if (!img?.parentElement) return;
   let id = first;
   if (world) try {

@@ -35,6 +35,7 @@
   margin-top: 34px;
 }
 .bar {
+  color: #ffffff;
   display: flex;
   gap: 4px;
   height: 92px;

@@ -1,8 +1,7 @@
 import "@/ui/worlds.css";
 import Link from "next/link";
 import { WORLDS } from "@/content/worlds";
-import { dela, gotisch, mochiy } from "@/fonts/display";
-import { grenze, zenMaru } from "@/fonts/text";
+import { askForFaces } from "@/fonts/faces";
 import { type Locale, appText, href } from "@/i18n";
 import { siteText } from "@/i18n/site";
 import { posterScript } from "@/world/poster-script";
@@ -23,9 +22,9 @@ import s from "./landing.module.css";
 export function Landing({ locale }: { locale: Locale }) {
   const site = siteText[locale];
   const text = appText[locale];
-  const fonts = [dela, gotisch, mochiy, grenze, zenMaru].map((f) => f.variable).join(" ");
+  askForFaces("home");
   return (
-    <div className={`${s.landing} ${fonts}`}>
+    <div className={s.landing}>
       <a href="#worlds" className="skip-link">
         {site.skip}
       </a>

@@ -76,7 +76,12 @@ export function useHotkeys(keys: Keys, letters: boolean) {
     live.current = keys;
   });
   useEffect(() => {
+    let pointed = false;
+    const point = () => {
+      pointed = true;
+    };
     const down = (e: KeyboardEvent) => {
+      if (e.key === "Tab" || e.key.startsWith("Arrow")) pointed = false;
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
       const key = (e.key.length === 1 ? e.key.toLowerCase() : e.key) as keyof Keys;
       const fn = live.current[key];
@@ -86,13 +91,23 @@ export function useHotkeys(keys: Keys, letters: boolean) {
         const el = e.target instanceof Element ? e.target : null;
         // typing, or a control that already uses the key
         if (el?.closest('input:not([type="range"]):not([type="radio"]):not([type="checkbox"]), textarea, select, [contenteditable="true"]')) return;
-        if (key === " " && (el?.closest("button, a, summary, input") || scrollY > innerHeight * 0.6)) return;
+        if (key === " ") {
+          if (scrollY > innerHeight * 0.6) return;
+          const control = el?.closest<HTMLElement>("button, a, summary, input");
+          // the space bar presses the button that has the focus, but after a click with the mouse it is meant for the timer
+          if (control && (!pointed || control.matches("input"))) return;
+          control?.blur();
+        }
         e.preventDefault();
       }
       fn();
     };
     addEventListener("keydown", down);
-    return () => removeEventListener("keydown", down);
+    addEventListener("pointerdown", point, true);
+    return () => {
+      removeEventListener("keydown", down);
+      removeEventListener("pointerdown", point, true);
+    };
   }, [letters]);
 }
 

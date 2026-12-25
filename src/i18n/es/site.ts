@@ -27,7 +27,7 @@ const site: SiteText = {
   nav: { label: "Web", worlds: "Mundos", sound: "Sonido", method: "Método", questions: "Preguntas", back: "Quedan {time}. Volver a {world}", paused: "En pausa a {time}. Volver a {world}" },
   hero: {
     title: "Un temporizador pomodoro en tres mundos animados",
-    text: "El reloj forma parte de la escena, y la escena cambia mientras trabajas. Es gratis y no hay que registrarse.",
+    text: "El reloj forma parte de la escena, y la escena cambia mientras trabajas. Es gratis y no necesitas una cuenta.",
     pick: "Elige un mundo para empezar",
   },
   day: {
@@ -90,7 +90,7 @@ const site: SiteText = {
       { q: "¿Puedo cambiar la duración de las sesiones?", a: "Sí, de 1 minuto a 3 horas. Hay ritmos preparados de 25/5, 50/10 y 90/15 minutos, y tú eliges cuántas sesiones hay antes de un descanso largo." },
       { q: "¿Hará que mi ordenador vaya lento?", a: "No debería. Las escenas se dibujan en pequeño y se amplían, 30 veces por segundo, y se detienen cuando cambias de pestaña. En los ajustes también puedes dejar la imagen quieta." },
       { q: "¿Funciona en el móvil?", a: "Sí, en cualquier navegador reciente. Cada escena se encuadra de nuevo para pantallas verticales, de modo que el reloj siempre se ve." },
-      { q: "¿Dónde se guardan mis tareas y ajustes?", a: "En tu navegador, en tu dispositivo. Si borras los datos de esta web, desaparecen." },
+      { q: "¿Dónde se guardan mis tareas y ajustes?", a: "En tu navegador, en tu dispositivo. Sin una cuenta, esa es la única copia: si borras los datos de esta web, desaparecen." },
     ],
   },
   end: { title: "¿Dónde quieres trabajar hoy?" },

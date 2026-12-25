@@ -3,7 +3,8 @@ import { type DrawOpts, Fx, type SceneMeta, type View } from "./types";
 const STRIDE = 16;
 const MAX = 6000;
 
-const VERT = `#version 300 es
+/** Draws every sprite of a scene. */
+export const VERT = `#version 300 es
 layout(location=0) in vec2 corner;
 layout(location=1) in vec4 dst;
 layout(location=2) in vec4 src;
@@ -26,7 +27,7 @@ void main() {
   gl_Position = vec4(vPos / view * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
-const FRAG = `#version 300 es
+export const FRAG = `#version 300 es
 precision highp float;
 precision highp int;
 uniform sampler2D atlas;
@@ -88,26 +89,10 @@ void main() {
   frag = vCol.a < 0.0 ? vec4(c.rgb * vCol.rgb * a * c.a, 0.0) : vec4(c.rgb * vCol.rgb, 1.0) * c.a * a;
 }`;
 
-export function compile(gl: WebGL2RenderingContext, vs: string, fs: string) {
-  const p = gl.createProgram()!;
-  for (const [type, code] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]] as const) {
-    const s = gl.createShader(type)!;
-    gl.shaderSource(s, code);
-    gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s) ?? "shader");
-    gl.attachShader(p, s);
-    gl.deleteShader(s);
-  }
-  gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p) ?? "link");
-  return p;
-}
-
 /** Collects sprites and rectangles for a frame and draws them in one call, back to front. */
 export class Batch {
   private data = new Float32Array(MAX * STRIDE);
   private n = 0;
-  private prog: WebGLProgram;
   private vao: WebGLVertexArrayObject;
   private buf: WebGLBuffer;
   private quad: WebGLBuffer;
@@ -115,9 +100,9 @@ export class Batch {
   private tex: WebGLTexture;
   view: View = { w: 1, h: 1, x: 0, y: 0, sx: 0, sy: 0 };
 
-  constructor(private gl: WebGL2RenderingContext, readonly meta: SceneMeta, image: TexImageSource) {
-    this.prog = compile(gl, VERT, FRAG);
-    this.u = { view: gl.getUniformLocation(this.prog, "view"), atlas: gl.getUniformLocation(this.prog, "atlas"), time: gl.getUniformLocation(this.prog, "time"), origin: gl.getUniformLocation(this.prog, "origin") };
+  /** `prog` is VERT and FRAG, already built. It belongs to the stage, which uses it for every scene. */
+  constructor(private gl: WebGL2RenderingContext, private prog: WebGLProgram, readonly meta: SceneMeta, image: TexImageSource) {
+    this.u = { view: gl.getUniformLocation(prog, "view"), atlas: gl.getUniformLocation(prog, "atlas"), time: gl.getUniformLocation(prog, "time"), origin: gl.getUniformLocation(prog, "origin") };
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
     this.quad = gl.createBuffer()!;
@@ -238,6 +223,5 @@ export class Batch {
     gl.deleteBuffer(this.buf);
     gl.deleteBuffer(this.quad);
     gl.deleteVertexArray(this.vao);
-    gl.deleteProgram(this.prog);
   }
 }
