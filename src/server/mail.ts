@@ -19,7 +19,8 @@ export async function sendMail(kind: "reset", to: string, url: string) {
   const name = { site: SITE_NAME };
   await nodemailer.createTransport(SMTP_URL!).sendMail({
     from: MAIL_FROM,
-    to,
+    // as an address and nothing else, so that nobody can write two of them in one
+    to: { name: "", address: to },
     subject: fill(t.subject, name),
     text: `${fill(t.text, name)}\n\n${url}\n\n${t.ignore}`,
     html: `<p>${plain(fill(t.text, name))}</p><p><a href="${plain(url)}">${plain(t.button)}</a></p><p>${plain(t.ignore)}</p>`,
