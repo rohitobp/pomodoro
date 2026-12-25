@@ -8,6 +8,7 @@ const app = {
   scenes: {
     "tokyo/konbini": { name: "Rainy Konbini", line: "The shop sign is your clock. The rain eases off as you work." },
     "tokyo/last-train": { name: "Last Train", line: "The screen above the doors is your clock. The city thins out as you work, and every break is a station." },
+    "tokyo/lantern-house": { name: "Lantern House", line: "A ramen house as night falls. Twelve lanterns light up under the eaves while you work." },
     "dark-fantasy/knights-rest": { name: "Knight’s Rest", line: "The moon is your clock. A ring of stars closes around it while the fire burns." },
     "dark-fantasy/cathedral": { name: "Cathedral over the Abyss", line: "The time hangs between two towers. The rose window lights up petal by petal." },
     "dark-fantasy/chapel": { name: "Winter Chapel", line: "The time is cut in runes on a standing stone. A pilgrim climbs through the snow as you work." },

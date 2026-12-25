@@ -1,4 +1,4 @@
-import type { RGB } from "./color";
+import { type RGB, bayer4, mul } from "./color";
 import { type Fill, type Pt, Px } from "./px";
 
 /** Rounded numerals drawn as thick strokes, for in-scene clocks. Unit box: 10 wide, 16 tall. */
@@ -53,4 +53,33 @@ export function numerals(h: number, t: number, fill: Fill, o: { width?: number; 
     return p;
   };
   return [..."0123456789"].map((c) => make(c, w)).concat(make(":", Math.round(t * 1.5)));
+}
+
+/** Numerals bent from glass tube. `tube` is the lit glass, `halo` the light it throws on the board (additive). */
+export function neonNumerals(h: number, w: number, t: number, tones: RGB[], o: { pad?: number; reach?: number; back?: RGB } = {}): { tube: Px[]; halo: Px[] } {
+  const pad = o.pad ?? 9;
+  const reach = o.reach ?? 4;
+  const k = (h - t) / 16;
+  const kx = (w - t) / 10;
+  const one = (ch: string) => {
+    const cw = ch === ":" ? t + 4 : w;
+    const lines: Pt[][] = ch === ":" ? [0.31, 0.71].map((q) => [[cw / 2 - 0.5, h * q - 1], [cw / 2 - 0.5, h * q + 1]] as Pt[]) : STROKES[ch].map((s) => s.map(([x, y]): Pt => [t / 2 + x * kx - 0.5, t / 2 + y * k - 0.5]));
+    const tube = new Px(cw + pad * 2, h + pad * 2);
+    const halo = new Px(tube.w, tube.h);
+    tube.each((x, y) => {
+      const p: Pt = [x - pad, y - pad];
+      const d = Math.min(...lines.flatMap((s) => s.slice(1).map((b, i) => near(p, s[i], b))));
+      const r = ch === ":" ? t / 2 + 0.6 : t / 2;
+      if (d <= r) tube.set(x, y, tones[Math.min(tones.length - 1, Math.floor((1 - d / r) * tones.length))]);
+      else {
+        // the tube stands off the board, so it has a shadow under the light
+        if (o.back && d <= r + 1) tube.set(x, y, o.back);
+        const g = Math.floor(Math.exp(-(d - r) / reach) * 6 + bayer4(x, y) * 0.95) / 6;
+        if (g > 0) halo.set(x, y, mul(tones[0], g * 0.55));
+      }
+    });
+    return { tube, halo };
+  };
+  const all = [..."0123456789:"].map(one);
+  return { tube: all.map((a) => a.tube), halo: all.map((a) => a.halo) };
 }

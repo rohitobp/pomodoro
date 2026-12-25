@@ -4,6 +4,7 @@ import type { SceneModule } from "@/engine/types";
 export const loaders = {
   "tokyo/konbini": () => import("./tokyo/konbini"),
   "tokyo/last-train": () => import("./tokyo/last-train"),
+  "tokyo/lantern-house": () => import("./tokyo/lantern-house"),
   "dark-fantasy/knights-rest": () => import("./dark-fantasy/knights-rest"),
   "dark-fantasy/cathedral": () => import("./dark-fantasy/cathedral"),
   "dark-fantasy/chapel": () => import("./dark-fantasy/chapel"),

@@ -15,6 +15,14 @@
   "look": [408, 274],
   "tall": [430, 270]
  },
+ "tokyo/lantern-house": {
+  "v": "296e3294a7",
+  "ink": "#181848",
+  "size": [800, 520],
+  "clock": [323, 215, 122, 36],
+  "look": [412, 254],
+  "tall": [400, 268]
+ },
  "dark-fantasy/knights-rest": {
   "v": "829b97bc8d",
   "ink": "#080818",

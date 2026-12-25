@@ -81,3 +81,33 @@ export function train(cars: number, body: RGB, stripe: RGB, lit: RGB): Px {
   }
   return p;
 }
+
+/** Broadcasting mast of painted steel, narrow at the top. `lights` is what shines on it at night. */
+export function mast(h: number, foot: number, steel: RGB, light: RGB): { img: Px; lights: Px } {
+  const w = foot * 2 + 3;
+  const img = new Px(w, h);
+  const lights = new Px(w, h);
+  const cx = foot + 1;
+  const half = (y: number) => 1 + Math.pow(Math.max(0, y - h * 0.16) / (h * 0.84), 1.8) * foot;
+  for (let y = 0; y < h; y++) {
+    if (y < h * 0.16) { img.set(cx, y, steel); continue; }
+    const s = half(y);
+    const step = Math.max(5, Math.round(s * 0.9));
+    const u = (y % step) / step;
+    const l = Math.round(cx - s);
+    const r = Math.round(cx + s);
+    img.rect(l, y, s > 8 ? 2 : 1, 1, steel).rect(r - (s > 8 ? 1 : 0), y, s > 8 ? 2 : 1, 1, mul(steel, 0.75));
+    img.set(Math.round(cx - s + 2 * s * u), y, mul(steel, 0.8)).set(Math.round(cx + s - 2 * s * u), y, mul(steel, 0.65));
+    if (y % step === 0) img.rect(l, y, r - l, 1, mul(steel, 0.9));
+    const k = 0.45 + 0.55 * (y / h);
+    lights.rect(l, y, 1, 1, light, k).rect(r, y, 1, 1, light, k * 0.8);
+    if (y % step === 0) lights.rect(l, y, r - l, 1, light, k * 0.7);
+  }
+  for (const [q, k] of [[0.4, 5], [0.68, 11]] as const) {
+    const y = Math.round(h * q);
+    img.rect(cx - k, y, k * 2 + 1, 5, mix(steel, [255, 240, 230], 0.5)).rect(cx - k, y + 4, k * 2 + 1, 1, mul(steel, 0.6));
+    lights.rect(cx - k, y + 1, k * 2 + 1, 2, [255, 236, 190]);
+  }
+  lights.rect(cx - 1, 0, 2, 2, hex("#ff5a4a"));
+  return { img, lights };
+}
