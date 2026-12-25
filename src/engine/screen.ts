@@ -27,7 +27,8 @@ function hire(): Worker | null {
   return worker;
 }
 
-type Options = { pace: number; signal: () => TimerSignal; tell: (news: News) => void };
+/** `ui`: whether the controls of the timer are on top of the scene. */
+type Options = { pace: number; ui: boolean; signal: () => TimerSignal; tell: (news: News) => void };
 
 /**
  * A canvas with a scene on it. The drawing happens in a worker, so that starting the graphics card,
@@ -48,7 +49,7 @@ export class Screen {
 
   private sizes = new ResizeObserver(([e]) => {
     const exact = e.devicePixelContentBoxSize?.[0];
-    this.order("size", exact?.inlineSize ?? Math.round(e.contentRect.width * devicePixelRatio), exact?.blockSize ?? Math.round(e.contentRect.height * devicePixelRatio));
+    this.order("size", exact?.inlineSize ?? Math.round(e.contentRect.width * devicePixelRatio), exact?.blockSize ?? Math.round(e.contentRect.height * devicePixelRatio), this.opt.ui ? devicePixelRatio : 0);
   });
   private sight = new IntersectionObserver(([e]) => {
     this.order("run", e.isIntersecting);

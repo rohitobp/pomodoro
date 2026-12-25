@@ -24,14 +24,13 @@ function boot(place: typeof frame, world: string | null, all: Record<string, Ent
   if (id !== first) img.src = s.poster;
   const dpr = window.devicePixelRatio || 1;
   const box = img.parentElement.getBoundingClientRect();
-  const f = place(s, Math.round(box.width * dpr), Math.round(box.height * dpr));
+  const f = place(s, Math.round(box.width * dpr), Math.round(box.height * dpr), world ? dpr : 0);
   const k = f.scale / dpr;
   img.style.cssText = `left:${-f.x * k}px;top:${-f.y * k}px;width:${s.size[0] * k}px;height:${s.size[1] * k}px`;
+  // the worker that draws the scene will find its picture already downloaded, or on its way
   const link = document.createElement("link");
-  link.rel = "preload";
-  link.as = "image";
+  link.rel = "prefetch";
   link.href = s.atlas;
-  link.setAttribute("fetchpriority", "low");
   document.head.append(link);
 }
 

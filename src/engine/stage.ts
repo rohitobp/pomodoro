@@ -8,7 +8,7 @@ layout(location=0) in vec2 corner;
 out vec2 uv;
 void main() { uv = vec2(corner.x, 1.0 - corner.y); gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0); }`;
 
-/** Enlarges the small frame by a whole number and applies the final colour grade. */
+/** Enlarges the small frame without softening it and applies the final colour grade. */
 const BLIT_F = `#version 300 es
 precision highp float;
 uniform sampler2D frame;
@@ -84,6 +84,7 @@ export class Stage {
   private py = 0;
   private view: View = { w: 1, h: 1, x: 0, y: 0, sx: 0, sy: 0 };
   private scale = 1;
+  private ui = 0;
   private dead = false;
   /** Pointer position, -1..1 from the centre of the screen. */
   pointer = { x: 0, y: 0 };
@@ -120,9 +121,10 @@ export class Stage {
     this.opt.onLost?.();
   };
 
-  /** Resize to the exact number of device pixels the canvas covers. */
-  resize(dw: number, dh: number) {
+  /** Resize to the exact number of device pixels the canvas covers. For `ui` see frame(). */
+  resize(dw: number, dh: number, ui = 0) {
     if (dw < 1 || dh < 1) return;
+    this.ui = ui;
     if (this.canvas.width !== dw || this.canvas.height !== dh) {
       this.canvas.width = dw;
       this.canvas.height = dh;
@@ -137,7 +139,7 @@ export class Stage {
     if (!m) return;
     const { gl } = this;
     const [W, H] = m.meta.size;
-    const f = this.opt.whole ? { scale: 1, x: 0, y: 0, w: W, h: H } : frame(framing(m), this.canvas.width, this.canvas.height);
+    const f = this.opt.whole ? { scale: 1, x: 0, y: 0, w: W, h: H } : frame(framing(m), this.canvas.width, this.canvas.height, this.ui);
     this.scale = f.scale;
     const v = this.view;
     v.w = f.w;

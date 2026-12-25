@@ -3,7 +3,6 @@
   --step: calc((100% - 26px) / (var(--n) - 1));
   position: relative;
   height: 30px;
-  min-width: 220px;
 }
 .rail,
 .ridden {

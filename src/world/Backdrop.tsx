@@ -2,6 +2,7 @@
 import { type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { art, stills } from "@/content/scenes";
 import type { World } from "@/content/worlds";
+import { frame } from "@/engine/frame";
 import { clockBox, placeStill } from "@/engine/place";
 import { Screen } from "@/engine/screen";
 import type { News } from "@/engine/show";
@@ -12,7 +13,7 @@ import s from "./world.module.css";
 const useIsoLayout = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
 /** Plays a scene inside `host` and says how it is going. The code that draws is only downloaded when this is on the page. */
-export function useScene(host: RefObject<HTMLElement | null>, id: SceneId, signal: () => TimerSignal, calm: boolean, pace = 1) {
+export function useScene(host: RefObject<HTMLElement | null>, id: SceneId, signal: () => TimerSignal, calm: boolean, { pace = 1, ui = false } = {}) {
   const screen = useRef<Screen | null>(null);
   const [state, setState] = useState<"loading" | News>("loading");
   const latest = useRef(signal);
@@ -21,15 +22,15 @@ export function useScene(host: RefObject<HTMLElement | null>, id: SceneId, signa
   });
   useEffect(() => {
     if (!host.current) return;
-    const made = (screen.current = new Screen(host.current, { pace, signal: () => latest.current(), tell: setState }));
+    const made = (screen.current = new Screen(host.current, { pace, ui, signal: () => latest.current(), tell: setState }));
     return () => {
       made.end();
       // Next keeps the page you leave for a while; its poster is there again if you come back
       setState("loading");
     };
-  }, [host, pace]);
-  useEffect(() => screen.current?.order("calm", calm), [calm, pace]);
-  useEffect(() => screen.current?.order("scene", id, new URL(art(id, "atlas.webp"), location.href).href), [id, pace]);
+  }, [host, pace, ui]);
+  useEffect(() => screen.current?.order("calm", calm), [calm, pace, ui]);
+  useEffect(() => screen.current?.order("scene", id, new URL(art(id, "atlas.webp"), location.href).href), [id, pace, ui]);
   return state;
 }
 
@@ -38,7 +39,7 @@ export function Backdrop({ world, id, signal, calm, clockLabel, onClock, note }:
   const live = useRef<HTMLDivElement>(null);
   const poster = useRef<HTMLImageElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const state = useScene(live, id, signal, calm);
+  const state = useScene(live, id, signal, calm, { ui: true });
 
   useIsoLayout(() => {
     const img = poster.current;
@@ -46,7 +47,7 @@ export function Backdrop({ world, id, signal, calm, clockLabel, onClock, note }:
     if (!img || !box) return;
     const place = () => {
       const r = box.getBoundingClientRect();
-      placeStill(img, stills[id], r, devicePixelRatio);
+      placeStill(img, stills[id], r, devicePixelRatio, (f, w, h) => frame(f, w, h, devicePixelRatio));
       const c = clockBox(stills[id], r.width, r.height, devicePixelRatio);
       if (button.current) button.current.style.cssText = `left:${c.left}px;top:${c.top}px;width:${c.width}px;height:${c.height}px;--h:${c.height}px`;
     };

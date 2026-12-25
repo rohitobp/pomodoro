@@ -85,3 +85,11 @@
     display: none;
   }
 }
+@media (max-width: 340px) {
+  .world {
+    max-width: 50vw;
+  }
+  [data-world="dark-fantasy"] .world {
+    font-size: 17px;
+  }
+}

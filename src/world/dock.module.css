@@ -158,8 +158,24 @@
   text-overflow: ellipsis;
 }
 
+/* the paws are small, so what is said can be longer */
+@container (min-width: 1001px) {
+  [data-world="anime"] .inner {
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    column-gap: 30px;
+  }
+}
+@container (max-width: 1100px) {
+  .inner {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto auto;
+  }
+  .when span {
+    display: none;
+  }
+}
+
 /* Tablets, and wide screens with a panel open */
-@container (max-width: 920px) {
+@container (max-width: 1000px) {
   .inner {
     grid-template-columns: minmax(0, 1fr) auto;
     grid-template-areas:
@@ -174,15 +190,18 @@
   }
 }
 
-/* Phones */
-@container (max-width: 560px) {
+/* Phones: the task gets the whole width */
+@container (max-width: 640px) {
   .inner {
     grid-template-areas:
-      "name when"
-      "tracker tracker"
+      "name name"
+      "tracker when"
       "controls controls";
-    gap: 8px 12px;
+    gap: 8px 14px;
     padding: 0 2px;
+  }
+  [data-world] .tracker {
+    justify-self: stretch;
   }
   .controls {
     grid-template-columns: 54px minmax(0, 1fr) 54px;
@@ -201,9 +220,6 @@
   .when strong {
     font-size: 17px;
   }
-  .when span {
-    display: none;
-  }
   [data-world="dark-fantasy"] .inner {
     border-width: 24px;
     row-gap: 10px;
@@ -221,7 +237,8 @@
     grid-template-columns: minmax(0, 1fr) auto auto;
     grid-template-areas: "name when controls";
   }
-  .tracker {
+  .tracker,
+  .when span {
     display: none;
   }
 }

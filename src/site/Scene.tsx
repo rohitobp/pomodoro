@@ -12,7 +12,7 @@ import s from "./scene.module.css";
 export function Scene({ id, signal, script, first, pace }: { id: SceneId; signal: () => TimerSignal; script?: string; first?: boolean; pace?: number }) {
   const live = useRef<HTMLDivElement>(null);
   const poster = useRef<HTMLImageElement>(null);
-  const state = useScene(live, id, signal, useCalm(), pace);
+  const state = useScene(live, id, signal, useCalm(), { pace });
   usePlaced(poster, id);
   return (
     <div className={s.scene} data-state={state} aria-hidden="true">

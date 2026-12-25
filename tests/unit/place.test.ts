@@ -8,21 +8,35 @@ import { placeStill } from "@/engine/place";
 import { posterScript } from "@/world/poster-script";
 
 /** Phones, tablets and screens, in CSS pixels with the density each of them has. */
-const SIZES = [[320, 568, 2], [360, 640, 3], [390, 844, 3], [412, 823, 1.75], [430, 932, 3], [844, 390, 3], [768, 1024, 2], [1024, 768, 1], [1280, 720, 1], [1366, 768, 1.25], [1440, 900, 2], [1920, 1080, 1], [2560, 1080, 1], [3840, 2160, 1.5]] as const;
+const SIZES = [[320, 568, 2], [320, 693, 2.25], [360, 800, 2], [414, 896, 2], [360, 640, 3], [390, 844, 3], [412, 823, 1.75], [430, 932, 3], [844, 390, 3], [768, 1024, 2], [1024, 768, 1], [1280, 720, 1], [1366, 768, 1.25], [1440, 900, 2], [1920, 1080, 1], [2560, 1080, 1], [3840, 2160, 1.5]] as const;
 
 describe("where a scene sits on the screen", () => {
-  it.each(SCENES.map((s) => s.id))("%s fills any screen, at a whole zoom, with its clock in view", (id) => {
+  it.each(SCENES.map((s) => s.id))("%s fills any screen, with its clock in view", (id) => {
     const s = stills[id];
     const [cx, cy, cw, ch] = s.clock;
     for (const [w, h, dpr] of SIZES) {
       const at = `${w}×${h}@${dpr}`;
       const f = frame(s, w * dpr, h * dpr);
-      expect(Number.isInteger(f.scale), at).toBe(true);
+      // a pixel of the art is always the same number of pixels of the screen, except on phones that are very tall and narrow
+      if (h * dpr < 1540 || w * dpr > 730) expect(Number.isInteger(f.scale), at).toBe(true);
       expect(f.w * f.scale, at).toBeGreaterThanOrEqual(w * dpr);
       expect(f.h * f.scale, at).toBeGreaterThanOrEqual(h * dpr);
       expect(f.x >= 0 && f.y >= 0 && f.x + f.w <= s.size[0] && f.y + f.h <= s.size[1], at).toBe(true);
       expect(cx >= f.x && cx + cw <= f.x + f.w, `${at}: the clock is cut at a side`).toBe(true);
       expect(cy >= f.y && cy + ch <= f.y + f.h, `${at}: the clock is cut above or below`).toBe(true);
+    }
+  });
+
+  it.each(SCENES.map((s) => s.id))("%s keeps its clock clear of the controls of the timer", (id) => {
+    const s = stills[id];
+    for (const [w, h, dpr] of [...SIZES, [1280, 665, 1], [1536, 730, 1.25], [1920, 950, 1], [390, 664, 3]] as const) {
+      const at = `${w}×${h}@${dpr}`;
+      const f = frame(s, Math.round(w * dpr), Math.round(h * dpr), dpr);
+      const css = f.scale / dpr;
+      const top = (s.clock[1] - f.y) * css;
+      expect(top, `${at}: under the bar`).toBeGreaterThan(58);
+      expect(top + s.clock[3] * css, `${at}: under the panel`).toBeLessThan(h - (w < 656 ? 190 : h < 480 ? 88 : 108));
+      expect(f.x >= 0 && f.y >= 0 && f.x + f.w <= s.size[0] && f.y + f.h <= s.size[1], at).toBe(true);
     }
   });
 
@@ -55,9 +69,9 @@ describe("the script that places the poster before React runs", () => {
     runInContext(script, createContext(page));
     return { src: img.src, css: img.style.cssText, atlas: links[0]?.href };
   }
-  const expected = (id: (typeof SCENES)[number]["id"], box = { width: 390, height: 844 }, dpr = 3) => {
+  const expected = (id: (typeof SCENES)[number]["id"], box = { width: 390, height: 844 }, dpr = 3, ui = dpr) => {
     const img = { style: { cssText: "" } };
-    placeStill(img as never, stills[id], box, dpr);
+    placeStill(img as never, stills[id], box, dpr, (f, w, h) => frame(f, w, h, ui));
     return img.style.cssText;
   };
 
@@ -84,7 +98,10 @@ describe("the script that places the poster before React runs", () => {
 
   it("does not look at the choices of the person on the home page", () => {
     const saved = JSON.stringify({ scenes: { tokyo: "tokyo/last-train" } });
-    expect(run(posterScript("tokyo", true), { saved, search: "?scene=last-train" }).src).toBe("first");
+    const box = { width: 1280, height: 665 };
+    const shown = run(posterScript("tokyo", true), { saved, search: "?scene=last-train", box, dpr: 1 });
+    // the controls of the timer are not there either
+    expect(shown).toEqual({ src: "first", css: expected("tokyo/konbini", box, 1, 0), atlas: art("tokyo/konbini", "atlas.webp") });
   });
 
   it("cannot close the script tag it is written in", () => {

@@ -26,7 +26,7 @@ const SKY = ramp("#4d2c7a", "#7f3482", "#b84079", "#e85a69", "#ff7f56", "#ffa858
 const DUSK = ramp("#0f1038", "#171547", "#241c5c", "#3b2670", "#5f3180", "#8f4185", "#c45a7e", "#ee8a72");
 
 function clouds(seed: number, w: number, h: number, cover: number, sy: number): Px {
-  return cloudBank(w, h, ramp("#8a3a80", "#c14a7a", "#ec6a68", "#ff9560", "#ffc271", "#ffe3a0"), { seed, cover, sx: 160, sy, lx: 3, ly: 3, top: 0.3, bottom: 0.3, grain: 0.06 });
+  return cloudBank(w, h, ramp("#8a3a80", "#c14a7a", "#ec6a68", "#ff9560", "#ffc271", "#ffe3a0"), { seed, cover, sx: 160, sy, lx: 3, ly: 3, top: 0.3, bottom: 0.3, grain: 0.06, least: 60 });
 }
 
 const EVENING = ramp("#5f3280", "#84397f", "#b0467b", "#dc5f6e", "#fb8764", "#ffb36c", "#ffd992");

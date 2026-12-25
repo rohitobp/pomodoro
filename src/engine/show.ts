@@ -10,8 +10,8 @@ export interface Player {
   signal(now: TimerSignal): void;
   /** `atlas` is the full address of the picture. */
   scene(id: SceneId, atlas: string): void;
-  /** Size of the canvas in pixels of the screen. */
-  size(w: number, h: number): void;
+  /** Size of the canvas in pixels of the screen. For `ui` see frame(). */
+  size(w: number, h: number, ui: number): void;
   /** Nothing is drawn while the scene is out of sight. */
   run(on: boolean): void;
   calm(on: boolean): void;
@@ -25,7 +25,7 @@ export class Show implements Player {
   private stage?: Stage;
   private opening: Promise<void>;
   private now: TimerSignal = { text: "", phase: "focus", state: "idle", progress: 0, done: 0 };
-  private box: [number, number] = [0, 0];
+  private box: [w: number, h: number, ui: number] = [0, 0, 0];
   private on = true;
   private still = false;
   private want?: [SceneId, string];
@@ -74,9 +74,9 @@ export class Show implements Player {
     }
   }
 
-  size(w: number, h: number) {
-    this.box = [w, h];
-    this.stage?.resize(w, h);
+  size(...box: [w: number, h: number, ui: number]) {
+    this.box = box;
+    this.stage?.resize(...box);
   }
 
   run(on: boolean) {

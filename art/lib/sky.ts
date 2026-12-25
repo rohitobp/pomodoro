@@ -8,11 +8,34 @@ export function skyGradient(w: number, h: number, colors: RGB[], o: { soft?: num
   return p.rect(0, 0, w, h, (x, y) => shade(colors, Math.pow(y / (h - 1), o.curve ?? 1), x, y, o.soft ?? 1));
 }
 
+/** Takes away the specks that do not belong to any cloud. The picture wraps from side to side. */
+function sweep(p: Px, least: number) {
+  const seen = new Uint8Array(p.w * p.h);
+  for (let first = 0; first < seen.length; first++) {
+    if (seen[first] || !p.d[first * 4 + 3]) continue;
+    seen[first] = 1;
+    const found = [first];
+    for (let k = 0; k < found.length; k++) {
+      const x = found[k] % p.w;
+      const y = (found[k] - x) / p.w;
+      for (let b = Math.max(0, y - 1); b <= Math.min(p.h - 1, y + 1); b++)
+        for (let a = x - 1; a <= x + 1; a++) {
+          const i = b * p.w + ((a + p.w) % p.w);
+          if (seen[i] || !p.d[i * 4 + 3]) continue;
+          seen[i] = 1;
+          found.push(i);
+        }
+    }
+    if (found.length < least) for (const i of found) p.d[i * 4 + 3] = 0;
+  }
+}
+
 /**
  * Flat-shaded cloud bank: noise cut into a few tones, lit from one side, like cel animation.
- * Returned image wraps horizontally so it can drift forever.
+ * Returned image wraps horizontally so it can drift forever. `least` is the size in pixels of the
+ * smallest piece of cloud that stays.
  */
-export function cloudBank(w: number, h: number, tones: RGB[], o: { seed: number; cover?: number; sx?: number; sy?: number; lx?: number; ly?: number; top?: number; bottom?: number; grain?: number }): Px {
+export function cloudBank(w: number, h: number, tones: RGB[], o: { seed: number; cover?: number; sx?: number; sy?: number; lx?: number; ly?: number; top?: number; bottom?: number; grain?: number; least?: number }): Px {
   const p = new Px(w, h);
   const sx = o.sx ?? 90;
   const sy = o.sy ?? 34;
@@ -30,6 +53,7 @@ export function cloudBank(w: number, h: number, tones: RGB[], o: { seed: number;
     const t = clamp(light * smooth(0, 0.05, d) + 0.12);
     p.set(x, y, tones[Math.min(tones.length - 1, Math.floor(t * tones.length))]);
   });
+  if (o.least) sweep(p, o.least);
   return p;
 }
 
