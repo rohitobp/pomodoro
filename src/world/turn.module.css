@@ -1,0 +1,167 @@
+.turn {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* without movement */
+.plain {
+  width: fit-content;
+  max-width: calc(100% - 32px);
+  margin-inline: auto;
+  padding: 14px 24px 16px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 18px;
+  text-align: center;
+}
+.plain p {
+  font-family: var(--display);
+  font-weight: var(--display-weight);
+  font-size: 30px;
+  line-height: 1.15;
+}
+
+/* Tokyo: the sign over a platform */
+.sign {
+  --dot: 4px;
+  position: relative;
+  overflow: hidden;
+  background: #0b0c0f;
+  border-block: calc(var(--dot) * 1.5) solid #39414c;
+  outline: var(--dot) solid #07090d;
+}
+.sign canvas {
+  display: block;
+  image-rendering: pixelated;
+}
+/* the dark gaps between the lamps */
+.sign::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, transparent 50%, #0b0c0f 76%) 0 0 / var(--dot) var(--dot);
+}
+
+/* Dark Fantasy: a verse on a dark band */
+.fantasy {
+  position: relative;
+  padding: 30px 16px 34px;
+  text-align: center;
+}
+.band {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent, rgb(8 6 5 / 0.9) 26%, rgb(8 6 5 / 0.9) 74%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 24%, #000 76%, transparent);
+}
+.verses {
+  position: relative;
+}
+.verse {
+  position: relative;
+  font-family: var(--display);
+  font-weight: var(--display-weight);
+  font-size: min(76px, 11.4vw);
+  line-height: 1.05;
+  color: var(--phase-text);
+}
+.echo {
+  position: absolute;
+  inset: 0;
+}
+.rule {
+  display: block;
+  width: min(420px, 70vw);
+  height: 2px;
+  margin: 12px auto 10px;
+  background: linear-gradient(90deg, transparent, var(--phase) 30%, var(--phase) 70%, transparent);
+}
+.oath {
+  font-size: 21px;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.ember {
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  width: 4px;
+  height: 4px;
+  background: var(--phase-text);
+  opacity: 0;
+}
+.ember:nth-child(3n) {
+  width: 2px;
+  height: 2px;
+}
+
+/* Anime: the card before the adverts */
+.anime {
+  position: relative;
+  height: 168px;
+  transform: skewY(-3.5deg);
+}
+.sweep {
+  position: absolute;
+  inset: 0 -2%;
+  background: #1d2a52;
+}
+.sweep:nth-child(2) {
+  inset-block: 8px;
+  background: var(--phase);
+}
+/* a cream centre that dissolves into dots towards the edges */
+.sweep:nth-child(3) {
+  inset-block: 18px;
+  background:
+    linear-gradient(#fff8ec 0 0) center / 100% 62% no-repeat,
+    radial-gradient(circle, #fff8ec 5px, transparent 5.6px) 0 0 / 12px 12px,
+    radial-gradient(circle, #fff8ec 3px, transparent 3.6px) 6px 6px / 12px 12px;
+}
+.card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 3vw, 28px);
+}
+.shout {
+  font-family: var(--display);
+  font-size: min(64px, 10vw);
+  line-height: 1.1;
+  color: var(--phase-text);
+  white-space: pre;
+}
+.letter {
+  display: inline-block;
+  white-space: pre;
+}
+.small {
+  margin-top: 7px;
+  color: var(--ink);
+  font-size: clamp(17px, 2vw, 22px);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.tomato {
+  flex: none;
+  display: block;
+  line-height: 0;
+}
+@media (max-width: 760px) {
+  .anime {
+    height: 132px;
+  }
+  .tomato svg {
+    width: 48px;
+    height: 48px;
+  }
+  .oath {
+    font-size: 18px;
+  }
+}

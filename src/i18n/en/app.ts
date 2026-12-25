@@ -17,11 +17,27 @@ const app = {
     "anime/koi-pond": { name: "Koi Pond", line: "The time floats on the water. The lotus flowers open as you work, and lanterns drift by on breaks." },
   },
   phases: { focus: "Focus", short: "Short break", long: "Long break" },
-  // a line of character for each world, under the name of the phase
-  lines: {
-    tokyo: { idle: "The doors are open.", focus: "Next stop: {next}.", rest: "Doors close again in a moment.", paused: "Held at the platform." },
-    "dark-fantasy": { idle: "The fire is lit.", focus: "Hold the watch.", rest: "Lay the sword down.", paused: "The night waits." },
-    anime: { idle: "Ready when you are.", focus: "The city can wait. Keep going.", rest: "Look up. Stretch a little.", paused: "I’ll keep your place." },
+  // said by the girl of the anime world, under the name of the phase
+  lines: { idle: "Ready when you are.", focus: "The city can wait. Keep going.", rest: "Look up. Stretch a little.", paused: "I’ll keep your place." },
+  // what each world says when one phase gives way to the next. "wait" is for a session that does not start by itself
+  turn: {
+    time: "{n} minutes",
+    one: "1 minute",
+    tokyo: {
+      rest: { title: "{phase}", line: "This train stops here for {time}." },
+      focus: { title: "{phase}", line: "The doors are closing. Next stop in {time}." },
+      wait: { title: "{phase}", line: "The train leaves when you press Start." },
+    },
+    "dark-fantasy": {
+      rest: { title: "The watch is kept", line: "Lay the sword down for {time}." },
+      focus: { title: "Take up the sword", line: "{time} on watch." },
+      wait: { title: "The rest is over", line: "The watch begins when you press Start." },
+    },
+    anime: {
+      rest: { title: "Break time!", line: "{time} all to yourself." },
+      focus: { title: "Let’s go!", line: "{time}, one thing at a time." },
+      wait: { title: "Ready?", line: "Press Start when you are." },
+    },
   },
   dock: {
     label: "Timer controls",

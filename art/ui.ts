@@ -1,8 +1,9 @@
 /**
  * Draws the frames of panels, buttons and fields for each world, as nine-slice images.
  * `npm run frames` writes src/ui/frames.css; `-- --preview` also saves an enlarged sheet.
+ * It also takes out of the pixel font the few letters that the station sign of Tokyo needs.
  */
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { type RGB, hex, mix } from "./lib/color";
@@ -183,6 +184,15 @@ for (const [world, s] of Object.entries(sheets) as [keyof typeof sheets, typeof 
 }
 await writeFile(fileURLToPath(new URL("../src/ui/frames.css", import.meta.url)), css);
 console.log(`src/ui/frames.css ${(css.length / 1024).toFixed(1)} KB`);
+
+const LETTERS = [...Array.from({ length: 94 }, (_, i) => String.fromCharCode(33 + i)), ..."áéíóúüñÁÉÍÓÚÜÑ¡¿’集中長い休憩"];
+const font = JSON.parse(await readFile(fileURLToPath(new URL("./fonts/s12.json", import.meta.url)), "utf8")) as { glyphs: Record<string, unknown> };
+const led = Object.fromEntries(LETTERS.map((c) => {
+  if (!font.glyphs[c]) throw new Error(`the pixel font has no ${c}`);
+  return [c, font.glyphs[c]];
+}));
+await writeFile(fileURLToPath(new URL("../src/world/led-font.json", import.meta.url)), JSON.stringify(led));
+console.log(`src/world/led-font.json ${LETTERS.length} letters`);
 
 if (process.argv.includes("--preview")) {
   const sheet = new Px(10 * 52, 3 * 52).rect(0, 0, 520, 156, hex("#6a7f8f"));

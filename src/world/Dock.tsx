@@ -43,7 +43,7 @@ export function Dock() {
           )}
           <div className={s.words}>
             <h2>{text.phases[t.phase]}</h2>
-            {world === "anime" && <p className={s.line}>{text.lines.anime[mood]}</p>}
+            {world === "anime" && <p className={s.line}>{text.lines[mood]}</p>}
             <input className={s.task} value={doing} maxLength={120} placeholder={text.dock.task} aria-label={text.dock.task} autoComplete="off" enterKeyHint="done" onChange={(e) => task.set(e.target.value)} onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()} />
           </div>
         </div>

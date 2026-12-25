@@ -18,10 +18,25 @@ const app: AppText = {
     "anime/koi-pond": { name: "Estanque de carpas", line: "La hora flota en el agua. Los lotos se abren mientras trabajas y en los descansos pasan farolillos." },
   },
   phases: { focus: "Concentración", short: "Descanso corto", long: "Descanso largo" },
-  lines: {
-    tokyo: { idle: "Las puertas están abiertas.", focus: "Próxima parada: {next}.", rest: "Las puertas se cierran en un momento.", paused: "Detenido en el andén." },
-    "dark-fantasy": { idle: "El fuego está encendido.", focus: "Mantén la guardia.", rest: "Deja la espada en el suelo.", paused: "La noche espera." },
-    anime: { idle: "Cuando quieras.", focus: "La ciudad puede esperar. Sigue así.", rest: "Mira arriba. Estírate un poco.", paused: "Te guardo el sitio." },
+  lines: { idle: "Cuando quieras.", focus: "La ciudad puede esperar. Sigue así.", rest: "Mira arriba. Estírate un poco.", paused: "Te guardo el sitio." },
+  turn: {
+    time: "{n} minutos",
+    one: "1 minuto",
+    tokyo: {
+      rest: { title: "{phase}", line: "Este tren para aquí {time}." },
+      focus: { title: "{phase}", line: "Se cierran las puertas. Próxima parada en {time}." },
+      wait: { title: "{phase}", line: "El tren sale cuando pulses Empezar." },
+    },
+    "dark-fantasy": {
+      rest: { title: "Guardia cumplida", line: "Deja la espada {time}." },
+      focus: { title: "Empuña la espada", line: "{time} de guardia." },
+      wait: { title: "Se acabó el reposo", line: "La guardia empieza cuando pulses Empezar." },
+    },
+    anime: {
+      rest: { title: "¡A descansar!", line: "{time} solo para ti." },
+      focus: { title: "¡Vamos allá!", line: "{time}, una cosa cada vez." },
+      wait: { title: "¿Seguimos?", line: "Pulsa Empezar cuando quieras." },
+    },
   },
   dock: {
     label: "Controles del temporizador",

@@ -127,7 +127,7 @@ export function Backdrop({ world, id, script, signal, calm, clockLabel, onClock,
       <img ref={poster} className={s.poster} src={art(id, "poster.webp")} alt="" width={stills[id].size[0]} height={stills[id].size[1]} fetchPriority="high" decoding="async" suppressHydrationWarning />
       <script type={typeof window === "undefined" ? "text/javascript" : "text/plain"} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: script }} />
       <canvas ref={canvas} className={s.canvas} aria-hidden="true" />
-      <button ref={button} type="button" className={s.clock} aria-label={clockLabel} onClick={onClock} data-world={world}>
+      <button ref={button} type="button" className={s.clock} data-clock="" aria-label={clockLabel} onClick={onClock} data-world={world}>
         {state === "failed" && <StillClock signal={signal} />}
       </button>
       {state === "failed" && <p className={s.note}>{note}</p>}

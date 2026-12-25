@@ -28,7 +28,7 @@ export function TopBar({ open, onOpen }: { open: PanelName | null; onOpen: (p: P
   return (
     <header className={s.bar}>
       <div className={s.group}>
-        <Link href={href(locale)} className={`${kit.button} ${kit.icon}`} aria-label={text.bar.home} title={text.bar.home}>
+        <Link href={href(locale)} className={`${kit.button} ${kit.icon} ${s.home}`} aria-label={text.bar.home} title={text.bar.home}>
           <Tomato size={32} />
         </Link>
         <button type="button" className={`${kit.button} ${s.world}`} aria-expanded={open === "worlds"} aria-label={`${text.worlds[world]}. ${text.bar.worlds}`} title={text.bar.worlds} onClick={() => onOpen("worlds")} data-panel="worlds">

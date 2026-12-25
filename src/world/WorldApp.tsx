@@ -1,4 +1,5 @@
 "use client";
+import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { player } from "@/audio/player";
 import { canUse } from "@/content/access";
@@ -23,7 +24,10 @@ import { SettingsPanel } from "./SettingsPanel";
 import { type Part, SoundPanel } from "./SoundPanel";
 import { type PanelName, TopBar } from "./TopBar";
 import { useStand } from "./stand";
+import type { TurnEvent } from "./Turn";
 import s from "./world.module.css";
+
+const Turn = dynamic(() => import("./Turn").then((m) => m.Turn));
 
 export function WorldApp({ world, locale, text, script, about }: { world: World; locale: Locale; text: AppText; script: string; about: string }) {
   const p = useStore(prefs);
@@ -36,6 +40,7 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
   const [part, setPart] = useState<Part>("focus");
   const [notice, setNotice] = useState<string | null>(null);
   const [back, setBack] = useState<Return | null>(null);
+  const [turn, setTurn] = useState<TurnEvent | null>(null);
   const view = useRef<HTMLDivElement>(null);
   const foot = useRef<HTMLDivElement>(null);
   const running = run === "running";
@@ -47,6 +52,7 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
 
   useEffect(() => runClock(), []);
   useEffect(() => where.set(scene), [scene]);
+  useEffect(() => onFinish(({ next }) => setTurn({ at: Date.now(), phase: next.phase, minutes: Math.round(next.total / 60_000), waits: next.run !== "running" })), []);
   useEffect(() => {
     const query = new URLSearchParams(location.search);
     // links such as /tokyo?scene=konbini open that scene
@@ -96,6 +102,7 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
         <Backdrop world={world} id={scene} script={script} signal={signal} calm={calm} onClock={actions.toggle} clockLabel={running ? text.dock.pause : text.dock.start} note={text.fallback} />
         <div className={s.shadeTop} />
         <div className={s.shadeBottom} />
+        {turn && <Turn key={turn.at} turn={turn} calm={calm} dock={foot} onDone={() => setTurn(null)} />}
         <div className={s.top}>
           <TopBar open={panel} onOpen={show} />
         </div>
