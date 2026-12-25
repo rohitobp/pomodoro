@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { PagesText } from "@/i18n/pages";
+import { askAccounts, unlink } from "@/music/accounts";
 import { forgetAll } from "@/state/persisted";
 import { Button } from "@/ui/kit";
 import s from "./page.module.css";
@@ -18,6 +19,8 @@ export function Forget({ text }: { text: PagesText["privacy"]["device"] }) {
             primary
             onClick={() => {
               forgetAll();
+              // the permissions of linked accounts live in cookies that only the server can delete
+              void askAccounts().then((a) => a && (["spotify", "youtube"] as const).forEach((s) => a[s].linked && void unlink(s)));
               setStep("done");
             }}
           >

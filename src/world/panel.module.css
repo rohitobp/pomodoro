@@ -84,6 +84,57 @@
   border-image: var(--f-button);
 }
 
+/* music from Spotify or YouTube */
+.put {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+.wrong {
+  color: var(--phase-text);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.notice {
+  padding: 10px 12px;
+  background: var(--fill);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.lists {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  max-height: 300px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+.list {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  padding: 0 4px;
+  text-align: left;
+}
+.list img {
+  flex: none;
+  border-radius: 2px;
+  object-fit: cover;
+  image-rendering: auto;
+}
+.list span {
+  min-width: 0;
+  padding-block: 3px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* scenes */
 .scenes {
   display: grid;

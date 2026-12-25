@@ -39,15 +39,25 @@ const pages = {
     server: { title: "What the server sees", text: "To send you a page, the server has to know your IP address, as on any website. The company that hosts the site may keep it in technical logs for security." },
     account: {
       title: "If you create an account",
-      text: "We store your name, email address and picture as given by the service you sign in with, the sessions you finish and your settings, so that you can use them on another device. If you connect Spotify or YouTube we also store the permission they give us, encrypted. You can delete the account and all of it from the settings at any time.",
+      text: "We store your name, email address and picture as given by the service you sign in with, the sessions you finish and your settings, so that you can use them on another device. You can delete the account and all of it from the settings at any time.",
     },
     players: {
       title: "Spotify and YouTube",
-      text: "Nothing is loaded from them until you ask to play something. When you do, their player comes from their servers. They see your IP address, they may use cookies and their own rules apply. The YouTube player uses YouTube API Services, so using it means that you accept the YouTube Terms of Service.",
+      text: "Nothing is loaded from them until you put on something of theirs. From then on their player also opens when you start the timer, until you close it. It comes from their servers: they see your IP address, they may use cookies and their own rules apply. The YouTube player uses YouTube API Services, so using it means that you accept the YouTube Terms of Service.",
       links: [
         { text: "Spotify Privacy Policy", url: "https://www.spotify.com/legal/privacy-policy/" },
         { text: "YouTube Terms of Service", url: "https://www.youtube.com/t/terms" },
         { text: "Google Privacy Policy", url: "https://policies.google.com/privacy" },
+      ],
+    },
+    linking: {
+      title: "If you link your Spotify or YouTube account",
+      text: "We only ask to see your playlists and, with Spotify, to play them. The permission stays in this browser, in an encrypted cookie that lasts up to 180 days. We use it for nothing else and we do not keep your playlists. When you unlink the account in the Sound panel, or delete what is saved on this device, it is gone. You can also take the permission away at Spotify or Google.",
+      google: "Our use of information received from Google APIs follows the Google API Services User Data Policy, including its Limited Use requirements.",
+      links: [
+        { text: "Apps with access to your Spotify account", url: "https://www.spotify.com/account/apps/" },
+        { text: "Apps with access to your Google account", url: "https://security.google.com/settings/security/permissions" },
+        { text: "Google API Services User Data Policy", url: "https://developers.google.com/terms/api-services-user-data-policy" },
       ],
     },
     contact: { title: "Contact", text: "Write to {email} with any question about your data." },

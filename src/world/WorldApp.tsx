@@ -1,9 +1,10 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { player } from "@/audio/player";
 import { sceneById } from "@/content/scenes";
 import type { World } from "@/content/worlds";
 import { type AppText, type Locale, fill } from "@/i18n";
+import { deck } from "@/music/deck";
 import { useStore } from "@/state/persisted";
 import { pickScene, prefs } from "@/state/prefs";
 import { setSound, sound } from "@/state/sound";
@@ -17,6 +18,7 @@ import { ScenesPanel, WorldsPanel } from "./ScenesPanel";
 import { SettingsPanel } from "./SettingsPanel";
 import { type Part, SoundPanel } from "./SoundPanel";
 import { type PanelName, TopBar } from "./TopBar";
+import { useStand } from "./stand";
 import s from "./world.module.css";
 
 export function WorldApp({ world, locale, text, script, about }: { world: World; locale: Locale; text: AppText; script: string; about: string }) {
@@ -26,7 +28,11 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
   const scene = p.scenes[world];
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [part, setPart] = useState<Part>("focus");
+  const [notice, setNotice] = useState<string | null>(null);
+  const view = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLDivElement>(null);
   const running = run === "running";
+  const playing = useSyncExternalStore(deck.subscribe, () => deck.on?.service, () => undefined);
   const idle = useIdle(running && p.hide && !panel);
   const calm = useCalm();
   const full = useFullscreen();
@@ -35,13 +41,22 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
   useEffect(() => runClock(), []);
   useEffect(() => where.set(scene), [scene]);
   useEffect(() => {
+    const query = new URLSearchParams(location.search);
     // links such as /tokyo?scene=konbini open that scene
-    const id = `${world}/${new URLSearchParams(location.search).get("scene")}`;
-    const wanted = sceneById(id);
+    const wanted = sceneById(`${world}/${query.get("scene")}`);
     if (wanted) pickScene(wanted.id);
+    // back from giving permission at Spotify or Google
+    const music = query.get("music");
+    if (!music) return;
+    if (music === "spotify" || music === "youtube") setSound({ source: music });
+    else if (sound.get().source === "app") setSound({ source: "spotify" });
+    setNotice(music);
+    setPanel("sound");
+    history.replaceState(null, "", location.pathname);
   }, [world]);
 
   useSound(scene, world, panel === "sound" ? part : null);
+  useStand(view, foot, world, phase, idle, !!panel);
   useWakeLock(running && p.awake);
   useTitle(text, locale);
   const said = useFinish(text);
@@ -51,6 +66,7 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
       setPart(timer.get().phase === "focus" ? "focus" : "rest");
       player.wake();
     }
+    setNotice(null);
     setPanel((now) => (now === name ? null : name));
   };
   const close = () => setPanel(null);
@@ -58,19 +74,19 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
 
   return (
     <Provide value={here}>
-      <div className={s.view} data-world={world} data-phase={phase} data-run={run} data-hidden={idle || undefined} data-open={panel ?? undefined}>
+      <div ref={view} className={s.view} data-world={world} data-phase={phase} data-run={run} data-hidden={idle || undefined} data-open={panel ?? undefined} data-deck={playing}>
         <Backdrop world={world} id={scene} script={script} signal={signal} calm={calm} onClock={actions.toggle} clockLabel={running ? text.dock.pause : text.dock.start} note={text.fallback} />
         <div className={s.shadeTop} />
         <div className={s.shadeBottom} />
         <div className={s.top}>
           <TopBar open={panel} onOpen={open} />
         </div>
-        <div className={s.bottom}>
+        <div ref={foot} className={s.bottom}>
           <Dock />
         </div>
         {panel && (
           <div className={s.side} key={panel}>
-            {panel === "sound" && <SoundPanel scene={scene} part={part} onPart={setPart} onClose={close} />}
+            {panel === "sound" && <SoundPanel scene={scene} part={part} notice={notice} onPart={setPart} onClose={close} />}
             {panel === "scenes" && <ScenesPanel current={scene} onClose={close} />}
             {panel === "settings" && <SettingsPanel onClose={close} />}
             {panel === "worlds" && <WorldsPanel onClose={close} />}

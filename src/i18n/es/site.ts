@@ -63,8 +63,8 @@ const site: SiteText = {
   },
   own: {
     title: "Trae tu propia lista",
-    text: "Pega un enlace de Spotify o YouTube y suena junto al temporizador, en su propio reproductor. La lluvia sigue cayendo por debajo.",
-    note: "Spotify y YouTube deciden qué se oye con una cuenta gratuita o de pago.",
+    text: "Pega un enlace de Spotify o YouTube y suena junto al temporizador, en su propio reproductor. Empieza cuando empiezas y espera cuando haces una pausa.",
+    note: "Con YouTube, la lluvia puede seguir cayendo por debajo. Spotify no permite mezclar su música con otros sonidos, así que la lluvia descansa mientras suena. Los dos deciden qué se oye con una cuenta gratuita o de pago.",
   },
   method: {
     title: "Cómo funciona el método",

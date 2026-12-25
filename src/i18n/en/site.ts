@@ -62,8 +62,8 @@ const site = {
   },
   own: {
     title: "Bring your own playlist",
-    text: "Paste a link from Spotify or YouTube and it plays beside the timer, in their own player. The rain keeps falling underneath.",
-    note: "Spotify and YouTube decide what you hear with a free or a paid account.",
+    text: "Paste a link from Spotify or YouTube and it plays beside the timer, in their own player. It starts when you start and waits when you pause.",
+    note: "With YouTube the rain can go on falling underneath. Spotify does not allow its music to be mixed with other sounds, so the rain rests while it plays. Both decide what you hear with a free or a paid account.",
   },
   method: {
     title: "How the method works",

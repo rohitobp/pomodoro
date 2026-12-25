@@ -40,15 +40,25 @@ const pages: PagesText = {
     server: { title: "Lo que ve el servidor", text: "Para enviarte una página, el servidor necesita conocer tu dirección IP, como en cualquier web. La empresa que aloja la web puede guardarla en registros técnicos por seguridad." },
     account: {
       title: "Si creas una cuenta",
-      text: "Guardamos tu nombre, tu correo y tu foto tal como los da el servicio con el que entras, las sesiones que terminas y tus ajustes, para que puedas usarlos en otro dispositivo. Si conectas Spotify o YouTube, guardamos también, cifrado, el permiso que nos dan. Puedes borrar la cuenta y todo lo anterior desde los ajustes cuando quieras.",
+      text: "Guardamos tu nombre, tu correo y tu foto tal como los da el servicio con el que entras, las sesiones que terminas y tus ajustes, para que puedas usarlos en otro dispositivo. Puedes borrar la cuenta y todo lo anterior desde los ajustes cuando quieras.",
     },
     players: {
       title: "Spotify y YouTube",
-      text: "No se carga nada de ellos hasta que pides poner algo. En ese momento, su reproductor llega desde sus servidores: ven tu dirección IP, pueden usar cookies y se aplican sus normas. El reproductor de YouTube usa los servicios de la API de YouTube, así que usarlo implica aceptar los Términos del Servicio de YouTube.",
+      text: "No se carga nada de ellos hasta que pones algo suyo. Desde entonces, su reproductor se abre también al empezar el temporizador, hasta que lo cierres. Llega desde sus servidores: ven tu dirección IP, pueden usar cookies y se aplican sus normas. El reproductor de YouTube usa los servicios de la API de YouTube, así que usarlo implica aceptar los Términos del Servicio de YouTube.",
       links: [
         { text: "Política de privacidad de Spotify", url: "https://www.spotify.com/es/legal/privacy-policy/" },
         { text: "Términos del Servicio de YouTube", url: "https://www.youtube.com/t/terms?hl=es" },
         { text: "Política de privacidad de Google", url: "https://policies.google.com/privacy?hl=es" },
+      ],
+    },
+    linking: {
+      title: "Si enlazas tu cuenta de Spotify o YouTube",
+      text: "Solo pedimos ver tus listas y, con Spotify, reproducirlas. El permiso se queda en este navegador, en una cookie cifrada que dura como mucho 180 días. No lo usamos para nada más y no guardamos tus listas. Al desenlazar la cuenta en el panel Sonido, o al borrar lo guardado en este dispositivo, desaparece. También puedes retirar el permiso en Spotify o en Google.",
+      google: "El uso que hacemos de la información recibida de las API de Google cumple la Política de datos de usuario de los servicios API de Google, incluidos los requisitos de uso limitado.",
+      links: [
+        { text: "Aplicaciones con acceso a tu cuenta de Spotify", url: "https://www.spotify.com/account/apps/" },
+        { text: "Aplicaciones con acceso a tu cuenta de Google", url: "https://security.google.com/settings/security/permissions" },
+        { text: "Política de datos de usuario de los servicios API de Google", url: "https://developers.google.com/terms/api-services-user-data-policy?hl=es" },
       ],
     },
     contact: { title: "Contacto", text: "Escribe a {email} si tienes cualquier pregunta sobre tus datos." },

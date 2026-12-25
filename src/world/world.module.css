@@ -188,6 +188,16 @@
     align-items: flex-end;
   }
 }
+/* on phones the player of Spotify or YouTube sits above the open panel */
+@media (max-width: 760px) {
+  .view[data-deck] .side {
+    height: calc(100svh - 212px);
+    max-height: none;
+  }
+  .view[data-deck="youtube"] .side {
+    height: calc(100svh - 244px);
+  }
+}
 @media (max-height: 480px) {
   .side {
     top: 8px;

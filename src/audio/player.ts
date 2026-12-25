@@ -186,19 +186,22 @@ class Player {
       }, 6000);
   }
 
-  /** Bells at the end of a phase. They sound even when the mix has just been switched off. */
-  ring(world: World, kind: "focus" | "break", muted: boolean) {
+  /**
+   * Bells at the end of a phase. They sound even when the mix has just been switched off.
+   * `brief` cuts their tail, for when Spotify waits to go on: nothing may overlap with it.
+   */
+  ring(world: World, kind: "focus" | "break", brief = false) {
     const { rig, wanted: w } = this;
-    if (!rig || muted) return;
+    if (!rig) return;
     const { ctx } = rig;
     if (ctx.state === "suspended") void (ctx as AudioContext).resume();
     const t = ctx.currentTime;
     if (!w?.on) {
       rig.master.gain.cancelScheduledValues(t);
       rig.master.gain.setTargetAtTime(curve(w?.master ?? 0.8) * 1.25, t, 0.05);
-      rig.master.gain.setTargetAtTime(0, t + 7, 0.6);
+      rig.master.gain.setTargetAtTime(0, t + (brief ? 4.1 : 7), brief ? 0.18 : 0.6);
       clearTimeout(this.resting);
-      this.resting = setTimeout(() => this.sync(), 9000);
+      this.resting = setTimeout(() => this.sync(), brief ? 5000 : 9000);
     }
     // step back so that the bells are heard over the music
     for (const g of [rig.music.gain, rig.ambience.gain]) {
