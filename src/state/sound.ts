@@ -25,7 +25,7 @@ export type SoundPrefs = {
 export const SOUND: SoundPrefs = { master: 0.8, muted: false, bell: true, always: false, shared: false, mixes: {}, source: "app", links: { spotify: "", youtube: "" } };
 
 const unit = (v: unknown, or: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : or);
-export const isMusic = (id: unknown): id is MusicId => id === "none" || (typeof id === "string" && ((id.startsWith("gen:") && id.slice(4) in STYLES) || (id.startsWith("rec:") && !!trackById(id.slice(4)))));
+export const isMusic = (id: unknown): id is MusicId => id === "none" || (typeof id === "string" && ((id.startsWith("gen:") && Object.hasOwn(STYLES, id.slice(4))) || (id.startsWith("rec:") && !!trackById(id.slice(4)))));
 
 function cleanMix(raw: unknown): Mix | null {
   if (!raw || typeof raw !== "object") return null;

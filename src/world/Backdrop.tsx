@@ -22,7 +22,11 @@ export function useScene(host: RefObject<HTMLElement | null>, id: SceneId, signa
   useEffect(() => {
     if (!host.current) return;
     const made = (screen.current = new Screen(host.current, { pace, signal: () => latest.current(), tell: setState }));
-    return () => made.end();
+    return () => {
+      made.end();
+      // Next keeps the page you leave for a while; its poster is there again if you come back
+      setState("loading");
+    };
   }, [host, pace]);
   useEffect(() => screen.current?.order("calm", calm), [calm, pace]);
   useEffect(() => screen.current?.order("scene", id, new URL(art(id, "atlas.webp"), location.href).href), [id, pace]);

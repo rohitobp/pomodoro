@@ -19,7 +19,7 @@ const site = {
       description: "An anime rooftop where the sun sets as you work and every break has fireworks. A free animated pomodoro timer with lofi, cicadas and wind chimes built in.",
     },
     credits: { title: "Licences and credits", description: "Where every picture, song and typeface on this site comes from, and the licence that lets us use it." },
-    privacy: { title: "Privacy", description: "What this site stores, where it is stored and how to delete it." },
+    privacy: { title: "Privacy", description: "What this pomodoro timer keeps on your device, what leaves it when you open a Spotify or YouTube player, and how to delete it all." },
     missing: { title: "Page not found" },
     socialAlt: "{scene}: a pixel art scene with a pomodoro timer in it",
   },

@@ -239,3 +239,10 @@
     background: linear-gradient(transparent 30%, rgb(6 9 16 / 0.9) 72%);
   }
 }
+
+/* the smallest phones */
+@media (max-width: 360px) {
+  .tape {
+    --px: 1.5px;
+  }
+}

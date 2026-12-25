@@ -12,7 +12,7 @@ export type Placed = { scale: number; x: number; y: number; w: number; h: number
 
 /**
  * `dw` and `dh` are device pixels. Returns the whole-number zoom and the visible part of the scene.
- * It is also printed into the page as a small script (see poster.tsx), so it must stay self-contained.
+ * It is also printed into the page as a small script (see world/poster-script.ts), so it must stay self-contained.
  */
 export function frame(f: Framing, dw: number, dh: number): Placed {
   const W = f.size[0], H = f.size[1], c = f.clock;

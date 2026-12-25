@@ -20,7 +20,7 @@ const site: SiteText = {
       description: "Una azotea de anime donde el sol se pone mientras trabajas y cada descanso tiene fuegos artificiales. Temporizador pomodoro animado y gratis, con lofi y cigarras.",
     },
     credits: { title: "Licencias y créditos", description: "De dónde sale cada imagen, canción y tipografía de esta web, y la licencia que permite usarla." },
-    privacy: { title: "Privacidad", description: "Qué guarda esta web, dónde lo guarda y cómo borrarlo." },
+    privacy: { title: "Privacidad", description: "Qué guarda este temporizador en tu dispositivo, qué sale de él al abrir el reproductor de Spotify o de YouTube y cómo borrarlo todo." },
     missing: { title: "Página no encontrada" },
     socialAlt: "{scene}: una escena en pixel art con un temporizador pomodoro",
   },
