@@ -12,13 +12,22 @@ import { Client } from "pg";
 import { grant, user } from "../src/server/db/schema";
 import { need } from "./env";
 
-const { values, positionals } = parseArgs({ allowPositionals: true, options: { days: { type: "string" }, what: { type: "string", default: "plus" }, remove: { type: "boolean", default: false } } });
-const email = positionals[0]?.toLowerCase();
-const days = values.days === undefined ? null : Number(values.days);
-if (!email || (days !== null && !(days > 0))) {
+const usage = (): never => {
   console.error("Usage: npm run plus -- someone@example.com [--days 30] [--what tokyo/konbini] [--remove]");
   process.exit(1);
-}
+};
+const read = () => {
+  try {
+    return parseArgs({ allowPositionals: true, options: { days: { type: "string" }, what: { type: "string", default: "plus" }, remove: { type: "boolean", default: false } } });
+  } catch {
+    return usage();
+  }
+};
+const { values, positionals } = read();
+const email = positionals[0]?.toLowerCase();
+const days = values.days === undefined ? null : Number(values.days);
+// a word too many is a mistake in the order, and guessing could give what someone meant to take away
+if (!email?.includes("@") || positionals.length > 1 || (days !== null && !(days > 0))) usage();
 
 const client = new Client({ connectionString: need("DATABASE_URL"), connectionTimeoutMillis: 5_000 });
 await client.connect();
