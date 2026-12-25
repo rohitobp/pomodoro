@@ -1,20 +1,26 @@
 "use client";
+import dynamic from "next/dynamic";
 import { useState } from "react";
+import { useMe } from "@/state/me";
 import { useStore } from "@/state/persisted";
 import { prefs, setPrefs } from "@/state/prefs";
 import { LIMITS, PRESETS } from "@/timer/core";
 import { actions, lengths, timer } from "@/timer/service";
 import { Segments, Stepper, Switch } from "@/ui/kit";
+import type { Return } from "./Account";
 import { useHere } from "./context";
 import { Panel } from "./Panel";
 import s from "./panel.module.css";
 
-export function SettingsPanel({ onClose }: { onClose: () => void }) {
+const Account = dynamic(() => import("./Account").then((m) => m.Account));
+
+export function SettingsPanel({ back, onClose }: { back: Return | null; onClose: () => void }) {
   const { text } = useHere();
   const t = text.settings;
   const len = useStore(lengths);
   const p = useStore(prefs);
   const busy = useStore(timer, (v) => v.startedAt !== null);
+  const me = useMe();
   const [denied, setDenied] = useState(false);
   const preset = PRESETS.find((x) => x.focus === len.focus && x.short === len.short && x.long === len.long)?.id ?? "";
 
@@ -27,6 +33,8 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
 
   return (
     <Panel name="settings" title={t.title} onClose={onClose}>
+      {/* someone who has just come back to it finds it at the top */}
+      {back && me?.accounts && <Account me={me} back={back} />}
       <section className={s.section}>
         <h3>{t.preset}</h3>
         <Segments label={t.preset} value={preset} onChange={(id) => { const { focus, short, long } = PRESETS.find((x) => x.id === id)!; actions.lengths({ focus, short, long }); }} options={PRESETS.map((x) => ({ id: x.id as string, text: t[x.id] }))} />
@@ -68,6 +76,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
           </dl>
         )}
       </section>
+      {!back && me?.accounts && <Account me={me} back={null} />}
     </Panel>
   );
 }

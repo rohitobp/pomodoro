@@ -1,5 +1,5 @@
 "use client";
-import { type ComponentProps, type ReactNode, useEffect, useId, useState } from "react";
+import { type ComponentProps, type ReactNode, useId, useState } from "react";
 import type { AmbienceId } from "@/audio/ambience";
 import { Icon, type IconName } from "./icons";
 import s from "./kit.module.css";
@@ -77,8 +77,8 @@ export function Segments<T extends string>({ label, value, options, onChange }: 
 
 /** Whole number with buttons on both sides. Typing is only applied when it makes sense. */
 export function Stepper({ value, min, max, step = 1, label, less, more, onChange }: { value: number; min: number; max: number; step?: number; label: string; less: string; more: string; onChange: (v: number) => void }) {
-  const [draft, setDraft] = useState(String(value));
-  useEffect(() => setDraft(String(value)), [value]);
+  // what is being typed, which may not be a valid number yet
+  const [draft, setDraft] = useState<string | null>(null);
   const put = (v: number) => onChange(Math.min(max, Math.max(min, v)));
   // steps of five land on round numbers: 25, 30, 35…
   const go = (dir: 1 | -1) => put(step === 1 ? value + dir : dir > 0 ? Math.floor(value / step) * step + step : Math.ceil(value / step) * step - step);
@@ -91,14 +91,14 @@ export function Stepper({ value, min, max, step = 1, label, less, more, onChange
         inputMode="numeric"
         min={min}
         max={max}
-        value={draft}
+        value={draft ?? value}
         aria-label={label}
         onChange={(e) => {
           setDraft(e.target.value);
           const v = Number(e.target.value);
           if (Number.isInteger(v) && v >= min && v <= max) onChange(v);
         }}
-        onBlur={() => setDraft(String(value))}
+        onBlur={() => setDraft(null)}
       />
       <IconButton icon="plus" label={more} disabled={value >= max} onClick={() => go(1)} />
     </div>

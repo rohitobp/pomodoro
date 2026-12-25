@@ -158,8 +158,15 @@
   text-decoration: none;
   cursor: pointer;
 }
-.scene:hover {
+.scene:hover:enabled,
+a.scene:hover {
   border-image: var(--f-chip-on);
+}
+.scene:disabled {
+  cursor: default;
+}
+.scene:disabled img {
+  filter: grayscale(0.8) brightness(0.6);
 }
 .scene[aria-current="true"] {
   border-image: var(--f-chip-on);

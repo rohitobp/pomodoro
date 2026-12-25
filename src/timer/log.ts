@@ -26,6 +26,9 @@ export const doneToday = (log: readonly Entry[], now: number) => {
 
 export const append = (log: readonly Entry[], e: Entry): Entry[] => [...log.filter((x) => x.endedAt > e.endedAt - KEEP_DAYS * 86_400_000), e];
 
+/** Two histories put together, each session once, in order. */
+export const merge = (a: readonly Entry[], b: readonly Entry[]): Entry[] => [...new Map([...b, ...a].map((e) => [e.id, e])).values()].sort((x, y) => x.endedAt - y.endedAt);
+
 export function reviveLog(raw: unknown): Entry[] {
   if (!Array.isArray(raw)) return [];
   return raw.filter((e): e is Entry => !!e && typeof e === "object" && typeof e.id === "string" && ["focus", "short", "long"].includes(e.phase) && Number.isFinite(e.startedAt) && Number.isFinite(e.endedAt) && Number.isFinite(e.minutes) && typeof e.complete === "boolean");

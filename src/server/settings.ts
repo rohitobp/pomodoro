@@ -15,6 +15,9 @@ export const APP_SECRET = (() => {
 /** Accounts need somewhere to keep them and a secret to sign the sessions. */
 export const ACCOUNTS = env("ACCOUNTS") === "on" && !!DATABASE_URL && !!APP_SECRET;
 export const CONTACT_EMAIL = env("CONTACT_EMAIL");
+/** To send the link that resets a forgotten password. */
+export const SMTP_URL = env("SMTP_URL");
+export const MAIL_FROM = env("MAIL_FROM");
 
 export const SPOTIFY = { id: env("SPOTIFY_CLIENT_ID"), secret: env("SPOTIFY_CLIENT_SECRET") };
 export const GOOGLE = { id: env("GOOGLE_CLIENT_ID"), secret: env("GOOGLE_CLIENT_SECRET") };

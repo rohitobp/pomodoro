@@ -150,7 +150,11 @@ export class Px {
     const rings = (typeof pts[0]?.[0] === "number" ? [pts] : pts) as readonly (readonly Pt[])[];
     let y0 = Infinity;
     let y1 = -Infinity;
-    for (const r of rings) for (const p of r) ((y0 = Math.min(y0, p[1])), (y1 = Math.max(y1, p[1])));
+    for (const r of rings)
+      for (const p of r) {
+        y0 = Math.min(y0, p[1]);
+        y1 = Math.max(y1, p[1]);
+      }
     const xs: number[] = [];
     for (let y = Math.max(0, Math.floor(y0)); y <= Math.min(this.h - 1, Math.ceil(y1)); y++) {
       const yc = y + 0.5;
@@ -187,8 +191,14 @@ export class Px {
       else this.rect(x0 - o, y0 - o, t, t, f);
       if (x0 === x1 && y0 === y1) break;
       const e2 = 2 * e;
-      if (e2 >= dy) ((e += dy), (x0 += sx));
-      if (e2 <= dx) ((e += dx), (y0 += sy));
+      if (e2 >= dy) {
+        e += dy;
+        x0 += sx;
+      }
+      if (e2 <= dx) {
+        e += dx;
+        y0 += sy;
+      }
     }
     return this;
   }

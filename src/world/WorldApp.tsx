@@ -1,15 +1,19 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { player } from "@/audio/player";
-import { sceneById } from "@/content/scenes";
+import { canUse } from "@/content/access";
+import { sceneById, scenesOf } from "@/content/scenes";
 import type { World } from "@/content/worlds";
 import { type AppText, type Locale, fill } from "@/i18n";
 import { deck } from "@/music/deck";
+import { signed, useAccess } from "@/state/me";
 import { useStore } from "@/state/persisted";
 import { pickScene, prefs } from "@/state/prefs";
 import { setSound, sound } from "@/state/sound";
 import { clockText, remaining } from "@/timer/core";
+import type { SceneId } from "@/scenes/registry";
 import { actions, onFinish, runClock, signal, timer, where } from "@/timer/service";
+import type { Return } from "./Account";
 import { Backdrop } from "./Backdrop";
 import { Provide } from "./context";
 import { Dock } from "./Dock";
@@ -25,10 +29,13 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
   const p = useStore(prefs);
   const run = useStore(timer, (t) => t.run);
   const phase = useStore(timer, (t) => t.phase);
-  const scene = p.scenes[world];
+  const access = useAccess();
+  const open = (id: SceneId) => canUse(sceneById(id)!, access);
+  const scene = open(p.scenes[world]) ? p.scenes[world] : (scenesOf(world).find((x) => open(x.id)) ?? scenesOf(world)[0]).id;
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [part, setPart] = useState<Part>("focus");
   const [notice, setNotice] = useState<string | null>(null);
+  const [back, setBack] = useState<Return | null>(null);
   const view = useRef<HTMLDivElement>(null);
   const foot = useRef<HTMLDivElement>(null);
   const running = run === "running";
@@ -45,6 +52,16 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
     // links such as /tokyo?scene=konbini open that scene
     const wanted = sceneById(`${world}/${query.get("scene")}`);
     if (wanted) pickScene(wanted.id);
+    // back from signing in elsewhere, or from the link in an email
+    const kind = query.get("account");
+    if (kind) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- only the browser knows the whole address
+      setBack({ kind, token: query.get("token"), error: query.get("error") });
+      setPanel("settings");
+      history.replaceState(null, "", location.pathname);
+    }
+    if (kind === "in") void import("@/state/sync").then((m) => m.arrive());
+    else if (signed.get()) void import("@/state/sync").then((m) => m.begin());
     // back from giving permission at Spotify or Google
     const music = query.get("music");
     if (!music) return;
@@ -61,12 +78,13 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
   useTitle(text, locale);
   const said = useFinish(text);
 
-  const open = (name: PanelName) => {
+  const show = (name: PanelName) => {
     if (name === "sound") {
       setPart(timer.get().phase === "focus" ? "focus" : "rest");
       player.wake();
     }
     setNotice(null);
+    setBack(null);
     setPanel((now) => (now === name ? null : name));
   };
   const close = () => setPanel(null);
@@ -79,7 +97,7 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
         <div className={s.shadeTop} />
         <div className={s.shadeBottom} />
         <div className={s.top}>
-          <TopBar open={panel} onOpen={open} />
+          <TopBar open={panel} onOpen={show} />
         </div>
         <div ref={foot} className={s.bottom}>
           <Dock />
@@ -87,8 +105,8 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
         {panel && (
           <div className={s.side} key={panel}>
             {panel === "sound" && <SoundPanel scene={scene} part={part} notice={notice} onPart={setPart} onClose={close} />}
-            {panel === "scenes" && <ScenesPanel current={scene} onClose={close} />}
-            {panel === "settings" && <SettingsPanel onClose={close} />}
+            {panel === "scenes" && <ScenesPanel current={scene} access={access} onClose={close} />}
+            {panel === "settings" && <SettingsPanel back={back} onClose={close} />}
             {panel === "worlds" && <WorldsPanel onClose={close} />}
           </div>
         )}

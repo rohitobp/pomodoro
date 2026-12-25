@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- small covers that come from Spotify and YouTube */
 import { useId, useState, useSyncExternalStore } from "react";
 import { fill, href } from "@/i18n";
 import { unlink, useAccount } from "@/music/accounts";

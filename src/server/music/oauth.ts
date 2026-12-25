@@ -98,11 +98,3 @@ export async function disconnect(req: NextRequest, service: Service) {
   drop(res, cookieOf(service));
   return res;
 }
-
-/** Requests that give away a token or change something must come from our own pages. */
-export function fromHere(req: NextRequest) {
-  const site = req.headers.get("sec-fetch-site");
-  if (site) return site === "same-origin";
-  const origin = req.headers.get("origin");
-  return !origin || new URL(origin).host === req.headers.get("host");
-}

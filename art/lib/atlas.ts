@@ -49,8 +49,15 @@ export class SceneArt {
       for (let x = 0; x + iw <= W; ) {
         let y = 0;
         let next = x + 1;
-        for (let k = x; k < x + iw; k++) if (sky[k] > y) ((y = sky[k]), (next = k + 1));
-        if (y < by) ((by = y), (bx = x));
+        for (let k = x; k < x + iw; k++) {
+          if (sky[k] <= y) continue;
+          y = sky[k];
+          next = k + 1;
+        }
+        if (y < by) {
+          by = y;
+          bx = x;
+        }
         if (y === 0) break;
         x = Math.max(x + 1, Math.min(next, x + 8));
       }

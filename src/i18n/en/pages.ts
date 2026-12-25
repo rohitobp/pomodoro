@@ -29,9 +29,10 @@ const pages = {
     lead: "The timer works without an account, and there are no ads, no analytics and no tracking cookies.",
     device: {
       title: "What stays on your device",
-      text: "Your task, the length of your sessions, how many you finished today, your sound mixes and your settings are saved by your browser on this device. We never receive them.",
+      text: "Your task, the length of your sessions, how many you finished today, your sound mixes and your settings are saved by your browser on this device. Without an account they never reach us.",
       button: "Delete everything saved on this device",
       sure: "This deletes your task, your sound mixes and your settings, and stops the timer. It cannot be undone.",
+      sureInside: "It also signs you out. Your account stays as it is.",
       yes: "Delete",
       no: "Keep it",
       done: "Deleted. This device no longer keeps anything from this site.",
@@ -39,7 +40,7 @@ const pages = {
     server: { title: "What the server sees", text: "To send you a page, the server has to know your IP address, as on any website. The company that hosts the site may keep it in technical logs for security." },
     account: {
       title: "If you create an account",
-      text: "We store your name, email address and picture as given by the service you sign in with, the sessions you finish and your settings, so that you can use them on another device. You can delete the account and all of it from the settings at any time.",
+      text: "We store your email address, a scrambled form of your password that nobody can read back, the sessions you finish with their task names, and your settings and sound mixes, so that you have them on every device. If you sign in with Google or Spotify, your email address is the only thing we keep of what they tell us. One cookie keeps you signed in until 60 days after your last visit. In the settings you can download everything or delete the account, and with it all of this, at any time.",
     },
     players: {
       title: "Spotify and YouTube",
@@ -62,6 +63,14 @@ const pages = {
     },
     contact: { title: "Contact", text: "Write to {email} with any question about your data." },
     updated: "Last updated on {date}.",
+  },
+  mail: {
+    reset: {
+      subject: "Choose a new password for {site}",
+      text: "Someone asked for a new password for your account at {site}. This link works for one hour.",
+      button: "Choose a new password",
+      ignore: "If it was not you, ignore this message. Your password stays the same.",
+    },
   },
 } as const;
 

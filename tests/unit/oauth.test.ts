@@ -1,6 +1,9 @@
 import { NextRequest, type NextResponse } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+// nothing is built beforehand in a test
+vi.mock("next/server", async (real) => ({ ...(await real<object>()), connection: async () => {} }));
+
 const HOST = "http://127.0.0.1:3000";
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
@@ -71,7 +74,7 @@ describe("linking a music account", () => {
     expect(jar.mp_spotify).not.toContain("refresh-1");
     const cookie = back.cookies.get("mp_spotify")!;
     expect(cookie).toMatchObject({ httpOnly: true, sameSite: "lax", path: "/api/music" });
-    expect(await (index.GET(req("/api/music", jar)) as NextResponse).json()).toEqual({ spotify: { can: true, linked: true }, youtube: { can: false, linked: false } });
+    expect(await (await index.GET(req("/api/music", jar))).json()).toEqual({ spotify: { can: true, linked: true }, youtube: { can: false, linked: false } });
   });
 
   it("refuses an answer that does not belong to the question", async () => {

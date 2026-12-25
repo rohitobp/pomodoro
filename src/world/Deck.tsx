@@ -1,4 +1,5 @@
 "use client";
+/* eslint-disable @next/next/no-img-element -- covers come from Spotify at the size they are shown */
 import { type CSSProperties, useEffect, useRef, useSyncExternalStore } from "react";
 import { SITE_NAME } from "@/content/site";
 import { type AppText, type Locale, appText, fill } from "@/i18n";

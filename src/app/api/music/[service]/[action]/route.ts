@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
-import { access, arrive, connect, disconnect, fromHere } from "@/server/music/oauth";
+import { fromHere } from "@/server/here";
+import { access, arrive, connect, disconnect } from "@/server/music/oauth";
 import { SERVICES, ServiceError, isService } from "@/server/music/services";
 
 type Ctx = RouteContext<"/api/music/[service]/[action]">;

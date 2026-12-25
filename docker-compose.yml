@@ -1,0 +1,50 @@
+# The database alone, for working on this computer:   npm run setup
+# The whole site in containers:                       docker compose --env-file .env.local --profile site up -d --build
+name: mi-pomodoro
+
+services:
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pomodoro
+      POSTGRES_DB: pomodoro
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run "npm run setup" or set it yourself}
+    ports:
+      # only reachable from this computer
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pomodoro -d pomodoro"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  web:
+    profiles: [site]
+    build:
+      context: .
+      args:
+        SITE_URL: ${SITE_URL:-http://127.0.0.1:3000}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SITE_URL: ${SITE_URL:-http://127.0.0.1:3000}
+      DATABASE_URL: postgres://pomodoro:${POSTGRES_PASSWORD}@db:5432/pomodoro
+      APP_SECRET: ${APP_SECRET:-}
+      ACCOUNTS: ${ACCOUNTS:-}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:-}
+      SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+    ports:
+      - "127.0.0.1:3000:3000"
+
+volumes:
+  data:

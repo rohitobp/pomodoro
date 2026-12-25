@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { type Access, canUse } from "@/content/access";
 import { art, scenesOf } from "@/content/scenes";
 import { WORLDS } from "@/content/worlds";
 import { href } from "@/i18n";
@@ -12,14 +13,14 @@ import s from "./panel.module.css";
 
 /* eslint-disable @next/next/no-img-element -- small pictures made at the exact size they are shown */
 
-export function ScenesPanel({ current, onClose }: { current: SceneId; onClose: () => void }) {
+export function ScenesPanel({ current, access, onClose }: { current: SceneId; access: Access | null; onClose: () => void }) {
   const { world, text } = useHere();
   return (
     <Panel name="scenes" title={text.picker.title} onClose={onClose}>
       <ul className={s.scenes}>
-        {scenesOf(world).map(({ id }) => (
+        {scenesOf(world).map(({ id, tier }) => (
           <li key={id}>
-            <button type="button" className={s.scene} aria-current={id === current || undefined} onClick={() => pickScene(id)}>
+            <button type="button" className={s.scene} aria-current={id === current || undefined} disabled={!canUse({ id, tier }, access)} onClick={() => pickScene(id)}>
               <img src={art(id, "thumb.webp")} alt="" width={480} height={300} loading="lazy" />
               <span>
                 <b>{text.scenes[id].name}</b>
@@ -30,6 +31,7 @@ export function ScenesPanel({ current, onClose }: { current: SceneId; onClose: (
                     {text.picker.current}
                   </em>
                 )}
+                {!canUse({ id, tier }, access) && <em>{text.picker.plus}</em>}
               </span>
             </button>
           </li>

@@ -1,4 +1,4 @@
-import { type RGB, bayer4, clamp, lerp, mix, mul, sample, shade, smooth } from "./color";
+import { type RGB, bayer4, clamp, lerp, mix, mul, shade, smooth } from "./color";
 import { fbm, hash2, rng } from "./noise";
 import { Px } from "./px";
 import type { Relief, V3 } from "./relief";

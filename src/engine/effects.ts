@@ -113,8 +113,10 @@ export function drift(b: Batch, c: SceneCtx, o: { n: number; colors: readonly Rg
     const a = o.a ?? 1;
     if ((o.size ?? 1) === 1) b.dot(x, y, 1, 1, ...col, a);
     else if (turn > 0.35) b.dot(x, y, 3, 2, ...col, a);
-    else if (turn > -0.35) b.dot(x, y, 2, 2, ...col, a), b.dot(x + 1, y - 1, 2, 1, col[0] * 1.15, col[1] * 1.15, col[2] * 1.15, a);
-    else b.dot(x, y, 1, 3, col[0] * 0.8, col[1] * 0.8, col[2] * 0.8, a);
+    else if (turn > -0.35) {
+      b.dot(x, y, 2, 2, ...col, a);
+      b.dot(x + 1, y - 1, 2, 1, col[0] * 1.15, col[1] * 1.15, col[2] * 1.15, a);
+    } else b.dot(x, y, 1, 3, col[0] * 0.8, col[1] * 0.8, col[2] * 0.8, a);
   }
 }
 
