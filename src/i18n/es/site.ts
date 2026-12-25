@@ -71,7 +71,7 @@ const site: SiteText = {
     steps: ["Elige una sola cosa que hacer.", "Trabaja en ella hasta que el reloj llegue a cero.", "Descansa unos minutos, lejos de la pantalla si puedes.", "Después de cuatro sesiones, haz un descanso más largo."],
     choose: "Elige un ritmo",
     total: "Cuatro sesiones con sus descansos duran {time}.",
-    hours: "{h} h {m} min",
+    hours: "{h}\u00a0h\u00a0{m}\u00a0min",
     focus: "Concentración",
     short: "Descanso corto",
     long: "Descanso largo",

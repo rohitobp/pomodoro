@@ -70,7 +70,7 @@ const site = {
     steps: ["Choose one thing to do.", "Work on it until the clock reaches zero.", "Rest for a few minutes, away from the screen if you can.", "After four sessions, take a longer break."],
     choose: "Choose a rhythm",
     total: "Four sessions with their breaks take {time}.",
-    hours: "{h} h {m} min",
+    hours: "{h}\u00a0h\u00a0{m}\u00a0min",
     focus: "Focus",
     short: "Short break",
     long: "Long break",
