@@ -1,5 +1,5 @@
 import type { Batch } from "@/engine/batch";
-import { TAU, clamp01, clock, drift, flame, mixN, motes, phaseMark, ramp, rand } from "@/engine/effects";
+import { TAU, clamp01, clock, drift, flame, mixN, motes, phaseMark, ramp, rand, spline } from "@/engine/effects";
 import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/anime/koi-pond.json";
 
@@ -33,17 +33,7 @@ const scene: SceneModule = {
   lookTall: { x: 420, y: 262 },
   create(b: Batch): LiveScene {
     let was = -1;
-    // the stream as points 4 px apart
-    const course: [number, number][] = [];
-    for (let i = 0; i < STREAM.length - 1; i++) {
-      const [p0, p1, p2, p3] = [-1, 0, 1, 2].map((k) => STREAM[Math.max(0, Math.min(STREAM.length - 1, i + k))]);
-      const n = Math.round(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 4);
-      for (let k = 0; k < n; k++) {
-        const u = k / n;
-        const at = (q: 0 | 1) => 0.5 * (2 * p1[q] + (p2[q] - p0[q]) * u + (2 * p0[q] - 5 * p1[q] + 4 * p2[q] - p3[q]) * u * u + (3 * p1[q] - p0[q] - 3 * p2[q] + p3[q]) * u ** 3);
-        course.push([at(0), at(1)]);
-      }
-    }
+    const course = spline(STREAM, 4);
     const place = (i: number, t: number, rest: number): [number, number] => {
       const [cx, cy, rx, ry, w, ph, wob] = KOI[i];
       const a = t * w + ph;

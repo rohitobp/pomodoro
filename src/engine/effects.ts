@@ -35,6 +35,20 @@ export function neonFlicker(t: number, seed: number, every = 9): number {
 /** Candle, lantern or torch. */
 export const flame = (t: number, seed: number, depth = 0.25) => 1 - depth + depth * (0.6 * wobble(t * 3.1, seed) + 0.4 * wobble(t * 9.7, seed + 3));
 
+/** Points about `step` pixels apart along a smooth curve through `knots` ([x, y, anything else…]). */
+export function spline(knots: readonly (readonly number[])[], step: number): number[][] {
+  const out: number[][] = [];
+  for (let i = 0; i < knots.length - 1; i++) {
+    const [p0, p1, p2, p3] = [-1, 0, 1, 2].map((k) => knots[Math.max(0, Math.min(knots.length - 1, i + k))]);
+    const n = Math.max(1, Math.round(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / step));
+    for (let k = 0; k < n; k++) {
+      const u = k / n;
+      out.push(p1.map((_, q) => 0.5 * (2 * p1[q] + (p2[q] - p0[q]) * u + (2 * p0[q] - 5 * p1[q] + 4 * p2[q] - p3[q]) * u * u + (3 * p1[q] - p0[q] - 3 * p2[q] + p3[q]) * u ** 3)));
+    }
+  }
+  return out;
+}
+
 type Rgb = readonly [number, number, number];
 
 /** Slanted rain streaks in screen space. `heavy` 0..1 decides how many fall. */

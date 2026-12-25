@@ -13,8 +13,10 @@ const SCENES: Record<string, () => Promise<{ compose: (q: Quality) => Promise<Sc
   "tokyo/last-train": () => import("./scenes/tokyo-train"),
   "dark-fantasy/knights-rest": () => import("./scenes/fantasy-knight"),
   "dark-fantasy/cathedral": () => import("./scenes/fantasy-cathedral"),
+  "dark-fantasy/chapel": () => import("./scenes/fantasy-chapel"),
   "anime/sunset-rooftop": () => import("./scenes/anime-rooftop"),
   "anime/koi-pond": () => import("./scenes/anime-koi"),
+  "anime/seaside": () => import("./scenes/anime-seaside"),
 };
 
 const args = process.argv.slice(2);

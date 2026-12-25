@@ -36,7 +36,7 @@ export class Px {
   set(x: number, y: number, c: RGB, a = 1) {
     x |= 0;
     y |= 0;
-    if (x < 0 || y < 0 || x >= this.w || y >= this.h || a <= 0) return;
+    if (x < 0 || y < 0 || x >= this.w || y >= this.h || a <= 0) return this;
     const i = (y * this.w + x) * 4;
     const d = this.d;
     if (a >= 1 || d[i + 3] === 0) {
@@ -44,12 +44,13 @@ export class Px {
       d[i + 1] = c[1];
       d[i + 2] = c[2];
       d[i + 3] = a >= 1 ? 255 : a * 255;
-      return;
+      return this;
     }
     d[i] += (c[0] - d[i]) * a;
     d[i + 1] += (c[1] - d[i + 1]) * a;
     d[i + 2] += (c[2] - d[i + 2]) * a;
     d[i + 3] = Math.max(d[i + 3], a * 255);
+    return this;
   }
 
   erase(x: number, y: number) {
@@ -58,9 +59,9 @@ export class Px {
 
   /** Paint through a fill at one pixel. */
   put(x: number, y: number, f: Fill, a = 1) {
-    if (!this.inside(x, y)) return;
+    if (!this.inside(x, y)) return this;
     const c = typeof f === "function" ? f(x, y) : f;
-    if (c) this.set(x, y, c, a);
+    return c ? this.set(x, y, c, a) : this;
   }
 
   /** Add light to a pixel that already has paint on it. */
