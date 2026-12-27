@@ -232,6 +232,13 @@
   }
 }
 
+/* the smallest phones: the name shares the edge with the handle */
+@container (max-width: 340px) {
+  [data-world="anime"] .words h2 {
+    font-size: 16px;
+  }
+}
+
 /* Standing at the side of the scene */
 @container (max-width: 240px) {
   .inner {

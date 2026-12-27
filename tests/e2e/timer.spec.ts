@@ -214,14 +214,14 @@ test.describe("the timer controls", () => {
 
   test("stand upright at the side", async ({ page }) => {
     await open(page, "/es/tokyo");
-    await page.getByRole("button", { name: "Mover los controles" }).click();
-    await page.getByRole("dialog", { name: "Ajustes" }).getByText("Vertical", { exact: true }).click();
-    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Vertical", exact: true }).click();
     const b = await box(page);
     expect(b.height).toBeGreaterThan(b.width);
     expect(1280 - b.x - b.width).toBeLessThan(20);
     await page.getByRole("button", { name: "Empezar", exact: true }).click();
     await expect(page.locator("[data-run]")).toHaveAttribute("data-run", "running");
+    await page.getByRole("button", { name: "Ancha", exact: true }).click();
+    expect(await place(page)).toEqual({ shape: "bar", x: 0.5, y: 1 });
   });
 
   test("never leave the screen, wherever they are", async ({ page }) => {

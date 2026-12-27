@@ -1,7 +1,7 @@
 "use client";
 import { type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { useStore } from "@/state/persisted";
-import { prefs, setDock } from "@/state/prefs";
+import { SHAPES, prefs, reshapeDock, setDock } from "@/state/prefs";
 import { Icon } from "@/ui/icons";
 import { useHere } from "./context";
 import s from "./movable.module.css";
@@ -109,9 +109,18 @@ export function Movable({ box, onSettings, children }: { box: RefObject<HTMLDivE
     // a script puts it in its place before React runs
     <div ref={box} className={s.place} data-dock={shape} style={style(x, y)} suppressHydrationWarning onPointerDown={down}>
       {children}
-      <button type="button" className={s.grip} data-grip="" title={text.dock.move} aria-label={text.dock.move} onClick={click} onKeyDown={arrows}>
-        <Icon name="grip" />
-      </button>
+      <div className={s.tab}>
+        <button type="button" className={s.grip} data-grip="" title={text.dock.move} aria-label={text.dock.move} onClick={click} onKeyDown={arrows}>
+          <Icon name="grip" />
+        </button>
+        <div className={s.shapes} role="group" aria-label={text.settings.shape}>
+          {SHAPES.map((id) => (
+            <button key={id} type="button" data-shape={id} title={text.settings[id]} aria-label={text.settings[id]} aria-pressed={shape === id} onClick={() => reshapeDock(id)}>
+              <Icon name={id} />
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

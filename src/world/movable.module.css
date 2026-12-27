@@ -24,34 +24,51 @@
   user-select: none;
 }
 
-.grip {
+/* the handle and the shapes, on the upper edge */
+.tab {
   position: absolute;
-  left: 50%;
-  top: -13px;
-  display: grid;
-  place-items: center;
-  width: 60px;
-  height: 26px;
-  padding: 0;
+  right: 18px;
+  top: -22px;
+  display: flex;
   border: 8px solid transparent;
   border-image: var(--f-chip);
   image-rendering: pixelated;
+}
+.place[data-dock="column"] .tab {
+  right: 50%;
+  translate: 50% 0;
+}
+.shapes {
+  display: flex;
+}
+.tab button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 20px;
+  padding: 0;
+  border: 0;
   background: none;
   color: var(--muted);
-  translate: -50% 0;
-  cursor: grab;
-  touch-action: none;
+  cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.grip:hover {
-  border-image: var(--f-chip-on);
+.tab .grip {
+  cursor: grab;
+  touch-action: none;
+}
+.tab button:hover {
   color: var(--ink);
 }
+.tab button[aria-pressed="true"] {
+  color: var(--phase-text);
+}
 /* easier to catch with a finger */
-.grip::after {
+.tab button::after {
   content: "";
   position: absolute;
-  inset: -20px -20px -10px;
+  inset: -16px 0 -8px;
 }
 
 @media (min-width: 900px) {
@@ -71,9 +88,27 @@
   .place[data-dock="card"] {
     width: calc(100% - 2 * var(--side));
   }
+  .tab [data-shape="card"] {
+    display: none;
+  }
+  .tab button {
+    width: 38px;
+  }
 }
 @media (max-height: 480px) {
+  .shapes {
+    display: none;
+  }
   .place[data-dock] {
     width: min(1120px, calc(100% - var(--room) - 2 * var(--side)));
+  }
+}
+/* the smallest phones: leave room for the name on the edge */
+@media (max-width: 360px) {
+  .tab {
+    right: 4px;
+  }
+  .tab button {
+    width: 28px;
   }
 }

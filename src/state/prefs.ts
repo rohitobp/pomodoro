@@ -46,4 +46,11 @@ export function cleanPrefs(raw: unknown): Prefs {
 export const prefs = persisted<Prefs>("prefs", PREFS, cleanPrefs);
 export const setPrefs = (patch: Partial<Prefs>) => prefs.set((p) => ({ ...p, ...patch }));
 export const setDock = (patch: Partial<DockPlace>) => prefs.set((p) => ({ ...p, dock: { ...p.dock, ...patch } }));
+/** A column belongs at a side and a bar at the foot, so each one goes there first. */
+export function reshapeDock(shape: DockPlace["shape"]) {
+  const now = prefs.get().dock;
+  if (shape === now.shape) return;
+  if (shape === "column") setDock({ shape, ...(now.x === 0.5 && { x: 1, y: 0.5 }) });
+  else setDock(shape === "bar" ? DOCK : { shape });
+}
 export const pickScene = (id: SceneId) => prefs.set((p) => ({ ...p, scenes: { ...p.scenes, [id.split("/")[0]]: id } }));
