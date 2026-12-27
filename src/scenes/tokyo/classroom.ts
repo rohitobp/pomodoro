@@ -1,0 +1,104 @@
+import type { Batch } from "@/engine/batch";
+import { baked, clamp01, clock, halos, mixN, neonFlicker, passing, phaseMark, rand, ramp, wobble } from "@/engine/effects";
+import type { LiveScene, SceneModule } from "@/engine/types";
+import meta from "@/scenes/data/tokyo/classroom.json";
+
+/**
+ * A classroom over the city after dark. Dusk turns to night and the windows of the city come on while
+ * you work; the big screen across the street has the time. On a break a whole tower dances with its lights.
+ */
+const H = 520;
+const SCREEN = { x: 222, y: 150, w: 172, h: 84 };
+const SHOW = { x: 470, y: 158, cols: 9, rows: 17, dx: 7, dy: 8 };
+const PHASE = { focus: [1, 0.42, 0.44], short: [0.24, 0.9, 0.86], long: [0.56, 0.46, 1] } as const;
+const BARS = [[1, 0.35, 0.62], [1, 0.66, 0.3], [1, 0.9, 0.4], [0.4, 0.95, 0.7], [0.35, 0.8, 1], [0.66, 0.5, 1]] as const;
+
+const scene: SceneModule = {
+  meta: meta as unknown as SceneModule["meta"],
+  clock: { x: SCREEN.x, y: SCREEN.y, w: SCREEN.w, h: SCREEN.h },
+  look: { x: 428, y: 268 },
+  lookTall: { x: 350, y: 270 },
+  create(b: Batch): LiveScene {
+    return {
+      draw(c) {
+        const { t, timer, rest, arc } = c;
+        const night = ramp(0, 0.7, arc);
+        const tone = PHASE[timer.phase];
+        b.layer("dusk", 0.05);
+        b.layer("night", 0.05, { a: night });
+        b.sprite("moonGlow", 632 - 46, 150 - 46, { add: true, a: night }, 0.05);
+        b.sprite("moon", 632 - 12, 150 - 12, { a: 0.35 + 0.65 * night }, 0.05);
+        b.loop("clouds", 142, t * 1.6, 0.08, { a: 0.75 - 0.35 * night });
+        b.layer("city", 0.14);
+        for (let i = 0; i < 4; i++) b.layer(`lit${i}`, 0.14, { a: ramp(i * 0.2 - 0.12, i * 0.2 + 0.12, arc) * (0.94 + 0.06 * wobble(t * 2, i)) });
+        b.layer("signs", 0.14, { a: 0.9 + 0.1 * neonFlicker(t, 5, 13) });
+        // a red lamp blinks on the towers
+        if (t % 2.2 < 1.1) for (const [x, y] of [[154, 158], [648, 174], [774, 150], [587, 134]] as const) b.rect(x, y - 1, 2, 2, 1, 0.3, 0.26, 1, false, 0.14);
+        const tr = passing(t, { every: 23, speed: 90, from: -230, to: 820, seed: 12, delay: 4 });
+        if (tr) b.sprite("train", tr.x, 300, {}, 0.14);
+        const plane = passing(t, { every: 41, speed: 17, from: 820, to: -20, seed: 15, delay: 20 });
+        if (plane && t % 1.4 < 0.8) b.rect(plane.x, 124 + (plane.slot % 4) * 5, 2, 1, 1, 0.6, 0.5, 1, false, 0.05);
+
+        // break: the tower turns into an equaliser
+        if (rest > 0.02) for (let i = 0; i < SHOW.cols; i++) {
+          const level = Math.round(SHOW.rows * (0.18 + 0.75 * wobble(t * 2.6 + i * 0.35, 30 + i) * (0.7 + 0.3 * Math.sin(t * 5.2 + i))));
+          for (let j = 0; j < SHOW.rows; j++) {
+            const on = SHOW.rows - j <= level;
+            const k = on ? 1 : 0.12;
+            const q = BARS[Math.floor((j / SHOW.rows) * BARS.length)];
+            b.rect(SHOW.x + i * SHOW.dx, SHOW.y + j * SHOW.dy, 5, 5, q[0] * k, q[1] * k, q[2] * k, rest, false, 0.14);
+          }
+        }
+
+        // the screen
+        const live = timer.state === "paused" ? 0.72 : 1;
+        b.sprite(phaseMark(c), SCREEN.x, SCREEN.y, { a: live }, 0.14);
+        clock(b, c, SCREEN.x + SCREEN.w / 2, SCREEN.y + 9, { gap: 2, par: 0.14 });
+        const len = SCREEN.w - 12;
+        b.rect(SCREEN.x + 6, SCREEN.y + 59, len, 1, 1, 1, 1, 0.3, false, 0.14);
+        b.rect(SCREEN.x + 6, SCREEN.y + 58, Math.round(len * clamp01(timer.progress)), 3, 1, 1, 1, 0.95, false, 0.14);
+        b.sprite("bloom", SCREEN.x + SCREEN.w / 2 - 120, SCREEN.y + SCREEN.h / 2 - 120, { add: true, a: 0.6 * live, tint: tone }, 0.14);
+        b.layer("glass", 1, { add: true });
+
+        const lights = { screen: (0.9 + 0.1 * wobble(t * 6, 3)) * live, neon: neonFlicker(t, 7, 11), desk: 1, tank: 0.92 + 0.08 * Math.sin(t * 1.3) };
+        const tint = { screen: tone };
+        baked(b, "main", lights, { tint, wet: { p1: 0, p2: H } });
+
+        // fish
+        for (let i = 0; i < 5; i++) {
+          const w = 0.32 + rand(i, 4) * 0.25;
+          const u = t * w + i * 1.7;
+          const x = 722 + Math.sin(u) * 34;
+          b.sprite(`fish${i % 3}_${Math.floor(t * 5 + i) % 2}`, x - 6, 254 + (i * 7) % 26 + Math.sin(t * 0.9 + i * 2) * 2.4, { flipX: Math.cos(u) > 0 });
+        }
+        for (let i = 0; i < 4; i++) { const k = (t * 0.35 + i / 4) % 1; b.rect(750 + Math.sin(t * 3 + i) * 1.4, 290 - k * 42, 1, 1, 0.8, 0.96, 1, 0.8); }
+
+        const tail = Math.floor(t * 4) % 28;
+        b.sprite(`cat${tail < 8 ? tail : 0}`, 364, 258);
+
+        const pose = rest > 0.5 ? "rest" : timer.state !== "running" || rand(Math.floor(t / 9), 6) > 0.74 ? "up" : "write";
+        const f = pose === "write" ? Math.floor(t * (rand(Math.floor(t * 0.7), 8) > 0.35 ? 5 : 1)) % 2 : Math.floor(t * 0.8) % 4;
+        b.sprite(`${pose}${f}`, BOY.x, BOY.y);
+        baked(b, "chair", lights, { tint });
+        halos(b, lights, { tint, a: 0.8 });
+
+        // a paper star on the sill for every session of the day
+        for (let i = 0; i < Math.min(8, timer.done); i++) {
+          const x = 226 + i * 17;
+          const q = BARS[i % BARS.length];
+          const g = mixN(0.8, 1, wobble(t, i));
+          b.rect(x - 1, 297, 5, 2, q[0] * g, q[1] * g, q[2] * g);
+          b.rect(x + 1, 295, 1, 6, q[0] * g, q[1] * g, q[2] * g);
+          b.rect(x, 296, 3, 4, q[0], q[1], q[2]);
+        }
+      },
+      grade() {
+        return { vignette: 0.42 };
+      },
+    };
+  },
+};
+/** Top-left of the pictures of the boy at his desk. */
+const BOY = { x: 451, y: 247 };
+
+export default scene;

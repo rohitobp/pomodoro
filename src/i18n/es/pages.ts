@@ -30,9 +30,9 @@ const pages: PagesText = {
     lead: "El temporizador funciona sin cuenta, y no hay anuncios, ni analíticas, ni cookies de seguimiento.",
     device: {
       title: "Lo que se queda en tu dispositivo",
-      text: "Tu tarea, la duración de tus sesiones, cuántas has terminado hoy, tus mezclas de sonido y tus ajustes los guarda tu navegador en este dispositivo. Sin una cuenta, nunca nos llegan.",
+      text: "Tu tarea, la duración de tus sesiones, las sesiones que terminas y los días que vienes, tus mezclas de sonido y tus ajustes los guarda tu navegador en este dispositivo. Sin una cuenta, nunca nos llegan.",
       button: "Borrar todo lo guardado en este dispositivo",
-      sure: "Se borrarán tu tarea, tus mezclas de sonido y tus ajustes, y se parará el temporizador. No se puede deshacer.",
+      sure: "Se borrarán tu tarea, tu historial, tu nivel, tus mezclas de sonido y tus ajustes, y se parará el temporizador. No se puede deshacer.",
       sureInside: "También se cerrará tu sesión. Tu cuenta se queda como está.",
       yes: "Borrar",
       no: "Conservarlo",
@@ -41,7 +41,7 @@ const pages: PagesText = {
     server: { title: "Lo que ve el servidor", text: "Para enviarte una página, el servidor necesita conocer tu dirección IP, como en cualquier web. La empresa que aloja la web puede guardarla en registros técnicos por seguridad." },
     account: {
       title: "Si creas una cuenta",
-      text: "Guardamos tu correo, una forma cifrada de tu contraseña que nadie puede volver a leer, las sesiones que terminas con el nombre de su tarea, y tus ajustes y mezclas de sonido, para que los tengas en todos tus dispositivos. Si entras con Google o Spotify, de lo que nos cuentan solo guardamos tu correo. Una cookie mantiene tu sesión abierta hasta 60 días después de tu última visita. En los ajustes puedes descargarlo todo o borrar la cuenta, y con ella todo lo anterior, cuando quieras.",
+      text: "Guardamos tu correo, una forma cifrada de tu contraseña que nadie puede volver a leer, las sesiones que terminas con el nombre de su tarea, los días que vienes, y tus ajustes y mezclas de sonido, para que los tengas en todos tus dispositivos. Si entras con Google o Spotify, de lo que nos cuentan solo guardamos tu correo. Una cookie mantiene tu sesión abierta hasta 60 días después de tu última visita. En los ajustes puedes descargarlo todo o borrar la cuenta, y con ella todo lo anterior, cuando quieras.",
     },
     players: {
       title: "Spotify y YouTube",

@@ -102,6 +102,15 @@
     inset 0 6px 0 #f6f8f9,
     inset 0 -8px 0 #6d7780;
 }
+/* the second train runs the other way and belongs to another line */
+.windows[data-line] {
+  background:
+    linear-gradient(transparent calc(100% - 34px), #2f8f5b calc(100% - 34px) calc(100% - 20px), transparent calc(100% - 20px)),
+    linear-gradient(#e4e9ec, #c6ced4 40%, #aab4bc);
+}
+.car + .car {
+  padding-top: 0;
+}
 .windows .shot {
   flex: 1 1 0;
   min-width: 0;
@@ -177,6 +186,27 @@
   color: #efe6d3;
 }
 
+.foot {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  max-width: 1290px;
+  margin: 44px auto 0;
+}
+.foot .shot {
+  text-align: center;
+}
+.foot .frame {
+  aspect-ratio: 8 / 5;
+  padding: 7px;
+  background: linear-gradient(115deg, #f1cf85, #8b6128 35%, #d8a955 60%, #6c4a1c);
+}
+.foot .caption {
+  padding-top: 12px;
+  font-size: 20px;
+  color: #efe6d3;
+}
+
 /* ── Anime: a page of manga ── */
 .manga {
   position: relative;
@@ -245,19 +275,21 @@
   border: 3px solid #1d2a52;
 }
 @media (min-width: 761px) {
-  /* Three panels with slanted gutters of the same width. The upright one goes from 55% of the page at the
-     top to 49% at the foot, the level one from 52% of the height to 47%; the shapes below follow from that. */
+  /* Six panels with slanted gutters of the same width. The upright one goes from 55% of the page at the
+     top to 49% at the foot, the level one from 52% of the height to 47%; the shapes below follow from that.
+     Under them a strip of three, whose gutters lean away from each other. */
   .manga {
     container-type: inline-size;
   }
   .page {
     --w: 100cqw;
     --h: clamp(480px, 53cqw, 980px);
+    --s: clamp(210px, 25cqw, 460px);
     --g: 8px;
     position: relative;
-    padding-top: var(--h);
+    padding-top: calc(var(--h) + var(--s) + 2 * var(--g));
   }
-  .page .shot:nth-child(-n + 3) {
+  .page .shot {
     position: absolute;
     left: var(--x);
     top: var(--y, 0px);
@@ -281,17 +313,39 @@
     --cut: polygon(calc(var(--w) * 0.0288) calc(var(--h) * 0.05), 100% 0, 100% 100%, 0 100%);
   }
   .page .shot:nth-child(n + 4) {
-    margin-top: calc(2 * var(--g));
+    --y: calc(var(--h) + 2 * var(--g));
+    --t: var(--s);
+  }
+  .page .shot:nth-child(4) {
+    --x: 0px;
+    --r: calc(var(--w) * 0.64 + var(--g));
+    --cut: polygon(0 0, 100% 0, calc(100% - var(--w) * 0.04) 100%, 0 100%);
+  }
+  .page .shot:nth-child(5) {
+    --x: calc(var(--w) * 0.32 + var(--g));
+    --r: calc(var(--w) * 0.32 + var(--g));
+    --cut: polygon(calc(var(--w) * 0.04) 0, calc(100% - var(--w) * 0.04) 0, 100% 100%, 0 100%);
+  }
+  .page .shot:nth-child(6) {
+    --x: calc(var(--w) * 0.64 + var(--g));
+    --cut: polygon(0 0, 100% 0, 100% 100%, calc(var(--w) * 0.04) 100%);
   }
   .page .frame,
   .page .glass {
     clip-path: var(--cut, none);
   }
-  .page .shot:nth-child(-n + 3) .frame {
+  .page .shot .frame {
     min-height: 0;
   }
   .page .shot:nth-child(2) .caption,
   .page .shot:nth-child(3) .caption {
+    left: auto;
+    right: 18px;
+  }
+  .page .shot:nth-child(5) .caption {
+    left: calc(18px + var(--w) * 0.04);
+  }
+  .page .shot:nth-child(6) .caption {
     left: auto;
     right: 18px;
   }
@@ -339,6 +393,13 @@
   }
   .arches .caption {
     font-size: 19px;
+  }
+  .foot {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .car {
+    padding-bottom: 34px;
   }
   .manga {
     padding-block: 80px 90px;

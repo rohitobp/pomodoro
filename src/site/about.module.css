@@ -47,6 +47,32 @@
 .scene:nth-of-type(even) .picture {
   order: 2;
 }
+/* three scenes one under the other, then three side by side */
+.scenes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.scene:not([data-small]) {
+  grid-column: 1 / -1;
+}
+@media (min-width: 861px) {
+  .scenes {
+    column-gap: 36px;
+    padding-inline: var(--gutter);
+  }
+  .scene:not([data-small]) {
+    margin-inline: calc(-1 * var(--gutter));
+  }
+  .scene[data-small],
+  .scene[data-small]:nth-of-type(even) {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    padding: 20px 0 90px;
+  }
+  .scene[data-small] .picture {
+    order: 0;
+  }
+}
 .picture {
   position: relative;
   overflow: hidden;
@@ -151,7 +177,8 @@
   }
   .scene,
   .scene:nth-of-type(even) {
-    grid-template-columns: 1fr;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr);
     padding: 0 0 64px;
   }
   .scene:nth-of-type(even) .picture {

@@ -12,12 +12,21 @@ const SCENES: Record<string, () => Promise<{ compose: (q: Quality) => Promise<Sc
   "tokyo/konbini": () => import("./scenes/tokyo-konbini"),
   "tokyo/last-train": () => import("./scenes/tokyo-train"),
   "tokyo/lantern-house": () => import("./scenes/tokyo-lanterns"),
+  "tokyo/classroom": () => import("./scenes/tokyo-classroom"),
+  "tokyo/kissaten": () => import("./scenes/tokyo-kissaten"),
+  "tokyo/temple": () => import("./scenes/tokyo-temple"),
   "dark-fantasy/knights-rest": () => import("./scenes/fantasy-knight"),
   "dark-fantasy/cathedral": () => import("./scenes/fantasy-cathedral"),
   "dark-fantasy/chapel": () => import("./scenes/fantasy-chapel"),
+  "dark-fantasy/wizards": () => import("./scenes/fantasy-wizards"),
+  "dark-fantasy/meadow": () => import("./scenes/fantasy-meadow"),
+  "dark-fantasy/tavern": () => import("./scenes/fantasy-tavern"),
   "anime/sunset-rooftop": () => import("./scenes/anime-rooftop"),
   "anime/koi-pond": () => import("./scenes/anime-koi"),
   "anime/seaside": () => import("./scenes/anime-seaside"),
+  "anime/classroom": () => import("./scenes/anime-classroom"),
+  "anime/cafe": () => import("./scenes/anime-cafe"),
+  "anime/temple": () => import("./scenes/anime-temple"),
 };
 
 const args = process.argv.slice(2);

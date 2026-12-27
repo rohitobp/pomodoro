@@ -34,10 +34,10 @@ export function WorldPage({ world, locale }: { world: World; locale: Locale }) {
             <p>{about.lead}</p>
           </header>
 
-          <section>
+          <section className={s.scenes}>
             <h2 className="sr-only">{site.about.scenes}</h2>
-            {scenesOf(world).map((x) => (
-              <article key={x.id} className={s.scene}>
+            {scenesOf(world).map((x, i) => (
+              <article key={x.id} className={s.scene} data-small={i > 2 || undefined}>
                 <a href={`${href(locale, `/${world}`)}?scene=${x.slug}`} className={s.picture} tabIndex={-1} aria-hidden="true">
                   <Still id={x.id} />
                 </a>

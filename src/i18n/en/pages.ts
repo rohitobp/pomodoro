@@ -29,9 +29,9 @@ const pages = {
     lead: "The timer works without an account, and there are no ads, no analytics and no tracking cookies.",
     device: {
       title: "What stays on your device",
-      text: "Your task, the length of your sessions, how many you finished today, your sound mixes and your settings are saved by your browser on this device. Without an account they never reach us.",
+      text: "Your task, the length of your sessions, the sessions you finish and the days you visit, your sound mixes and your settings are saved by your browser on this device. Without an account they never reach us.",
       button: "Delete everything saved on this device",
-      sure: "This deletes your task, your sound mixes and your settings, and stops the timer. It cannot be undone.",
+      sure: "This deletes your task, your history, your level, your sound mixes and your settings, and stops the timer. It cannot be undone.",
       sureInside: "It also signs you out. Your account stays as it is.",
       yes: "Delete",
       no: "Keep it",
@@ -40,7 +40,7 @@ const pages = {
     server: { title: "What the server sees", text: "To send you a page, the server has to know your IP address, as on any website. The company that hosts the site may keep it in technical logs for security." },
     account: {
       title: "If you create an account",
-      text: "We store your email address, a scrambled form of your password that nobody can read back, the sessions you finish with their task names, and your settings and sound mixes, so that you have them on every device. If you sign in with Google or Spotify, your email address is the only thing we keep of what they tell us. One cookie keeps you signed in until 60 days after your last visit. In the settings you can download everything or delete the account, and with it all of this, at any time.",
+      text: "We store your email address, a scrambled form of your password that nobody can read back, the sessions you finish with their task names, the days you visit, and your settings and sound mixes, so that you have them on every device. If you sign in with Google or Spotify, your email address is the only thing we keep of what they tell us. One cookie keeps you signed in until 60 days after your last visit. In the settings you can download everything or delete the account, and with it all of this, at any time.",
     },
     players: {
       title: "Spotify and YouTube",

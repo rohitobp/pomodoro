@@ -1,26 +1,31 @@
-import { SceneArt, addDigits } from "../lib/atlas";
-import { halo } from "../lib/bake";
+import { SceneArt, addBaked, addDigits } from "../lib/atlas";
+import { bake } from "../lib/bake";
 import { puffs, spark } from "../lib/bits";
 import { type RGB, bayer4, clamp, hex, mix, mul, ramp, shade, smooth } from "../lib/color";
+import { stonework, sunlight } from "../lib/daylight";
+import { text } from "../lib/font";
 import { Mason } from "../lib/gothic";
 import { fbm, hash2, rng } from "../lib/noise";
 import { Outline } from "../lib/outline-font";
-import { type Pt, Px, glow } from "../lib/px";
+import { Px, glow } from "../lib/px";
 import { type Light, Relief } from "../lib/relief";
-import type { Quality } from "../lib/rt";
+import { type Mat, type Quality, type Vec, World } from "../lib/rt";
 import { cloudBank } from "../lib/sky";
 
-/** A twin-towered cathedral on a pillar of rock. Its rose window fills with light as the session goes on. */
+/** A cathedral over a dark valley, seen from the river at its feet. Its rose window fills with light as the session goes on. */
 export const W = 800;
 export const H = 520;
-export const C = 440;
-export const ROSE = { x: C, y: 266, r: 33 };
-export const DOOR = { x: C, top: 306, bottom: 360, w: 22 };
-export const DECK = 366;
-const TOWERS = [332, 548] as const;
+const CX = 400;
+const HZ = 404;
+const EYE = 2.6;
+const F = 460;
 const PETALS = 12;
+/** Texture pixels per metre of wall. */
+const T = 8;
+/** The clock hangs in the sky to the left of the towers. */
+export const C = 292;
 
-const STONE = ramp("#3d3858", "#4b4567", "#5b5475", "#6c6485", "#827a99");
+const STONE = ramp("#6e678c", "#7d759b", "#8d85a9", "#9e96b6", "#b2abc6");
 const ROCK = ramp("#2c2742", "#38314e", "#463e5c", "#554b69");
 const WARM = hex("#ffb657");
 
@@ -41,8 +46,8 @@ function petal(dx: number, dy: number): number {
   return -1;
 }
 
-function rose(R: Relief, m: Mason) {
-  const { x: cx, y: cy, r } = ROSE;
+function rose(R: Relief, m: Mason, cx: number, cy: number) {
+  const r = 33;
   const ring = R.newId();
   const web = R.newId();
   const big = r + 5;
@@ -66,83 +71,228 @@ function rose(R: Relief, m: Mason) {
     }
 }
 
-function cathedral(R: Relief) {
-  const m = new Mason(R, STONE, 7);
-  const B = 360;
-  // side aisles step down on both flanks
+/** A wall carved flat, ready to be hung on the ray tracer. Lit windows give light of their own. */
+function carve(w: number, h: number, draw: (m: Mason, R: Relief) => void, seed: number): { img: Px; emit: Px } {
+  const R = new Relief(w, h);
+  draw(new Mason(R, STONE, seed), R);
+  const out = R.light([{ color: hex("#ffffff"), power: 0.62, dir: [-0.5, -0.62, 0.6], wrap: 0.1, shadow: 0.7 }], { sky: hex("#ffffff"), ground: hex("#b8b0c8"), ambient: 0.5, exposure: 1.1, ao: 1.2, outline: 0.4, size: 6 });
+  const emit = new Px(w, h);
+  const lit = out.groups.win;
+  if (lit) lit.each((x, y, i) => { const k = Math.max(lit.d[i], lit.d[i + 1], lit.d[i + 2]); if (!lit.d[i + 3] || k < 40) return; out.base.set(x, y, lit.get(x, y)); emit.set(x, y, [255, 255, 255]); emit.d[i + 3] = 235; });
+  return { img: out.base, emit };
+}
+
+const dark = (R: Relief, c: string) => (x: number, y: number, _d: number, z: number) => R.dot(x, y, 0, 0, 1, z, { c: hex(c) }, 0);
+const TW = 9;
+const TH = 27;
+const NW = 11;
+const NH = 19;
+
+const towerFace = (seed: number, door: boolean) => carve(TW * T, TH * T, (m, R) => {
+  const w = TW * T;
+  const h = TH * T;
+  const cx = w / 2;
+  m.block(0, w, 0, h, 4);
+  for (const s of [-1, 1]) m.arch(cx + s * 11.5, 10, 74, 20, 4, { orders: 2, step: 2, fill: dark(R, "#0c0a1c") });
+  for (const s of [-1, 1]) { m.shaft(cx + s * 23, 6, 78, 8, 3); }
+  m.shaft(cx, 6, 78, 8, 3);
+  m.ledge(0, w, 0, 10, 5).ledge(0, w, 80, 9, 5);
+  m.gallery(11, w - 11, 87, 101, 5, 6).ledge(6, w - 6, 101, 8, 4);
+  m.arch(cx, 110, 156, 30, 4, { orders: 2, lights: 2, glass: { lit: WARM, group: "win", strength: 0.9 } });
+  for (const s of [-1, 1]) m.shaft(cx + s * 19, 108, 157, 8);
+  m.ledge(0, w, 160, 9, 5);
+  if (door) { m.gable(cx, 198, 46, 34, 9, { eye: 5 }); m.arch(cx, 180, h, 30, 9, { orders: 3, fill: dark(R, "#1c1424") }); }
+  else m.arch(cx, 172, h - 6, 24, 4, { orders: 2, lights: 2, glass: { lit: WARM, group: "win", strength: 0.75 } });
   for (const s of [-1, 1]) {
-    const x0 = s < 0 ? 254 : 584;
-    const x1 = x0 + 42;
-    m.block(x0, x1, 262, B, -6);
-    m.arch(x0 + 21, 288, 346, 22, -6, { orders: 2, lights: 2, glass: { lit: WARM, group: "win", strength: 0.7 } });
-    m.ledge(x0 - 2, x1 + 2, 258, -4, 4).ledge(x0 - 1, x1 + 1, 350, -4, 4);
-    for (let k = 0; k < 7; k++) m.block(x0 + 1 + k * 6, x0 + 4 + k * 6, 252, 258, -5, { bevel: 0 });
-    const out = s < 0 ? x0 : x1;
-    m.block(out - 6, out + 6, 236, B, 2).ledge(out - 8, out + 8, 292, 3, 4).pinnacle(out, 238, 11, 50, 2);
-    // flying buttress leaning on the tower
-    const id = R.newId();
-    for (let k = 0; k <= 34; k++) {
-      const x = out - s * k;
-      const y = 232 - k * 0.85 - Math.sin((k / 34) * Math.PI) * 3;
-      for (let j = 0; j < 6; j++) m.dot(x, y + j, 4, j < 1 ? [-s * 0.4, -0.85, 0.3] : j > 4 ? [0, 0.8, 0.5] : [0, 0, 1], id, j < 1 ? 1.3 : j > 4 ? 0.6 : 1);
-    }
+    const e = cx + s * (w / 2 - 6);
+    m.block(e - 5, e + 5, 0, 84, 12).block(e - 6, e + 6, 84, 164, 14).block(e - 6, e + 6, 164, h, 17);
+    m.ledge(e - 6, e + 6, 82, 15, 5).ledge(e - 6, e + 6, 162, 18, 5);
+    m.arch(e, 96, 122, 8, 14, { orders: 0, fill: dark(R, "#17132a") }).statue(e, 121, 17, 13);
+    m.gable(e, 20, 10, 14, 14);
+  }
+}, seed);
+
+/** Front of the nave: portal, rose window, gallery and the gable of the roof. */
+const nave0 = () => carve(NW * T, (NH + 7) * T, (m, R) => {
+  const w = NW * T;
+  const h = (NH + 7) * T;
+  const cx = w / 2;
+  const top = 7 * T;
+  m.gable(cx, top + 2, w + 6, top - 2, 6, { eye: 9 });
+  m.block(0, w, top, h, 4, { bevel: 0 });
+  m.gallery(2, w - 2, top + 4, top + 22, 9, 6).ledge(0, w, top + 1, 8, 4).ledge(0, w, top + 22, 8, 4);
+  rose(R, m, cx, top + 66);
+  m.ledge(0, w, top + 106, 9, 4);
+  m.gable(cx, h - 20, 62, 40, 14, { eye: 7 });
+  for (const s of [-1, 1]) m.pinnacle(cx + s * 32, h, 8, 50, 14);
+  m.arch(cx, h - 46, h, 46, 15, { orders: 4, fill: (x, y, _d, z) => R.dot(x, y, 0, 0, 1, z, { c: Math.abs(x + 0.5 - cx) < 1 ? hex("#120c16") : mul((x + 60) % 4 === 0 ? hex("#33202c") : hex("#5a3a44"), y % 14 < 2 ? 0.5 : 1) }, 0) });
+}, 7);
+
+/** Side of the nave, five bays, each with a tall lit window. */
+const BAY = 8;
+const BAYS = 5;
+const sideWall = () => carve(BAY * BAYS * T, NH * T, (m) => {
+  const w = BAY * BAYS * T;
+  m.block(0, w, 0, NH * T, 4, { bevel: 0 });
+  for (let k = 0; k < BAYS; k++) { const cx = (k + 0.5) * BAY * T; m.arch(cx, 20, 86, 40, 4, { orders: 2, lights: 2, glass: { lit: WARM, group: "win", strength: 0.95 } }).gable(cx, 22, 44, 22, 5, { eye: 4 }); }
+  m.ledge(0, w, 0, 9, 4).ledge(0, w, 92, 8, 4);
+  for (let x = 2; x < w; x += 6) m.block(x, x + 2, 4, 12, 8, { bevel: 0 });
+}, 11);
+const aisle = () => carve(BAY * BAYS * T, 9 * T, (m) => {
+  const w = BAY * BAYS * T;
+  m.block(0, w, 0, 9 * T, 4, { bevel: 0 });
+  for (let k = 0; k < BAYS; k++) m.arch((k + 0.5) * BAY * T, 14, 60, 30, 4, { orders: 2, lights: 2, glass: { lit: WARM, group: "win", strength: 0.8 } });
+  m.ledge(0, w, 0, 9, 5).ledge(0, w, 64, 9, 4);
+}, 13);
+
+const slate = (w: number, h: number) => new Px(w, h).rect(0, 0, w, h, (x, y) => mul(hex("#4a4670"), ((y % 5 === 0 ? 0.6 : 1) * ((x + (Math.floor(y / 5) % 2) * 3) % 6 === 0 ? 0.8 : 1)) * (0.85 + hash2(x >> 2, y >> 2, 4) * 0.3)));
+
+const FEET = 11;
+const ANG = 0.62;
+const U: Vec = [-Math.cos(ANG), 0, Math.sin(ANG)];
+const V: Vec = [Math.sin(ANG), 0, Math.cos(ANG)];
+const CORNER: Vec = [22.5, FEET, 72];
+/** From the corner of the near tower: `a` metres along the front (to the left), `b` along the nave (away), `y` up. */
+const at = (a: number, b: number, y: number): Vec => [CORNER[0] + U[0] * a + V[0] * b, FEET + y, CORNER[2] + U[2] * a + V[2] * b];
+const sub3 = (p: Vec, q: Vec): Vec => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+
+function world(): { w: World; path: [number, number, number][] } {
+  const w = new World({ x: 0, y: EYE, f: F, cx: CX, horizon: HZ }, W, H);
+  w.sky = [0.2, 0.16, 0.36];
+  w.ground = [0.2, 0.07, 0.2];
+  w.fog = { color: [110, 52, 130], density: 0.0042, start: 52 };
+  // walls between two points, seen from the front (texture runs from p to q)
+  const wall = (p: Vec, q: Vec, h: number, mat: Mat, o = {}) => w.quad([p[0], p[1] + h, p[2]], sub3(q, p), [0, -h, 0], mat, o);
+  const tri = (p: Vec, q: Vec, tip: Vec, mat: Mat) => { const e = sub3(q, p); const o: Vec = [tip[0] - e[0] / 2, tip[1], tip[2] - e[2] / 2]; w.quad(o, e, sub3(p, o), mat, { noOutline: true }); };
+  const spireTex = (wd: number, h: number, seed: number) => carve(wd, h, (m) => { m.spire(wd / 2, h, wd - 2, h - 2, 4, { crockets: 7, vents: wd > 40 }); }, seed).img;
+  /** Pointed roof over a square, `s` metres wide, with its corner at (a, b). */
+  const cone = (a: number, b: number, s: number, y: number, h: number, tex: Px) => {
+    const tip = at(a + s / 2, b + s / 2, y + h);
+    tri(at(a + s, b, y), at(a, b, y), tip, { img: tex });
+    tri(at(a, b, y), at(a, b + s, y), tip, { img: tex });
+    tri(at(a + s, b + s, y), at(a + s, b, y), tip, { img: tex });
+  };
+  const block = (a: number, b: number, sa: number, sb: number, y: number, h: number, front: Mat, side: Mat) => {
+    wall(at(a + sa, b, y), at(a, b, y), h, front);
+    wall(at(a, b, y), at(a, b + sb, y), h, side);
+    wall(at(a + sa, b + sb, y), at(a + sa, b, y), h, side);
+    wall(at(a, b + sb, y), at(a + sa, b + sb, y), h, side);
+  };
+  const plain = (wd: number, h: number, seed: number) => ({ img: carve(Math.max(4, Math.round(wd * T)), Math.round(h * T), (m) => m.block(0, Math.round(wd * T), 0, Math.round(h * T), 4, { bevel: 1 }), seed).img });
+  const needle = spireTex(14, 46, 5);
+  const pinnacle = (a: number, b: number, y: number, s: number, h: number) => { const p = plain(s, h * 0.4, 9); block(a, b, s, s, y, h * 0.4, p, p); cone(a - s * 0.1, b - s * 0.1, s * 1.2, y + h * 0.4, h * 0.6, needle); };
+
+  // towers with their spires
+  const big = spireTex(72, 150, 3);
+  for (const a of [0, TW + NW]) {
+    const f = towerFace(17 + a, true);
+    const s = towerFace(23 + a, false);
+    block(a, 0, TW, TW, 0, TH, { ...f, group: "win", gain: 1.7 }, { ...s, group: "win", gain: 1.7 });
+    cone(a + 0.7, 0.7, TW - 1.4, TH, 19, big);
+    for (const [x, z] of [[0, 0], [TW - 1.6, 0], [0, TW - 1.6], [TW - 1.6, TW - 1.6]] as const) pinnacle(a + x, z, TH, 1.6, 7.5);
   }
   // front of the nave
-  m.block(364, 516, 214, B, 8, { bevel: 0 });
-  for (const [x, y] of [[384, 246], [496, 246]] as const) { m.foil(x, y, 8.5, 9, 4, hex("#5f5878")); m.foil(x, y, 6.5, 6, 4); }
-  for (const x of [373, 397, 483, 507]) m.shaft(x, 236, x < 380 || x > 500 ? 352 : 240, 11);
-  for (const x of [373, 507]) m.shaft(x, 236, 352, 11);
-  rose(R, m);
-  m.gallery(372, 508, 210, 232, 13, 10).ledge(366, 514, 231, 11, 4);
-  for (let k = 0; k < 17; k++) m.arch(372 + 4 + k * 8, 199, 208, 7, 10, { orders: 0, glass: "hole", step: 1 });
-  // open balustrade above the gallery
-  for (let x = 368; x < 512; x += 6) { m.block(x, x + 2, 199, 208, 10, { bevel: 0 }); }
-  m.ledge(366, 514, 196, 11, 3).ledge(366, 514, 207, 11, 4);
-  for (const x of [386, 494]) { m.arch(x, 316, 352, 17, 8, { orders: 1, lights: 1, glass: { lit: WARM, group: "win", strength: 0.65 } }); m.statue(x, 312, 18, 12); }
-
-  // main door
-  m.gable(C, 334, 70, 46, 18, { eye: 7 });
-  for (const s of [-1, 1]) m.pinnacle(C + s * 34, B, 8, 66, 18);
-  m.arch(C, DOOR.top, DOOR.bottom, DOOR.w + 24, 20, {
-    orders: 4,
-    fill: (x, y, d, z) => {
-      const plank = (x - C + 60) % 4 === 0;
-      const iron = [326, 340, 352].includes(y);
-      const c = iron ? hex("#1c1826") : plank ? hex("#1d1420") : hex("#3a2430");
-      R.dot(x, y, 0, 0, 1, z, { c: Math.abs(x + 0.5 - C) < 1 ? hex("#120c16") : mul(c, 0.9 + hash2(x, y, 3) * 0.3) }, 0);
-      void d;
-    },
+  const f0 = nave0();
+  wall(at(TW + NW, 0.8, 0), at(TW, 0.8, 0), NH + 7, { ...f0, group: "win", gain: 1.7 });
+  const petals = Array.from({ length: PETALS }, () => [new Px(NW * T, (NH + 7) * T), new Px(NW * T, (NH + 7) * T)] as const);
+  const glass = ramp("#2f6bff", "#5a4bff", "#a63cf0", "#ff3f86", "#ff6a3c", "#ffb63c");
+  const cx = (NW * T) / 2;
+  const cy = 7 * T + 66;
+  petals[0][0].each((x, y) => {
+    const dx = x + 0.5 - cx;
+    const dy = y + 0.5 - cy;
+    const k = petal(dx, dy);
+    if (k < 0 || Math.hypot(dx, dy) > 32) return;
+    const i = Math.min(PETALS - 1, k);
+    const d = Math.hypot(dx, dy);
+    const c = k === PETALS ? hex("#ffe9a0") : d > 21.6 ? glass[(i % 2) * 3 + 2 - (Math.floor(d) % 2)] : glass[clamp(Math.floor(((21 - d) / 13) * 6), 0, 5)];
+    petals[i][0].set(x, y, mix(c, [255, 255, 255], 0.12));
+    petals[i][1].set(x, y, [255, 255, 255]);
   });
+  petals.forEach(([img, emit], i) => wall(at(TW + NW, 0.77 - i * 0.001, 0), at(TW, 0.77 - i * 0.001, 0), NH + 7, { img, emit, gain: 1.5, group: `petal${i}` }, { noShadow: true, noOutline: true }));
 
-  // towers
-  for (const cx of TOWERS) {
-    const x0 = cx - 37;
-    const x1 = cx + 37;
-    m.block(x0, x1, 138, B, 26);
-    // belfry, open to the sky
-    for (const s of [-1, 1]) m.arch(cx + s * 11.5, 150, 212, 20, 26, { orders: 1, glass: "hole" });
-    m.gallery(x0 + 10, x1 - 10, 226, 240, 5, 27);
-    m.arch(cx, 246, 290, 28, 26, { orders: 2, lights: 2, glass: { lit: WARM, group: "win", strength: 0.8 } });
-    for (const s of [-1, 1]) { m.shaft(cx + s * 17.5, 243, 291, 29).shaft(cx + s * 21.5, 243, 291, 28, 2); m.shaft(cx + s * 24.5, 146, 216, 29, 2); }
-    m.shaft(cx, 146, 216, 30, 3);
-    m.gable(cx, 338, 46, 36, 30, { eye: 5 });
-    m.arch(cx, 320, B, 30, 30, { orders: 3, fill: (x, y, _d, z) => R.dot(x, y, 0, 0, 1, z, { c: mul(hex("#251a28"), (x % 3 === 0 ? 0.6 : 1) * (y > 350 ? 0.8 : 1)) }, 0) });
-    // corner buttresses, slimmer as they climb
-    for (const s of [-1, 1]) {
-      const e = cx + s * 33;
-      m.block(e - 5, e + 5, 156, 236, 34).block(e - 7, e + 7, 236, 300, 36).block(e - 8, e + 8, 300, B, 38);
-      m.ledge(e - 7, e + 7, 234, 36, 5).ledge(e - 9, e + 9, 298, 38, 5);
-      m.arch(e, 250, 276, 8, 36, { orders: 0, fill: (x, y, _d, z) => R.dot(x, y, 0, 0, 1, z - 3, { c: hex("#17132a") }, 0) }).statue(e, 275, 17, 35);
-      m.pinnacle(e, 158, 9, 42, 34);
-    }
-    m.ledge(x0 - 2, x1 + 2, 217, 28, 5).ledge(x0 + 6, x1 - 6, 292, 28, 5).ledge(x0 - 3, x1 + 3, 354, 39, 4);
-    m.spire(cx, 138, 46, 69, 24, { crockets: 7, finial: 6, vents: true });
-    for (const s of [-1, 1]) m.pinnacle(cx + s * 19, 142, 7, 30, 30);
-    m.ledge(x0 - 3, x1 + 3, 136, 30, 5);
+  // nave, aisle and the buttresses that hold them up
+  const L = BAY * BAYS;
+  const b0 = TW;
+  const side: Mat = { ...sideWall(), group: "win", gain: 1.7 };
+  wall(at(TW, b0, 0), at(TW, b0 + L, 0), NH, side);
+  const ridge = NH + 8.5;
+  const p0 = at(TW, b0 - 6, NH);
+  const r0 = at(TW + NW / 2, b0 - 6, ridge);
+  w.quad(r0, sub3(at(TW + NW / 2, b0 + L, ridge), r0), sub3(p0, r0), { img: slate(300, 70) });
+  const out = 4.6;
+  const low: Mat = { ...aisle(), group: "win", gain: 1.7 };
+  wall(at(TW - out, b0, 0), at(TW - out, b0 + L, 0), 9, low);
+  const e0 = at(TW, b0, 12.5);
+  w.quad(e0, sub3(at(TW, b0 + L, 12.5), e0), sub3(at(TW - out, b0, 9), e0), { img: slate(300, 40) });
+  const fly = new Px(60, 74);
+  fly.each((x, y) => { const v = x / 60; const up = 4 + v * v * 40; const lo = up + 7 + (v > 0.82 ? (v - 0.82) * 190 : 0); if (y > up && y < lo) fly.set(x, y, mul(STONE[2], y < up + 2 ? 1.25 : y > lo - 2 ? 0.55 : 0.92)); });
+  for (let k = 0; k <= BAYS; k++) {
+    const b = b0 + k * BAY - 0.5;
+    const pier = plain(1.3, 13, 31 + k);
+    block(TW - out - 1.6, b, 1.6, 1.3, 0, 13, pier, pier);
+    pinnacle(TW - out - 1.5, b, 13, 1.3, 7);
+    const s = at(TW, b + 0.6, 0);
+    wall([s[0], s[1] + 8.5, s[2]], [at(TW - out - 0.8, b + 0.6, 0)[0], s[1] + 8.5, at(TW - out - 0.8, b + 0.6, 0)[2]], 9.5, { img: fly });
   }
-  // stairs
-  for (let k = 0; k < 4; k++) m.ledge(C - 40 - k * 9, C + 40 + k * 9, B + k * 3, 44 + k * 7, 4);
-  m.block(258, 622, 372, 384, 74, { bevel: 0 }).ledge(254, 626, 370, 76, 5).ledge(256, 624, 382, 74, 4);
+  // little spire over the crossing
+  pinnacle(TW + NW / 2 - 1.2, b0 + 22, ridge - 1, 2.4, 17);
+
+  // terrace on its high wall, with stairs down to the valley
+  const D = 9;
+  const a0 = -9;
+  const a1 = TW * 2 + NW + 9;
+  const paving = stonework(300, 200, ramp("#5c5676", "#686284", "#746e90"), 41, 9);
+  w.quad(at(a1, b0 + L, 0), sub3(at(a0, b0 + L, 0), at(a1, b0 + L, 0)), sub3(at(a1, -D, 0), at(a1, b0 + L, 0)), { img: paving });
+  const rampart = (len: number, seed: number) => carve(Math.round(len * T), FEET * T + 8, (m, R) => {
+    const wd = Math.round(len * T);
+    m.block(0, wd, 8, FEET * T + 8, 4, { bevel: 0 });
+    for (let x = 0; x < wd; x += 40) { m.arch(x + 20, 22, FEET * T, 26, 4, { orders: 2, fill: dark(R, "#1c1730") }); m.block(x - 4, x + 4, 4, FEET * T + 8, 10); }
+    for (let x = 0; x < wd; x += 8) m.block(x, x + 5, 0, 9, 7);
+    m.ledge(0, wd, 9, 10, 5);
+  }, seed).img;
+  const mid = TW + NW / 2;
+  const half = 5.2;
+  wall(at(a1, -D, -FEET), at(mid + half, -D, -FEET), FEET + 1, { img: rampart(a1 - mid - half, 51) });
+  wall(at(mid - half, -D, -FEET), at(a0, -D, -FEET), FEET + 1, { img: rampart(mid - half - a0, 53) });
+  wall(at(a0, -D, -FEET), at(a0, b0 + L, -FEET), FEET + 1, { img: rampart(D + b0 + L, 57) });
+  const RUN = 20;
+  const steps = new Px(88, 200).rect(0, 0, 88, 200, (x, y) => mul(hex("#8d86a8"), (y % 5 === 0 ? 1.4 : y % 5 === 1 ? 1.1 : y % 5 === 4 ? 0.5 : 0.85) * (0.9 + hash2(x >> 3, y >> 2, 3) * 0.16)));
+  const s0 = at(mid + half, -D, 0);
+  w.quad(s0, sub3(at(mid - half, -D, 0), s0), sub3(at(mid + half, -D - RUN, -FEET), s0), { img: steps });
+  for (const a of [mid + half, mid - half]) {
+    // side walls of the stairs with a lamp at each end
+    const t = new Px(100, 60).each(() => {}).rect(0, 0, 100, 60, (x, y) => (y < (x / 100) * 52 ? null : mul(STONE[1], (y < (x / 100) * 52 + 3 ? 1.4 : 0.8) * (0.9 + hash2(x >> 2, y >> 2, 6) * 0.2))));
+    const p = at(a, -D, 0);
+    const q = at(a, -D - RUN, 0);
+    w.quad([p[0], p[1] + 1.4, p[2]], sub3(q, p), [0, -FEET - 1.4, 0], { img: t }, {});
+    for (const [d, y] of [[D, 1], [D + RUN, -FEET + 1]] as const) { const c = at(a, -d, y); w.pole(c[0], c[2], 0.5, FEET + y - 2, FEET + y + 1.2, { color: STONE[2] }); w.ball(c[0], FEET + y + 2, c[2], 0.7, 0.9, 0.7, { color: hex("#ffd080"), emit: 1, group: "lamp" }, { noShadow: true }); w.bulb(c[0], FEET + y + 2, c[2] - 1, 0.7, hex("#ffb04a"), 26, "lamp"); }
+  }
+  const door = at(mid, -2.5, 3);
+  w.bulb(door[0], door[1], door[2], 1.4, hex("#ffb24e"), 120, "door");
+
+  // valley floor: a river between banks of dark grass
+  const bank = new Px(400, 700);
+  const wet = new Px(400, 700);
+  bank.rect(0, 0, 400, 700, (x, y) => {
+    const river = Math.abs(x - 214 - Math.sin(y / 70) * 26 - Math.sin(y / 23) * 6) - 34 - 12 * fbm(y / 14, 3, 2, 5);
+    const water = river < 0;
+    const v = water ? 215 : 0;
+    wet.set(x, y, [v, v, v]);
+    return water ? hex("#241c44") : mul(river < 5 ? hex("#5c5474") : ramp("#30323f", "#383a48", "#42404f")[Math.floor(fbm(x / 9, y / 9, 3, 7) * 3)], 0.86 + hash2(x, y, 3) * 0.26);
+  });
+  w.floor(-46, 0, 3, 100, 90, { img: bank, wet }, { noOutline: true });
+
+  sunlight(w, [-0.78, 0.5, -0.5], hex("#b4c0ff"), 1.15, { soft: 0.05 });
+  sunlight(w, [0.9, 0.24, 0.12], hex("#ff4a9e"), 1.35, { soft: 0.12 });
+  const st = at(mid + 26, -34, 46);
+  w.bulb(st[0], st[1], st[2], 3, hex("#ffd38a"), 420, "star");
+
+  // the way of the procession: along the river, to the stairs and up to the door
+  const foot = at(mid, -D - RUN, -FEET);
+  const way: Vec[] = [[-7.5, 0, 13], [-6.4, 0, 17], [-7.6, 0, 23], [-9, 0, 30], [-6, 0, 37], foot, at(mid, -D, 0), at(mid, -0.5, 0)];
+  const path = way.map(([x, y, z]): [number, number, number] => { const [a, b] = w.project(x, y, z); return [Math.round(a), Math.round(b), Math.round((F / z) * 1.75 * 10) / 10]; });
+  return { w, path };
 }
 
 /** Craggy stone: `top` gives its upper edge at each column. */
@@ -159,32 +309,12 @@ function crag(R: Relief, x0: number, x1: number, top: (x: number) => number, z: 
   });
 }
 
-function bridge(R: Relief) {
-  const m = new Mason(R, STONE.map((c) => mul(c, 0.92)), 19);
-  m.block(70, 262, DECK + 4, H, 44, { bevel: 0 });
-  // tall arches open to the mist
-  for (const cx of [104, 160, 216]) {
-    for (let y = DECK + 14; y < H; y++) for (let x = cx - 23; x <= cx + 23; x++) {
-      const [d, gx, gy] = Mason.arch(cx, DECK + 14 + 40, 46, x + 0.5, y + 0.5);
-      if (d < 0) continue;
-      if (d < 3) m.dot(x, y, 46 - d, d < 1 ? [-gx * 0.3, -gy * 0.3, 0.9] : [gx * 0.85, gy * 0.85, 0.5], R.newId(), d < 1 ? 1.25 : 0.55);
-      else m.punch(x, y);
-    }
-  }
-  m.ledge(66, 266, DECK, 50, 5).ledge(70, 262, DECK + 8, 46, 4);
-  for (const x of [76, 132, 188, 244]) { m.block(x - 5, x + 5, DECK + 8, H, 52).pinnacle(x, DECK + 2, 8, 24, 54); }
-}
-
-function ground(): Relief {
+/** Cliffs close by on both sides, dark against the valley. */
+function cliffs(): Relief {
   const R = new Relief(W, H);
   const jag = (x: number, s: number, a: number) => (1 - Math.abs(fbm(x / 21, 3, 4, s) * 2 - 1)) * a + (fbm(x / 5, 9, 2, s) - 0.5) * 7;
-  // pillar of rock under the cathedral
-  crag(R, 262, 620, (x) => 382 + jag(x, 31, 10) - 6 + 46 * smooth(44, 0, Math.min(x - 262, 620 - x)), 30, 31);
-  // cliffs on both sides
-  crag(R, 0, 112, (x) => 372 - jag(x, 41, 26) - 34 * smooth(66, 0, x) + 70 * smooth(84, 112, x), 40, 41, 0.12);
-  crag(R, 648, W, (x) => 382 - jag(x, 47, 44) - 74 * smooth(690, 800, x) + 110 * smooth(676, 648, x), 34, 47, -0.12);
-  bridge(R);
-  cathedral(R);
+  crag(R, 0, 200, (x) => 262 - jag(x, 41, 46) + 310 * smooth(60, 196, x) ** 1.5, 40, 41, 0.12);
+  crag(R, 562, W, (x) => 300 - jag(x, 47, 54) + 300 * smooth(724, 566, x) ** 1.4, 34, 47, -0.12);
   return R;
 }
 
@@ -193,9 +323,6 @@ const LIGHTS: Light[] = [
   { color: hex("#a9b8ff"), power: 1.25, dir: [-0.74, -0.5, 0.42], wrap: 0.04, shadow: 0.9 },
   { color: hex("#ff4a9e"), power: 1.7, dir: [0.92, -0.12, -0.12], wrap: 0.06, shadow: 0.5 },
   { color: hex("#d24ad0"), power: 0.7, dir: [-0.94, -0.05, -0.1], wrap: 0.04 },
-  { group: "star", color: hex("#ffd38a"), power: 5.5, at: [C, 110, 78], reach: 96, wrap: 0.18, shadow: 0.55 },
-  { group: "door", color: hex("#ffb14e"), power: 11, at: [C, 352, 62], reach: 40, wrap: 0.2 },
-  { group: "win", color: hex("#ff9e45"), power: 1.2, at: [C, 330, 60], reach: 60, wrap: 0.3 },
 ];
 const LIT = { sky: hex("#6a55b0"), ground: hex("#5a2360"), ambient: 0.4, exposure: 1.25, ao: 1.35, outline: 0.46, size: 7 };
 
@@ -211,7 +338,7 @@ function nebula(): Px {
     const n = fbm((x + wx) / 84, (y + wy) / 54, 6, 73) + (fbm(x / 9, y / 8, 3, 79) - 0.5) * 0.16;
     const band = Math.exp(-(((y - 318 + (x - 400) * 0.1) / 86) ** 2));
     const plume = Math.exp(-(((x - 676) / 108) ** 2) - ((y - 232) / 104) ** 2) + 0.75 * Math.exp(-(((x - 178) / 120) ** 2) - ((y - 262) / 70) ** 2);
-    const quiet = 1 - 0.75 * Math.exp(-(((x - C) / 92) ** 2) - ((y - 160) / 56) ** 2);
+    const quiet = 1 - 0.75 * Math.exp(-(((x - C) / 100) ** 2) - ((y - 160) / 56) ** 2);
     const env = clamp(band * 0.8 + plume) * quiet;
     const v = clamp((n - 0.36) * 2.1 * env + env * 0.2 - 0.06);
     // dark lanes of dust in front of the glowing gas
@@ -275,7 +402,7 @@ function needles(h: number, o: { seed: number; tones: RGB[]; mist: RGB; n: numbe
   const r = rng(o.seed);
   for (let i = 0; i < o.n; i++) {
     const cx = ((i + r.range(0.1, 0.9)) / o.n) * (W + 40) - 20;
-    const away = 0.55 + 0.45 * smooth(60, 260, Math.abs(cx - C));
+    const away = 0.55 + 0.45 * smooth(60, 260, Math.abs(cx - 440));
     const tall = r.range(o.min, o.max) * away;
     const wd = o.w * r.range(0.7, 1.4) * (0.7 + tall / o.max);
     const tip = h - tall;
@@ -319,56 +446,26 @@ function nova(): Px {
 
 // ───────────────────────── small things ─────────────────────────
 
-/** Hooded monk with a lantern, walking to the right. The robe hides the feet; only the hem moves. */
-function monk(f: number): Px {
-  const p = new Px(20, 28);
-  const robe = hex("#8a2436");
-  const k = Math.sin((f / 4) * Math.PI * 2);
-  const hem = 26;
-  p.poly([[6, 9], [11, 8], [13, 14], [14 + k * 0.7, hem], [3 + k * 0.7, hem], [5, 15]], (x) => mul(robe, x < 6 ? 0.55 : x < 9 ? 0.85 : 1.1));
-  p.poly([[8, 12], [15, 12], [15, 15], [9, 16]], mul(robe, 1.25));
-  p.ellipse(9.5, 6.5, 4, 4.6, (x) => mul(robe, x < 8 ? 0.7 : 1.1)).poly([[5, 6], [7, 2], [10, 3]], mul(robe, 0.75));
-  p.rect(11, 6, 2, 3, hex("#1a0a12"));
-  p.rect(15, 5, 1, 21, hex("#4a3426")).rect(15, 5, 4, 1, hex("#4a3426"));
-  p.rect(17, 6, 3, 4, hex("#ffd27a")).rect(18, 7, 1, 2, hex("#fff6d8")).rect(17, 10, 3, 1, hex("#4a3426"));
-  return p;
+/** Hooded monk with a lantern on a staff, `h` pixels tall, walking away to the right. */
+function monk(f: number, h: number): Px {
+  const k = h / 60;
+  const p = new Px(Math.ceil(44 * k) + 2, Math.ceil(66 * k) + 2);
+  const robe = hex("#b02c40");
+  const s = Math.sin((f / 4) * Math.PI * 2) * 1.6;
+  const P = (l: readonly (readonly [number, number])[], m: number) => p.poly(l.map(([x, y]) => [x * k + 1, y * k + 1] as const), (x) => mul(robe, m * (x < 10 * k ? 0.62 : x < 18 * k ? 0.88 : 1.12)));
+  P([[8, 20], [22, 18], [27, 32], [31 + s, 65], [2 + s, 65], [5, 34]], 1);
+  if (k > 0.5) for (const x of [9, 15, 22]) p.line((x + 1) * k, 34 * k, (x + s) * k, 63 * k, mul(robe, 0.5));
+  P([[8, 22], [7, 8], [14, 1], [22, 6], [24, 18], [20, 24], [11, 25]], 0.84);
+  P([[16, 27], [30, 28], [32, 34], [18, 38]], 1.16);
+  const w = Math.max(1, Math.round(1.6 * k));
+  p.rect(32 * k, 8 * k, w, 57 * k, hex("#6a4a34")).rect(32 * k, 8 * k, 8 * k, w, hex("#6a4a34"));
+  p.rect(36 * k, 10 * k, Math.max(2, 7 * k), Math.max(3, 10 * k), hex("#ffc85a")).rect(38 * k, 12 * k, Math.max(1, 3 * k), Math.max(1, 6 * k), hex("#fff6d8"));
+  return p.rim(-1, 0, (c) => mix(c, hex("#a9b8ff"), 0.4));
 }
-
-function bell(lean: number): Px {
-  const p = new Px(28, 26);
-  const a = lean * 0.22;
-  const q = (x: number, y: number): Pt => [14 + x * Math.cos(a) - y * Math.sin(a), 2 + x * Math.sin(a) + y * Math.cos(a)];
-  const f = (x: number) => (x < 12 ? hex("#5a3f2c") : x < 16 ? hex("#c08a48") : hex("#7a5434"));
-  p.poly([q(-3, 2), q(3, 2), q(5, 11), q(8, 18), q(-8, 18), q(-5, 11)], f);
-  p.line(...q(-9, 1), ...q(9, 1), hex("#241a26"), 2).line(...q(-8, 18), ...q(8, 18), hex("#e0ac62"));
-  const [cx, cy] = q(-lean * 1.2, 21);
-  p.ellipse(cx, cy, 1.8, 1.8, hex("#2c1f26"));
-  return p;
-}
-
-/** Nave seen through the open door: rows of candles running towards a bright altar. */
-function nave(): Px {
-  const w = DOOR.w;
-  const top = DOOR.top + 12;
-  const h = DOOR.bottom - top;
-  const p = new Px(w, h);
-  const spring = top + w * 0.866;
-  return p.each((x, y) => {
-    if (Mason.arch(w / 2, spring - top, w, x + 0.5, y + 0.5)[0] < 0) return;
-    const dx = Math.abs(x + 0.5 - w / 2);
-    const vy = 24;
-    const depth = Math.max(dx / (w / 2), Math.abs(y - vy) / (y > vy ? h - vy : vy));
-    let c = shade(ramp("#fffbe4", "#ffeaa8", "#ffce68", "#f59f3c", "#c96a28", "#8a3d22"), clamp(depth * 1.05), x, y, 0.8);
-    if (dx > 3 && Math.floor(6 / Math.max(0.12, dx / (w / 2))) % 2 === 0 && y < h - 6) c = mul(c, 0.7);
-    if (y > vy + 4 && dx < 1 + (y - vy) * 0.18) c = mix(c, hex("#b02a34"), 0.6);
-    if (dx < 1 && y > vy - 7 && y < vy + 3) c = hex("#ffffff");
-    if (dx < 2.2 && y === vy - 4) c = hex("#ffffff");
-    p.set(x, y, c);
-  });
-}
+/** Heights in which the monks are painted, nearest first. */
+export const SIZES = [62, 50, 40, 31, 24, 18, 13, 9] as const;
 
 export async function compose(q: Quality): Promise<SceneArt> {
-  void q;
   const art = new SceneArt("dark-fantasy/cathedral", W, H);
   const st = stars();
   art.add("sky", nebula(), { trim: false }).add("stars", st.calm).add("twinkle", st.lively);
@@ -383,40 +480,18 @@ export async function compose(q: Quality): Promise<SceneArt> {
   art.add("mistFar", cloudBank(900, 60, ramp("#5a2a7c", "#7a3a92", "#a452a4", "#cc74ae"), { seed: 81, cover: 0.6, sx: 150, sy: 15, ly: -2, lx: 0, top: 0.4, bottom: 0.5 }), { trim: false });
   art.add("mistNear", cloudBank(900, 74, ramp("#2c1850", "#43246c", "#623488", "#8a4c9c"), { seed: 85, cover: 0.62, sx: 180, sy: 17, ly: -2, lx: 0, top: 0.35, bottom: 0.4 }), { trim: false });
 
-  const lit = ground().light(LIGHTS, LIT);
-  // the terrace keeps the light of the door off the rock below it
-  lit.groups.door.map((c, x, y) => (y > 386 ? mul(c, 0.3 * smooth(130, 60, Math.abs(x - C))) : c));
-  art.add("stone", lit.base);
-  for (const [k, p] of Object.entries(lit.groups)) art.add(`stone+${k}`, p);
-  art.add("glow+win", halo(lit.glow.win, W, H, 1));
-
-  // stained glass, one image per petal; the round heart of the window belongs to the last one
-  const glass = ramp("#2f6bff", "#5a4bff", "#a63cf0", "#ff3f86", "#ff6a3c", "#ffb63c");
-  for (let i = 0; i < PETALS; i++) {
-    const p = new Px(2 * ROSE.r + 1, 2 * ROSE.r + 1);
-    p.each((x, y) => {
-      const dx = x + 0.5 - ROSE.r - 0.5;
-      const dy = y + 0.5 - ROSE.r - 0.5;
-      const k = petal(dx, dy);
-      if (k !== i && !(k === PETALS && i === PETALS - 1)) return;
-      const d = Math.hypot(dx, dy);
-      const c = k === PETALS ? hex("#ffe9a0") : d > 21.6 ? glass[(i % 2) * 3 + 2 - (Math.floor(d) % 2)] : glass[clamp(Math.floor((21 - d) / 13 * 6 + (hash2(x >> 1, y >> 1, 9) - 0.5) * 1.4), 0, 5)];
-      p.set(x, y, mix(c, [255, 255, 255], (hash2(x, y, 4) > 0.8 ? 0.35 : 0.08)));
-    });
-    art.add(`petal${i}`, p, { x: ROSE.x - ROSE.r, y: ROSE.y - ROSE.r });
-  }
+  const { w, path } = world();
+  if (process.env.SHOW_PATH) console.log(JSON.stringify(path));
+  addBaked(art, await bake(w, ["main"], q, { exposure: 1.2, outline: 0.42, glow: 0.8 }));
+  art.add("cliffs", cliffs().light(LIGHTS, { ...LIT, exposure: 0.92 }).base);
   art.add("roseGlow", glow(76, hex("#c06aff"), 0.62), { trim: false });
-  art.add("nave", nave(), { x: DOOR.x - DOOR.w / 2, y: DOOR.top + 12, trim: false });
   art.add("doorGlow", glow(64, hex("#ffb24e"), 0.7), { trim: false });
-  // light falling down the steps in front of the open door
-  const spill = new Px(150, 27);
-  spill.each((x, y) => { const u = Math.abs(x - 75) / (13 + y * 2.2); const v = (1 - u) * (1 - y / 52); if (v > 0 && v * 1.1 > bayer4(x, y)) spill.set(x, y, mul(hex("#ffb860"), 0.42)); });
-  art.add("spill", spill, { trim: false });
-
-  const digits = new Outline(new URL("../fonts/UnifrakturCook-Bold.ttf", import.meta.url)).digits(41, (_, y) => (y < 11 ? hex("#fff6d2") : y < 23 ? hex("#ffdc8a") : y < 33 ? hex("#f2b04e") : hex("#c87a34")), { pad: 2, width: 23, outline: hex("#1a0a20") });
+  const digits = new Outline(new URL("../fonts/UnifrakturCook-Bold.ttf", import.meta.url))
+    .digits(56, (_, y) => (y < 15 ? hex("#fff6d2") : y < 31 ? hex("#ffdc8a") : y < 45 ? hex("#f2b04e") : hex("#c87a34")), { pad: 2, width: 32, outline: hex("#1a0a20") });
   addDigits(art, digits);
-  art.frames("monk", [0, 1, 2, 3].map(monk));
-  art.frames("bell", [-2, -1, 0, 1, 2].map(bell));
+  SIZES.forEach((h, i) => art.frames(`monk${i}_`, [0, 1, 2, 3].map((f) => monk(f, h))));
+  const mark = (t: string) => { const p = new Px(100, 14); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1]] as const) text(p, "s12", t, 50 + a, 1 + b, hex("#1a0a20"), { align: "center", gap: 6 }); return text(p, "s12", t, 50, 1, hex("#f2c478"), { align: "center", gap: 6 }); };
+  art.add("phaseFocus", mark("FOCUS"), { trim: false }).add("phaseShort", mark("BREAK"), { trim: false }).add("phaseLong", mark("REST"), { trim: false });
   art.add("lamp", glow(13, hex("#ffb85c"), 0.85), { trim: false });
   art.add("spark", spark(), { trim: false });
   art.frames("puff", puffs(hex("#b98ad0")));

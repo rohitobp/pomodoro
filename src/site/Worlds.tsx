@@ -56,20 +56,29 @@ export function Worlds({ locale, site }: Props) {
 
       <div className={s.train}>
         <Head world="tokyo" locale={locale} site={site} />
-        <Drift className={s.car}>
-          <div className={s.windows}>
-            {scenesOf("tokyo").map((x) => (
-              <Shot key={x.id} locale={locale} scene={x} />
-            ))}
-          </div>
-        </Drift>
+        {/* two trains that pass each other */}
+        {[0, 3].map((i) => (
+          <Drift key={i} className={s.car} from={i ? -3 : 9} to={i ? 9 : -3}>
+            <div className={s.windows} data-line={i || undefined}>
+              {scenesOf("tokyo").slice(i, i ? undefined : 3).map((x) => (
+                <Shot key={x.id} locale={locale} scene={x} />
+              ))}
+            </div>
+          </Drift>
+        ))}
       </div>
 
       <div className={s.altar}>
         <Head world="dark-fantasy" locale={locale} site={site} />
         <div className={s.arches} style={{ "--arch": ARCH } as CSSProperties}>
-          {scenesOf("dark-fantasy").map((x) => (
+          {scenesOf("dark-fantasy").slice(0, 3).map((x) => (
             <Shot key={x.id} locale={locale} scene={x} arch />
+          ))}
+        </div>
+        {/* the low painted panels at the foot of an altarpiece */}
+        <div className={s.foot}>
+          {scenesOf("dark-fantasy").slice(3).map((x) => (
+            <Shot key={x.id} locale={locale} scene={x} />
           ))}
         </div>
       </div>

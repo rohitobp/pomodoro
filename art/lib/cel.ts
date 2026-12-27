@@ -14,7 +14,8 @@ export class Cel {
   /** Turn around a point, in radians. */
   private spin?: { x: number; y: number; c: number; s: number };
 
-  constructor(readonly w: number, readonly h: number, readonly ox: number, readonly oy: number) {
+  /** `k` enlarges the figure around its point (ox, oy). */
+  constructor(readonly w: number, readonly h: number, readonly ox: number, readonly oy: number, readonly k = 1) {
     this.p = new Px(w, h);
   }
 
@@ -26,7 +27,7 @@ export class Cel {
   at([x, y]: Pt): Pt {
     const r = this.spin;
     if (r) [x, y] = [r.x + (x - r.x) * r.c - (y - r.y) * r.s, r.y + (x - r.x) * r.s + (y - r.y) * r.c];
-    return [this.ox + x + this.dx, this.oy + y + this.dy];
+    return [this.ox + (x + this.dx) * this.k, this.oy + (y + this.dy) * this.k];
   }
 
   pts(list: readonly Pt[]): Pt[] {
@@ -57,7 +58,7 @@ export class Cel {
 
   /** Limb through a list of points, from width w0 to w1. */
   limb(list: readonly Pt[], w0: number, w1: number, f: Fill, line?: number) {
-    return this.part((q) => q.taper(this.pts(list), w0, w1, f), line);
+    return this.part((q) => q.taper(this.pts(list), w0 * this.k, w1 * this.k, f), line);
   }
 
   stroke(list: readonly Pt[], f: Fill) {
