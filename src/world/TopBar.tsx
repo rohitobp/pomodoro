@@ -7,11 +7,12 @@ import { Icon, type IconName } from "@/ui/icons";
 import { IconButton } from "@/ui/kit";
 import { Tomato } from "@/ui/Tomato";
 import { useHere } from "./context";
+import { LevelBadge } from "./LevelBadge";
 import { useBlocked, useFullscreen } from "./hooks";
 import s from "./topbar.module.css";
 import kit from "@/ui/kit.module.css";
 
-export type PanelName = "worlds" | "scenes" | "sound" | "settings";
+export type PanelName = "worlds" | "level" | "scenes" | "sound" | "settings";
 
 export function TopBar({ open, onOpen }: { open: PanelName | null; onOpen: (p: PanelName) => void }) {
   const { world, locale, text } = useHere();
@@ -35,6 +36,7 @@ export function TopBar({ open, onOpen }: { open: PanelName | null; onOpen: (p: P
           {text.worlds[world]}
           <Icon name="down" />
         </button>
+        <LevelBadge open={open === "level"} onOpen={() => onOpen("level")} />
       </div>
       <nav className={s.group} aria-label={text.bar.settings}>
         {tab("scenes", "picture", text.bar.scenes)}

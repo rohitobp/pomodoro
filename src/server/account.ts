@@ -3,7 +3,7 @@ import { and, asc, eq, gt, inArray, isNull, lt, or } from "drizzle-orm";
 import { z } from "zod";
 import type { Access } from "@/content/access";
 import { db } from "./db";
-import { account, focusSession, grant, rateLimit, session, settings, subscription, verification } from "./db/schema";
+import { account, focusSession, grant, rateLimit, session, settings, subscription, verification, visit } from "./db/schema";
 
 /** What a person may use beyond the free scenes: "plus", or single scenes and recordings. */
 export async function accessOf(userId: string, now = new Date()): Promise<Access> {
@@ -76,8 +76,21 @@ export async function addSessions(userId: string, list: readonly NewSession[]) {
   await db().insert(focusSession).values(list.map(({ id, startedAt, endedAt, ...s }) => ({ ...s, userId, key: id, startedAt: new Date(startedAt), endedAt: new Date(endedAt) }))).onConflictDoNothing({ target: [focusSession.userId, focusSession.key] });
 }
 
+/** Real days from 2020 until tomorrow, because it may already be tomorrow where the person is. */
+const Day = z.iso.date().refine((d) => d >= "2020-01-01" && Date.parse(d) <= Date.now() + 86_400_000);
+export const VisitsBody = z.object({ days: z.array(z.unknown()).max(4000) });
+export const validDays = (list: readonly unknown[]) => [...new Set(list.flatMap((d) => Day.safeParse(d).data ?? []))];
+
+export async function readVisits(userId: string) {
+  return (await db().select({ day: visit.day }).from(visit).where(eq(visit.userId, userId)).orderBy(asc(visit.day))).map((v) => v.day);
+}
+
+export async function addVisits(userId: string, days: readonly string[]) {
+  if (days.length) await db().insert(visit).values(days.map((day) => ({ userId, day }))).onConflictDoNothing();
+}
+
 /** Everything kept about a person, for the download in the settings. */
 export async function everythingOf(userId: string) {
-  const [set, sessions] = await Promise.all([readSettings(userId), db().select().from(focusSession).where(eq(focusSession.userId, userId)).orderBy(asc(focusSession.startedAt))]);
-  return { settings: set, sessions: sessions.map(({ userId: _, key: __, ...s }) => s) };
+  const [set, visits, sessions] = await Promise.all([readSettings(userId), readVisits(userId), db().select().from(focusSession).where(eq(focusSession.userId, userId)).orderBy(asc(focusSession.startedAt))]);
+  return { settings: set, visits, sessions: sessions.map(({ userId: _, key: __, ...s }) => s) };
 }

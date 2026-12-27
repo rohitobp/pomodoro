@@ -7,7 +7,7 @@ El reloj forma parte de cada escena, y la escena cambia mientras trabajas. Está
 | --- | --- | --- |
 | ![Konbini con lluvia](public/scenes/tokyo/konbini/social.jpg) | ![El descanso del caballero](public/scenes/dark-fantasy/knights-rest/social.jpg) | ![Azotea al atardecer](public/scenes/anime/sunset-rooftop/social.jpg) |
 
-Cada mundo tiene tres escenas, su música y sus sonidos de fondo. En español las direcciones empiezan por `/es`.
+Cada mundo tiene seis escenas, su música y sus sonidos de fondo. En español las direcciones empiezan por `/es`.
 
 ## Empezar
 
@@ -106,6 +106,15 @@ Lo que imponen esas plataformas (consultado en diciembre de 2026):
   vincularse 5 cuentas; para más hay que pedir la ampliación como empresa.
 - YouTube exige que su reproductor se vea y que nada lo tape, y tampoco permite cobrar por él.
 
+## Niveles
+
+Un minuto de concentración es un punto. También suman la primera visita y la primera sesión de cada día, los días seguidos y
+los logros. Al subir de nivel se desbloquean títulos, distintos en cada mundo, y cada logro es un apodo que se puede llevar.
+
+- Las reglas y las cantidades están en [src/level/level.ts](src/level/level.ts), y los nombres en `src/i18n`.
+- El nivel no se guarda: se calcula a partir de las sesiones y los días de visita. Por eso funciona sin cuenta y coincide en todos los dispositivos.
+- Las novedades solo salen en los descansos o con el reloj parado, y se pueden ocultar en los ajustes.
+
 ## Licencias
 
 Las escenas, los iconos y la música compuesta al momento están hechos para esta web. Lo que es de otras personas está
@@ -126,6 +135,7 @@ Next.js 16, React 19, TypeScript y PostgreSQL con Drizzle. Las escenas usan un m
 | `src/scenes` | Lo que se mueve en cada escena |
 | `src/engine` | El motor que las dibuja |
 | `src/audio` | La música y los sonidos de fondo |
+| `src/level` | Puntos, niveles, títulos y logros |
 | `src/timer`, `src/state` | El reloj, los ajustes guardados y su copia en la cuenta |
 | `src/server` | Cuentas, base de datos y vinculación con Spotify y YouTube |
 | `src/i18n` | Todos los textos, en inglés y en español |

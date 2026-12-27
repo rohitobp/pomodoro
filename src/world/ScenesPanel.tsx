@@ -9,6 +9,7 @@ import { pickScene } from "@/state/prefs";
 import { Icon } from "@/ui/icons";
 import { useHere } from "./context";
 import { Panel } from "./Panel";
+import kit from "@/ui/kit.module.css";
 import s from "./panel.module.css";
 
 /* eslint-disable @next/next/no-img-element -- small pictures made at the exact size they are shown */
@@ -79,6 +80,9 @@ export function WorldsPanel({ onClose }: { onClose: () => void }) {
           );
         })}
       </ul>
+      <Link href={href(locale)} prefetch={false} className={`${kit.button} ${s.toHome}`}>
+        {text.bar.home}
+      </Link>
     </Panel>
   );
 }

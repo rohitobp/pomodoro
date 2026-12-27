@@ -7,6 +7,7 @@ class Server {
   down = false;
   settings: { prefs: Record<string, unknown>; lengths: Record<string, unknown>; sound: Record<string, unknown>; at: number } | null = null;
   sessions: Entry[] = [];
+  days: string[] = [];
   calls: string[] = [];
   answer(path: string, init?: RequestInit): Response {
     const method = init?.method ?? "GET";
@@ -24,6 +25,10 @@ class Server {
       if (method === "GET") return Response.json(this.settings);
       this.settings = { ...body, at: Date.now() };
       return Response.json({ at: this.settings!.at });
+    }
+    if (url.pathname === "/api/me/visits") {
+      this.days = [...new Set([...this.days, ...body.days])].sort();
+      return Response.json({ days: this.days });
     }
     if (method === "POST") {
       for (const s of body.sessions as Entry[]) if (!this.sessions.some((x) => x.id === s.id)) this.sessions.push(s);
@@ -48,6 +53,7 @@ describe("an account that follows you", () => {
   let time: typeof import("@/timer/service");
   let prefs: typeof import("@/state/prefs");
   let sound: typeof import("@/state/sound");
+  let level: typeof import("@/level/store");
 
   beforeEach(async () => {
     vi.useFakeTimers({ now: T0 + 86_400_000 });
@@ -56,7 +62,7 @@ describe("an account that follows you", () => {
     page = Object.assign(new EventTarget(), { visibilityState: "visible" });
     vi.stubGlobal("document", page);
     vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => server.answer(path, init));
-    [sync, me, time, prefs, sound] = await Promise.all([import("@/state/sync"), import("@/state/me"), import("@/timer/service"), import("@/state/prefs"), import("@/state/sound")]);
+    [sync, me, time, prefs, sound, level] = await Promise.all([import("@/state/sync"), import("@/state/me"), import("@/timer/service"), import("@/state/prefs"), import("@/state/sound"), import("@/level/store")]);
   });
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -119,6 +125,29 @@ describe("an account that follows you", () => {
     expect(server.count("POST me/sessions")).toBe(before + 1);
     expect(ids(server.sessions).filter((id) => id === "focus-5")).toHaveLength(1);
     expect(ids(server.sessions).at(-1)).toBe("focus-60");
+  });
+
+  it("puts the days of visit of two devices together and takes them away with the account", async () => {
+    server.days = ["2026-12-20", "2026-12-21"];
+    level.addDays(["2026-12-21", "2026-12-22"]);
+    await sync.arrive();
+    expect(level.visits.get()).toEqual(["2026-12-20", "2026-12-21", "2026-12-22"]);
+    expect(server.days).toEqual(level.visits.get());
+    const before = server.count("POST me/visits");
+    level.addDays(["2026-12-23"]);
+    level.addDays(["2026-12-23"]);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(server.count("POST me/visits")).toBe(before + 1);
+    expect(server.days.at(-1)).toBe("2026-12-23");
+    // a day that never got there stays
+    server.down = true;
+    level.addDays(["2026-12-24"]);
+    await vi.advanceTimersByTimeAsync(100);
+    server.down = false;
+    server.inside = false;
+    time.actions.lengths({ focus: 11 });
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(level.visits.get()).toEqual(["2026-12-24"]);
   });
 
   it("does not lose a session when the clock of the other device is ahead", async () => {

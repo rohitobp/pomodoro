@@ -60,18 +60,26 @@
     gap: 4px;
   }
   .group {
+    flex: none;
     gap: 4px;
   }
+  /* a long name breaks in two when there is no room for it */
+  .group:first-child {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+  /* the way home is then in the list of worlds */
+  .home,
   .language,
   .full {
     display: none;
   }
-  .tab,
-  .home {
+  .tab {
     width: 44px;
   }
   .world {
-    max-width: 48vw;
+    min-width: 0;
+    white-space: normal;
     padding: 0 4px;
     gap: 4px;
     font-size: 17px;
@@ -80,16 +88,9 @@
     font-size: 21px;
   }
 }
-@media (max-width: 380px) {
-  .bar a[href] {
-    display: none;
-  }
-}
-@media (max-width: 340px) {
-  .world {
-    max-width: 50vw;
-  }
-  [data-world="dark-fantasy"] .world {
-    font-size: 17px;
+@media (max-width: 385px) {
+  [data-world] .world {
+    font-size: 16px;
+    line-height: 1;
   }
 }

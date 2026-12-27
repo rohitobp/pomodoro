@@ -3,6 +3,7 @@ import type { Finished } from "./core";
 /** One finished or interrupted session, kept on this device. */
 export type Entry = Finished & { id: string; scene: string; task?: string };
 
+/** After this only finished focus sessions are kept, because the level is worked out from them. */
 const KEEP_DAYS = 400;
 
 export const dayKey = (ms: number) => {
@@ -24,7 +25,7 @@ export const doneToday = (log: readonly Entry[], now: number) => {
   return n;
 };
 
-export const append = (log: readonly Entry[], e: Entry): Entry[] => [...log.filter((x) => x.endedAt > e.endedAt - KEEP_DAYS * 86_400_000), e];
+export const append = (log: readonly Entry[], e: Entry): Entry[] => [...log.filter((x) => (x.phase === "focus" && x.complete) || x.endedAt > e.endedAt - KEEP_DAYS * 86_400_000), e];
 
 /** Two histories put together, each session once, in order. */
 export const merge = (a: readonly Entry[], b: readonly Entry[]): Entry[] => [...new Map([...b, ...a].map((e) => [e.id, e])).values()].sort((x, y) => x.endedAt - y.endedAt);

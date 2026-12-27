@@ -170,6 +170,19 @@ describe("settings and sessions on every device", () => {
     expect((await v.get(`/api/me/sessions?after=${all.after}`)).json.sessions).toEqual([done(4)]);
   });
 
+  it("keeps the days of visit of every device, each one once", async () => {
+    const [v, w] = [new Visitor(), new Visitor()];
+    expect((await v.post("/api/me/visits", { days: [] })).status).toBe(401);
+    await v.join("liv@example.com");
+    await w.join("max@example.com");
+    expect((await v.post("/api/me/visits", { days: ["2026-12-21", "2026-12-20"] })).json).toEqual({ days: ["2026-12-20", "2026-12-21"] });
+    const tomorrow = new Date(Date.now() + 40 * 3_600_000).toISOString().slice(0, 10);
+    expect((await v.post("/api/me/visits", { days: ["2026-12-21", "2026-12-22", "2026-02-30", "1999-01-01", tomorrow.replace(/^\d+/, "2090"), "today", null, 5] })).json).toEqual({ days: ["2026-12-20", "2026-12-21", "2026-12-22"] });
+    expect((await w.post("/api/me/visits", { days: [] })).json).toEqual({ days: [] });
+    for (const bad of [{ days: "2026-12-20" }, {}, null, { days: Array(4001).fill("2026-12-20") }]) expect((await v.post("/api/me/visits", bad)).status).toBe(400);
+    expect((await v.post("/api/me/visits", { days: [] }, { origin: "https://evil.example", "sec-fetch-site": "cross-site" })).status).toBe(403);
+  });
+
   it("sends long histories in pages", async () => {
     const v = new Visitor();
     await v.join("lu@example.com");
@@ -235,9 +248,10 @@ describe("leaving", () => {
     await v.join("oz@example.com");
     await v.put("/api/me/settings", box(40));
     await v.post("/api/me/sessions", { sessions: [done(1, { task: "Read" })] });
+    await v.post("/api/me/visits", { days: ["2026-12-20"] });
     const copy = await v.get("/api/me/export");
     expect(copy.headers.get("content-disposition")).toContain("attachment");
-    expect(copy.json).toMatchObject({ email: "oz@example.com", settings: box(40), sessions: [{ task: "Read", minutes: 25 }] });
+    expect(copy.json).toMatchObject({ email: "oz@example.com", settings: box(40), visits: ["2026-12-20"], sessions: [{ task: "Read", minutes: 25 }] });
     expect(JSON.stringify(copy.json)).not.toMatch(/password|token/i);
   });
 
@@ -246,12 +260,13 @@ describe("leaving", () => {
     await v.join("pat@example.com");
     await v.put("/api/me/settings", box(40));
     await v.post("/api/me/sessions", { sessions: [done(1)] });
+    await v.post("/api/me/visits", { days: ["2026-12-20"] });
     const userId = await idOf("pat@example.com");
     await db.db().insert(tables.grant).values({ userId });
     expect((await v.post("/api/auth/delete-user", { password: "wrong password" })).status).toBe(400);
     expect((await v.get("/api/me")).json.user).not.toBeNull();
     expect((await v.post("/api/auth/delete-user", { password: "correct horse battery" })).status).toBe(200);
-    for (const t of [tables.user, tables.session, tables.account, tables.settings, tables.focusSession, tables.grant]) expect(await db.db().select().from(t)).toHaveLength(0);
+    for (const t of [tables.user, tables.session, tables.account, tables.settings, tables.focusSession, tables.visit, tables.grant]) expect(await db.db().select().from(t)).toHaveLength(0);
     expect((await v.get("/api/me")).json.user).toBeNull();
   });
 

@@ -12,7 +12,7 @@ import { Footer, Header } from "./Header";
 import s from "./page.module.css";
 
 /** Change this when the text changes. */
-const UPDATED = "2026-12-25";
+const UPDATED = "2026-12-27";
 
 export function Privacy({ locale }: { locale: Locale }) {
   askForFaces("text");

@@ -225,6 +225,16 @@ a.scene:hover {
   image-rendering: auto;
 }
 
+/* the bar of small screens has no room for it */
+.toHome {
+  display: none;
+}
+@media (max-width: 640px) {
+  .toHome {
+    display: inline-flex;
+  }
+}
+
 /* settings */
 .lengths {
   display: grid;

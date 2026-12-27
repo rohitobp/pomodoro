@@ -1,3 +1,4 @@
+import { addDays, cleanDays, visits } from "@/level/store";
 import { clean } from "@/timer/core";
 import { type Entry, merge, reviveLog } from "@/timer/log";
 import { actions, lengths, log, task } from "@/timer/service";
@@ -96,6 +97,18 @@ async function readSessions() {
   if (all.length !== log.get().length) log.set(all);
 }
 
+/** Days that the server has for certain, as far as this visit knows. */
+const knownDays = new Set<string>();
+/** Both sides end up with the days of the two. */
+async function swapDays() {
+  const days = visits.get().filter((d) => !knownDays.has(d));
+  const r = await ask<{ days: unknown }>("/api/me/visits", { method: "POST", body: { days } });
+  if (!r || !offs) return;
+  const all = cleanDays(r.days);
+  all.forEach((d) => knownDays.add(d));
+  addDays(all);
+}
+
 /** `arriving` is true right after signing in: the settings of the account then replace the ones here. */
 async function look(arriving = false) {
   looked = Date.now();
@@ -103,6 +116,7 @@ async function look(arriving = false) {
   if (theirs && (arriving || !mark.get().dirty)) {
     if (theirs.at !== mark.get().at) apply(theirs);
   } else if (theirs !== undefined) await sendSettings();
+  if (offs) await swapDays();
   if (offs && (await sendSessions())) await readSessions();
 }
 
@@ -119,13 +133,16 @@ export function begin(arriving = false) {
       clearTimeout(soon);
       soon = setTimeout(sendSessions, 400);
     };
+    const came = () => {
+      if (visits.get().some((d) => !knownDays.has(d))) void swapDays();
+    };
     const turn = () => {
       if (document.visibilityState === "hidden") {
         if (mark.get().dirty) void sendSettings();
       } else if (Date.now() - looked > 30_000) void look();
     };
     document.addEventListener("visibilitychange", turn);
-    offs = [prefs.subscribe(changed), lengths.subscribe(changed), sound.subscribe(changed), log.subscribe(finished), () => document.removeEventListener("visibilitychange", turn)];
+    offs = [prefs.subscribe(changed), lengths.subscribe(changed), sound.subscribe(changed), log.subscribe(finished), visits.subscribe(came), () => document.removeEventListener("visibilitychange", turn)];
   }
   return look(arriving);
 }
@@ -133,13 +150,16 @@ export function begin(arriving = false) {
 /** Stops, and takes what belongs to the account off this browser. The settings stay, and so do sessions that never reached the account. */
 function end() {
   const left = log.get().filter((e) => e.endedAt > mark.get().sent && !known.has(e.id));
+  const days = visits.get().filter((d) => !knownDays.has(d));
   offs?.forEach((f) => f());
   offs = null;
   clearTimeout(later);
   clearTimeout(soon);
   known.clear();
+  knownDays.clear();
   signed.set(false);
   log.set(left);
+  visits.set(days);
   task.set("");
   mark.set(START);
   void askMe(true);
@@ -149,6 +169,7 @@ function end() {
 export async function arrive() {
   signed.set(true);
   known.clear();
+  knownDays.clear();
   mark.set(START);
   await Promise.all([askMe(true), begin(true)]);
 }

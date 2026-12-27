@@ -127,8 +127,9 @@ describe("log", () => {
     expect(doneToday(log, T0)).toBe(2);
     expect(doneToday(log, T0 + 24 * 60 * MIN)).toBe(0);
   });
-  it("drops very old entries and invalid data", () => {
-    expect(append([e(T0 - 500 * 86_400_000), e(T0 - MIN)], e(T0))).toHaveLength(2);
+  it("drops very old entries, except the finished sessions that the level counts, and invalid data", () => {
+    const old = T0 - 500 * 86_400_000;
+    expect(append([e(old), e(old + 1, { phase: "short" }), e(old + 2, { complete: false }), e(T0 - MIN)], e(T0)).map((x) => x.endedAt)).toEqual([old, T0 - MIN, T0]);
     expect(reviveLog([e(T0), { nope: 1 }, null])).toHaveLength(1);
     expect(reviveLog("x")).toEqual([]);
   });

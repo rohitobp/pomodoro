@@ -14,11 +14,13 @@ import { setSound, sound } from "@/state/sound";
 import { clockText, remaining } from "@/timer/core";
 import type { SceneId } from "@/scenes/registry";
 import { actions, onFinish, runClock, signal, timer, where } from "@/timer/service";
+import { useVisits } from "@/level/visit";
 import type { Return } from "./Account";
 import { Backdrop } from "./Backdrop";
 import { Provide } from "./context";
 import { Dock } from "./Dock";
 import { useCalm, useFullscreen, useHotkeys, useIdle, useSound, useWakeLock } from "./hooks";
+import { LevelPanel } from "./LevelPanel";
 import { ScenesPanel, WorldsPanel } from "./ScenesPanel";
 import { SettingsPanel } from "./SettingsPanel";
 import { type Part, SoundPanel } from "./SoundPanel";
@@ -82,6 +84,7 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
   useStand(view, foot, world, phase, idle, !!panel);
   useWakeLock(running && p.awake);
   useTitle(text, locale);
+  useVisits();
   const said = useFinish(text);
 
   const show = (name: PanelName) => {
@@ -113,6 +116,7 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
           <div className={s.side} key={panel}>
             {panel === "sound" && <SoundPanel scene={scene} part={part} notice={notice} onPart={setPart} onClose={close} />}
             {panel === "scenes" && <ScenesPanel current={scene} access={access} onClose={close} />}
+            {panel === "level" && <LevelPanel onClose={close} />}
             {panel === "settings" && <SettingsPanel back={back} onClose={close} />}
             {panel === "worlds" && <WorldsPanel onClose={close} />}
           </div>

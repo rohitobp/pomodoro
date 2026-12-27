@@ -55,6 +55,7 @@ export function SettingsPanel({ back, onClose }: { back: Return | null; onClose:
         <Switch checked={p.notify} onChange={(v) => void notify(v)} hint={denied ? t.notifyDenied : t.notifyHint}>{t.notify}</Switch>
         <Switch checked={p.hide} onChange={(hide) => setPrefs({ hide })} hint={t.hideHint}>{t.hide}</Switch>
         <Switch checked={p.awake} onChange={(awake) => setPrefs({ awake })}>{t.awake}</Switch>
+        <Switch checked={p.level} onChange={(level) => setPrefs({ level })} hint={text.level.showHint}>{text.level.show}</Switch>
       </section>
 
       <section className={s.section}>

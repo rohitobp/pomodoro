@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { bigint, bigserial, boolean, check, index, integer, jsonb, pgEnum, pgTable, primaryKey, real, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { bigint, bigserial, boolean, check, date, index, integer, jsonb, pgEnum, pgTable, primaryKey, real, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 /**
  * The whole database. After a change run `npm run db:generate`, read the SQL it writes to drizzle/
@@ -101,6 +101,12 @@ export const focusSession = pgTable("focus_sessions", {
   index("focus_sessions_ended").on(t.userId, t.endedAt),
   check("focus_sessions_times", sql`${t.endedAt} >= ${t.startedAt} and ${t.minutes} >= 0`),
 ]);
+
+/** Days on which someone opened a world, as their own calendar had them. The level counts them. */
+export const visit = pgTable("visits", {
+  userId: owner(),
+  day: date("day", { mode: "string" }).notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.day] })]);
 
 // ───────── the future subscription ─────────
 

@@ -1,0 +1,229 @@
+/* The small number in the top bar. */
+.place {
+  position: relative;
+  display: flex;
+}
+.badge {
+  min-width: 48px;
+  padding: 0 4px;
+  font-size: 16px;
+}
+.number {
+  display: grid;
+  gap: 4px;
+  min-width: 24px;
+  font-size: 18px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.number i {
+  height: 4px;
+  background: linear-gradient(90deg, var(--phase-text) calc(var(--done) * 100%), var(--fill) 0);
+}
+.name {
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-weight: 500;
+}
+.live {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+}
+.news {
+  display: grid;
+  width: max-content;
+  max-width: min(300px, 74vw);
+  padding: 2px 8px;
+  border: 10px solid transparent;
+  border-image: var(--f-chip);
+  image-rendering: pixelated;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+  animation: news 7s both;
+}
+.news span + span {
+  color: var(--phase-text);
+}
+@keyframes news {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  6%,
+  92% {
+    opacity: 1;
+  }
+}
+
+/* The panel. */
+.top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+}
+.top h3 {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.level {
+  min-width: 84px;
+  padding: 10px 6px;
+  border: 14px solid transparent;
+  border-image: var(--f-button);
+  image-rendering: pixelated;
+  color: var(--on-phase);
+  text-align: center;
+}
+.level b {
+  font-family: var(--display);
+  font-weight: var(--display-weight);
+  font-size: 38px;
+  line-height: 1;
+}
+.bar {
+  height: 12px;
+  margin: 8px 0 6px;
+  background: linear-gradient(90deg, var(--phase) calc(var(--done) * 100%), var(--fill) 0);
+}
+.gains {
+  display: grid;
+  gap: 4px;
+}
+.gains div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.gains dd {
+  color: var(--phase-text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.gains [data-none] :is(dt, dd) {
+  color: var(--muted);
+  font-weight: 500;
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin: 6px 0;
+}
+.week li {
+  display: grid;
+  gap: 4px;
+  justify-items: center;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+.week i {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 32px;
+  background: color-mix(in srgb, var(--fill) 40%, transparent);
+  font-style: normal;
+  font-weight: 700;
+}
+.week [data-here] i {
+  background: var(--phase);
+  color: var(--on-phase);
+}
+.week li:last-child i {
+  box-shadow: inset 0 -4px 0 var(--ink);
+}
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.rows {
+  display: grid;
+  gap: 4px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-height: 48px;
+  padding: 2px 6px;
+  border: 8px solid transparent;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.3;
+  text-align: left;
+}
+button.row {
+  border-image: var(--f-chip);
+  image-rendering: pixelated;
+  cursor: pointer;
+}
+button.row:hover,
+.row[aria-pressed="true"] {
+  border-image: var(--f-chip-on);
+}
+.row small {
+  display: block;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+.row em {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.row em[data-on] {
+  color: var(--phase-text);
+}
+.row[data-locked] b {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+@media (max-width: 1280px) {
+  .name {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .badge {
+    width: 44px;
+    min-width: 0;
+    padding: 0;
+  }
+  /* under the whole bar, and as low as it can be, to leave the clock in sight */
+  .place {
+    position: static;
+  }
+  .live {
+    top: calc(100% + 6px);
+  }
+  .news {
+    max-width: calc(100vw - 16px);
+    padding: 0 4px;
+    border-width: 8px;
+    font-size: 15px;
+    line-height: 1.25;
+  }
+}
