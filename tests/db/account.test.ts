@@ -29,7 +29,7 @@ const idOf = async (email: string) => (await db.db().select().from(tables.user).
 describe("joining and signing in", () => {
   it("makes an account, says who it is and keeps no IP address, browser or readable password", async () => {
     const ana = new Visitor();
-    expect((await ana.get("/api/me")).json).toMatchObject({ accounts: true, google: true, spotify: false, mail: true, user: null, access: { plus: false, only: [] } });
+    expect((await ana.get("/api/me")).json).toMatchObject({ accounts: true, google: true, mail: true, user: null, access: { plus: false, only: [] } });
     expect((await ana.join("Ana@Example.com")).status).toBe(200);
     expect((await ana.get("/api/me")).json.user).toEqual({ email: "ana@example.com", password: true });
     const [s] = await db.db().select().from(tables.session);

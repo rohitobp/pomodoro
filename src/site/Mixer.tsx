@@ -20,9 +20,9 @@ export function Mixer({ title, text, on, off, music, sounds, none, styles, ambie
   const [playing, setPlaying] = useState(false);
   const [mix, setMix] = useState<Mix>(START);
   useEffect(() => {
-    player.want({ on: playing, mix, master: 0.8, muted: false, external: false });
+    player.want({ on: playing, mix, master: 0.8, muted: false });
   }, [playing, mix]);
-  useEffect(() => () => player.want({ on: false, mix: START, master: 0.8, muted: false, external: false }), []);
+  useEffect(() => () => player.want({ on: false, mix: START, master: 0.8, muted: false }), []);
   const change = (next: Mix) => {
     setMix(next);
     // touching the desk is a clear sign that you want to hear it
@@ -31,7 +31,7 @@ export function Mixer({ title, text, on, off, music, sounds, none, styles, ambie
   const toggle = (m = mix) => {
     const now = !playing;
     // inside the click, because browsers only allow sound from there
-    player.want({ on: now, mix: m, master: 0.8, muted: false, external: false });
+    player.want({ on: now, mix: m, master: 0.8, muted: false });
     player.wake();
     setPlaying(now);
   };

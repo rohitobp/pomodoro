@@ -1,15 +1,14 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { player } from "@/audio/player";
 import { canUse } from "@/content/access";
 import { sceneById, scenesOf } from "@/content/scenes";
 import type { World } from "@/content/worlds";
 import { type AppText, type Locale, fill } from "@/i18n";
-import { deck } from "@/music/deck";
 import { signed, useAccess } from "@/state/me";
 import { useStore } from "@/state/persisted";
-import { pickScene, prefs } from "@/state/prefs";
+import { DOCK, pickScene, prefs } from "@/state/prefs";
 import { setSound, sound } from "@/state/sound";
 import { clockText, remaining } from "@/timer/core";
 import type { SceneId } from "@/scenes/registry";
@@ -21,11 +20,11 @@ import { Provide } from "./context";
 import { Dock } from "./Dock";
 import { useCalm, useFullscreen, useHotkeys, useIdle, useSound, useWakeLock } from "./hooks";
 import { LevelPanel } from "./LevelPanel";
+import { Movable } from "./Movable";
 import { ScenesPanel, WorldsPanel } from "./ScenesPanel";
 import { SettingsPanel } from "./SettingsPanel";
 import { type Part, SoundPanel } from "./SoundPanel";
 import { type PanelName, TopBar } from "./TopBar";
-import { useStand } from "./stand";
 import type { TurnEvent } from "./Turn";
 import s from "./world.module.css";
 
@@ -40,13 +39,13 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
   const scene = open(p.scenes[world]) ? p.scenes[world] : (scenesOf(world).find((x) => open(x.id)) ?? scenesOf(world)[0]).id;
   const [panel, setPanel] = useState<PanelName | null>(null);
   const [part, setPart] = useState<Part>("focus");
-  const [notice, setNotice] = useState<string | null>(null);
+  /** The settings were opened from the handle of the controls. */
+  const [moving, setMoving] = useState(false);
   const [back, setBack] = useState<Return | null>(null);
   const [turn, setTurn] = useState<TurnEvent | null>(null);
   const view = useRef<HTMLDivElement>(null);
   const foot = useRef<HTMLDivElement>(null);
   const running = run === "running";
-  const playing = useSyncExternalStore(deck.subscribe, () => deck.on?.service, () => undefined);
   const idle = useIdle(running && p.hide && !panel);
   const calm = useCalm();
   const full = useFullscreen();
@@ -70,18 +69,9 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
     }
     if (kind === "in") void import("@/state/sync").then((m) => m.arrive());
     else if (signed.get()) void import("@/state/sync").then((m) => m.begin());
-    // back from giving permission at Spotify or Google
-    const music = query.get("music");
-    if (!music) return;
-    if (music === "spotify" || music === "youtube") setSound({ source: music });
-    else if (sound.get().source === "app") setSound({ source: "spotify" });
-    setNotice(music);
-    setPanel("sound");
-    history.replaceState(null, "", location.pathname);
   }, [world]);
 
   useSound(scene, world, panel === "sound" ? part : null);
-  useStand(view, foot, world, phase, idle, !!panel);
   useWakeLock(running && p.awake);
   useTitle(text, locale);
   useVisits();
@@ -92,16 +82,21 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
       setPart(timer.get().phase === "focus" ? "focus" : "rest");
       player.wake();
     }
-    setNotice(null);
     setBack(null);
+    setMoving(false);
     setPanel((now) => (now === name ? null : name));
+  };
+  const arrange = () => {
+    setBack(null);
+    setMoving(true);
+    setPanel("settings");
   };
   const close = () => setPanel(null);
   useHotkeys({ " ": actions.toggle, r: actions.reset, s: actions.skip, m: () => setSound({ muted: !sound.get().muted }), f: full.toggle, Escape: close }, p.keys);
 
   return (
     <Provide value={here}>
-      <div ref={view} className={s.view} data-world={world} data-phase={phase} data-run={run} data-hidden={idle || undefined} data-open={panel ?? undefined} data-deck={playing}>
+      <div ref={view} className={s.view} data-world={world} data-phase={phase} data-run={run} data-hidden={idle || undefined} data-open={panel ?? undefined}>
         <Backdrop world={world} id={scene} signal={signal} calm={calm} onClock={actions.toggle} clockLabel={running ? text.dock.clockPause : text.dock.clockStart} note={text.fallback} />
         <div className={s.shadeTop} />
         <div className={s.shadeBottom} />
@@ -109,19 +104,19 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
         <div className={s.top}>
           <TopBar open={panel} onOpen={show} />
         </div>
-        <div ref={foot} className={s.bottom}>
+        <Movable box={foot} onSettings={arrange}>
           <Dock />
-        </div>
+        </Movable>
         {panel && (
           <div className={s.side} key={panel}>
-            {panel === "sound" && <SoundPanel scene={scene} part={part} notice={notice} onPart={setPart} onClose={close} />}
+            {panel === "sound" && <SoundPanel scene={scene} part={part} onPart={setPart} onClose={close} />}
             {panel === "scenes" && <ScenesPanel current={scene} access={access} onClose={close} />}
             {panel === "level" && <LevelPanel onClose={close} />}
-            {panel === "settings" && <SettingsPanel back={back} onClose={close} />}
+            {panel === "settings" && <SettingsPanel back={back} moving={moving} onClose={close} />}
             {panel === "worlds" && <WorldsPanel onClose={close} />}
           </div>
         )}
-        <a href="#about" className={s.about}>
+        <a href="#about" className={s.about} hidden={p.dock !== DOCK && (p.dock.x !== DOCK.x || p.dock.y !== DOCK.y)}>
           {about}
         </a>
         <TimeLeft text={text} />

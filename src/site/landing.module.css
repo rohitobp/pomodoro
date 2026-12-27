@@ -3,67 +3,6 @@
   position: relative;
 }
 
-/* your own music */
-.own {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 40px 80px;
-  padding: 130px var(--gutter);
-  background: #e9dfc8;
-  color: #221c18;
-}
-.tape {
-  --px: clamp(2px, 0.28vw, 5px);
-  position: relative;
-  justify-self: center;
-  width: calc(148 * var(--px));
-  height: calc(96 * var(--px));
-  rotate: -5deg;
-}
-.tape img {
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-}
-.tape i {
-  position: absolute;
-  top: calc(36 * var(--px));
-  width: calc(15 * var(--px));
-  height: calc(15 * var(--px));
-  background: url("/art/hubs.webp") 0 0 / 600% 100%;
-  image-rendering: pixelated;
-  animation: turn 1.5s steps(6) infinite;
-}
-.tape i:nth-of-type(1) {
-  left: calc(41 * var(--px));
-}
-.tape i:nth-of-type(2) {
-  left: calc(92 * var(--px));
-}
-@keyframes turn {
-  to {
-    background-position-x: 120%;
-  }
-}
-.ownWords {
-  display: grid;
-  gap: 18px;
-}
-.ownWords h2 {
-  font-size: clamp(34px, 4.6vw, 70px);
-  font-weight: 900;
-  line-height: 1.06;
-}
-.ownWords p {
-  max-width: 42ch;
-  font-size: 20px;
-}
-.ownWords .note {
-  color: #665a4c;
-  font-size: 17px;
-}
-
 /* a very close look at the art */
 .made {
   display: grid;
@@ -212,17 +151,12 @@
 }
 
 @media (max-width: 900px) {
-  .own,
   .made,
   .faq {
     grid-template-columns: 1fr;
   }
-  .own,
   .faq {
     padding-block: 84px;
-  }
-  .own {
-    gap: 48px;
   }
   .made div {
     padding: 48px var(--gutter) 72px;

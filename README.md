@@ -56,8 +56,7 @@ Todos son opcionales y están explicados en [.env.example](.env.example). En un 
 | `ACCOUNTS`, `DATABASE_URL`, `APP_SECRET` | Las cuentas. Hacen falta las tres |
 | `SMTP_URL`, `MAIL_FROM` | Enviar el enlace para cambiar una contraseña olvidada |
 | `CONTACT_EMAIL` | El correo que aparece en la página de privacidad |
-| `SPOTIFY_CLIENT_ID` y `_SECRET` | Vincular Spotify y entrar con él |
-| `GOOGLE_CLIENT_ID` y `_SECRET` | Vincular YouTube y entrar con Google |
+| `GOOGLE_CLIENT_ID` y `_SECRET` | Entrar con Google |
 
 El nombre de la web se cambia en [src/content/site.ts](src/content/site.ts).
 
@@ -96,15 +95,6 @@ El cierre está en la interfaz: los archivos de una escena siguen siendo públic
 
 - **Compuesta al momento.** Se genera en el navegador mientras suena ([src/audio](src/audio)). Es código propio.
 - **Grabaciones.** Once piezas de dominio público (CC0), guardadas en `public/audio`.
-- **Spotify y YouTube.** Se pega un enlace y suena en su reproductor oficial. Vincular la cuenta añade las listas propias y,
-  con Spotify Premium, las canciones completas.
-
-Lo que imponen esas plataformas (consultado en diciembre de 2026):
-
-- Spotify no permite mezclar su música con otros sonidos, y por eso los de fondo callan mientras suena.
-- Spotify no permite cobrar por el acceso a su música. **No la metas en un plan de pago.** Con una aplicación nueva solo pueden
-  vincularse 5 cuentas; para más hay que pedir la ampliación como empresa.
-- YouTube exige que su reproductor se vea y que nada lo tape, y tampoco permite cobrar por él.
 
 ## Niveles
 
@@ -137,7 +127,7 @@ Next.js 16, React 19, TypeScript y PostgreSQL con Drizzle. Las escenas usan un m
 | `src/audio` | La música y los sonidos de fondo |
 | `src/level` | Puntos, niveles, títulos y logros |
 | `src/timer`, `src/state` | El reloj, los ajustes guardados y su copia en la cuenta |
-| `src/server` | Cuentas, base de datos y vinculación con Spotify y YouTube |
+| `src/server` | Cuentas y base de datos |
 | `src/i18n` | Todos los textos, en inglés y en español |
 | `art` | El código que pinta las escenas, píxel a píxel |
 

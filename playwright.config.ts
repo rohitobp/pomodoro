@@ -21,6 +21,6 @@ export default defineConfig({
         url,
         timeout: 240_000,
         // the timer has to work with nothing else switched on
-        env: { SITE_URL: url, ACCOUNTS: "off", SPOTIFY_CLIENT_ID: "", GOOGLE_CLIENT_ID: "" },
+        env: { SITE_URL: url, ACCOUNTS: "off", GOOGLE_CLIENT_ID: "" },
       },
 });

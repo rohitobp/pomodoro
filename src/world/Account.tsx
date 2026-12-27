@@ -8,7 +8,7 @@ import { useHere } from "./context";
 import kit from "@/ui/kit.module.css";
 import s from "./panel.module.css";
 
-/** How someone comes back to the page: from Google or Spotify, or from the link in an email. */
+/** How someone comes back to the page: from Google, or from the link in an email. */
 export type Return = { kind: string; token: string | null; error: string | null };
 type View = "in" | "join" | "forgot" | "sent" | "new";
 
@@ -104,9 +104,9 @@ function Outside({ me, back }: { me: Extract<Me, { accounts: true }>; back: Retu
       return null;
     });
   };
-  const by = (provider: "google" | "spotify") =>
+  const by = () =>
     void run(async () => {
-      const r = await post("sign-in/social", { provider, callbackURL: `${home}?account=in`, errorCallbackURL: `${home}?account=failed` });
+      const r = await post("sign-in/social", { provider: "google", callbackURL: `${home}?account=in`, errorCallbackURL: `${home}?account=failed` });
       if (!r.ok || !r.body.url) return r.ok ? "OTHER" : r.code;
       location.assign(r.body.url);
       return null;
@@ -152,8 +152,7 @@ function Outside({ me, back }: { me: Extract<Me, { accounts: true }>; back: Retu
         <div className={s.stack}>
           <Button onClick={() => go(view === "in" ? "join" : "in")}>{view === "in" ? t.toJoin : view === "join" ? t.toSignIn : t.back}</Button>
           {view === "in" && me.mail && <Button onClick={() => go("forgot")}>{t.forgot}</Button>}
-          {view !== "forgot" && me.google && <Button disabled={busy} onClick={() => by("google")}>{fill(t.with, { service: "Google" })}</Button>}
-          {view !== "forgot" && me.spotify && <Button disabled={busy} onClick={() => by("spotify")}>{fill(t.with, { service: "Spotify" })}</Button>}
+          {view !== "forgot" && me.google && <Button disabled={busy} onClick={() => by()}>{fill(t.with, { service: "Google" })}</Button>}
         </div>
       )}
     </>

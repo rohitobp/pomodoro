@@ -7,16 +7,23 @@ type Entry = Framing & { poster: string; atlas: string };
 /**
  * Runs while the page is still loading, before React. It shows the scene this person used last time and
  * lines the poster up with where the live scene will appear, so nothing jumps when the canvas takes over.
+ * It also puts the controls of the timer where this person wants them.
  */
 function boot(place: typeof frame, world: string | null, all: Record<string, Entry>, first: string) {
   // the poster is the first picture next to this script
   const img = document.currentScript?.parentElement?.querySelector("img");
+  const dock = document.currentScript?.parentElement?.querySelector<HTMLElement>("[data-dock]");
   if (!img?.parentElement) return;
   let id = first;
   if (world) try {
     const link = `${world}/${new URLSearchParams(location.search).get("scene")}`;
-    const last = JSON.parse(localStorage.getItem("pomodoro:prefs") || "{}")?.scenes?.[world];
+    const kept = JSON.parse(localStorage.getItem("pomodoro:prefs") || "{}");
+    const last = kept?.scenes?.[world];
     id = all[link] ? link : all[last] ? last : first;
+    if (dock && kept?.dock) {
+      if (kept.dock.shape === "card") dock.dataset.dock = "card";
+      for (const k of ["x", "y"]) if (kept.dock[k] >= 0 && kept.dock[k] <= 1) dock.style.setProperty(`--${k}`, String(+kept.dock[k]));
+    }
   } catch {
     // no storage: show the first scene
   }

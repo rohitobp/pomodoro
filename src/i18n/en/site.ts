@@ -19,7 +19,7 @@ const site = {
       description: "An anime rooftop where the sun sets as you work and every break has fireworks. A free animated pomodoro timer with lofi, cicadas and wind chimes built in.",
     },
     credits: { title: "Licences and credits", description: "Where every picture, song and typeface on this site comes from, and the licence that lets us use it." },
-    privacy: { title: "Privacy", description: "What this pomodoro timer keeps on your device, what leaves it when you open a Spotify or YouTube player, and how to delete it all." },
+    privacy: { title: "Privacy", description: "What this pomodoro timer keeps on your device, what the server sees, and how to download or delete it all." },
     missing: { title: "Page not found" },
     socialAlt: "{scene}: a pixel art scene with a pomodoro timer in it",
   },
@@ -59,11 +59,6 @@ const site = {
     focus: "Focus",
     rest: "Break",
     label: "Show the scenes during",
-  },
-  own: {
-    title: "Bring your own playlist",
-    text: "Paste a link from Spotify or YouTube and it plays beside the timer, in their own player. It starts when you start and waits when you pause.",
-    note: "With YouTube the rain can go on falling underneath. Spotify does not allow its music to be mixed with other sounds, so the rain rests while it plays. Both decide what you hear with a free or a paid account.",
   },
   method: {
     title: "How the method works",

@@ -84,12 +84,6 @@
   border-image: var(--f-button);
 }
 
-/* music from Spotify or YouTube */
-.put {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px;
-}
 .wrong {
   color: var(--phase-text);
   font-size: 15px;
@@ -101,38 +95,6 @@
   background: var(--fill);
   font-weight: 700;
   line-height: 1.35;
-}
-.lists {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 4px;
-  max-height: 300px;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-  scrollbar-width: thin;
-  scrollbar-color: var(--edge) transparent;
-}
-.list {
-  display: flex;
-  justify-content: flex-start;
-  width: 100%;
-  padding: 0 4px;
-  text-align: left;
-}
-.list img {
-  flex: none;
-  border-radius: 2px;
-  object-fit: cover;
-  image-rendering: auto;
-}
-.list span {
-  min-width: 0;
-  padding-block: 3px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* scenes */
@@ -232,6 +194,53 @@ a.scene:hover {
 @media (max-width: 640px) {
   .toHome {
     display: inline-flex;
+  }
+}
+
+/* where the timer controls stand: a small screen with places on it */
+.spots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  aspect-ratio: 16 / 8;
+  border: 10px solid transparent;
+  border-image: var(--f-well);
+  image-rendering: pixelated;
+}
+.spots[data-shape="bar"] {
+  grid-template-columns: 1fr;
+}
+.spots[data-shape="bar"] .spot[data-side] {
+  display: none;
+}
+.spot {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.spot i {
+  width: calc(100% - 20px);
+  height: 22px;
+  background: var(--muted);
+  opacity: 0.4;
+}
+.spot:hover i {
+  opacity: 0.75;
+}
+.spot[aria-pressed="true"] i {
+  background: var(--phase);
+  opacity: 1;
+}
+@media (max-width: 760px), (max-height: 480px) {
+  .shape,
+  .spot[data-side] {
+    display: none;
+  }
+  .spots {
+    grid-template-columns: 1fr;
   }
 }
 

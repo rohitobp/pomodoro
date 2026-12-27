@@ -5,7 +5,6 @@ import { trackById } from "@/content/tracks";
 import type { SceneId } from "@/scenes/registry";
 import { persisted } from "./persisted";
 
-export type Source = "app" | "spotify" | "youtube";
 export type SoundPrefs = {
   master: number;
   muted: boolean;
@@ -17,12 +16,9 @@ export type SoundPrefs = {
   shared: boolean;
   /** Changed mixes, by scene id. "all" is the shared one. */
   mixes: Record<string, Mixes>;
-  /** Where the music comes from. With Spotify or YouTube the app only plays the ambience. */
-  source: Source;
-  links: { spotify: string; youtube: string };
 };
 
-export const SOUND: SoundPrefs = { master: 0.8, muted: false, bell: true, always: false, shared: false, mixes: {}, source: "app", links: { spotify: "", youtube: "" } };
+export const SOUND: SoundPrefs = { master: 0.8, muted: false, bell: true, always: false, shared: false, mixes: {} };
 
 const unit = (v: unknown, or: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : or);
 export const isMusic = (id: unknown): id is MusicId => id === "none" || (typeof id === "string" && ((id.startsWith("gen:") && Object.hasOwn(STYLES, id.slice(4))) || (id.startsWith("rec:") && !!trackById(id.slice(4)))));
@@ -46,7 +42,6 @@ export function cleanSound(raw: unknown): SoundPrefs {
     const rest = cleanMix(v?.rest);
     if (focus && rest && (k === "all" || sceneById(k))) mixes[k] = { focus, rest };
   }
-  const text = (v: unknown) => (typeof v === "string" ? v.slice(0, 300) : "");
   return {
     master: unit(p.master, SOUND.master),
     muted: p.muted === true,
@@ -54,8 +49,6 @@ export function cleanSound(raw: unknown): SoundPrefs {
     always: p.always === true,
     shared: p.shared === true,
     mixes,
-    source: p.source === "spotify" || p.source === "youtube" ? p.source : "app",
-    links: { spotify: text(p.links?.spotify), youtube: text(p.links?.youtube) },
   };
 }
 

@@ -1,8 +1,6 @@
 "use client";
 import { type RefObject, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { player } from "@/audio/player";
-import { deck } from "@/music/deck";
-import { tidy } from "@/music/links";
 import type { Mix } from "@/content/scenes";
 import type { World } from "@/content/worlds";
 import type { SceneId } from "@/scenes/registry";
@@ -144,26 +142,20 @@ export function useSound(scene: SceneId, world: World, audition: "focus" | "rest
   const phase = useStore(timer, (t) => t.phase);
   const part = audition ?? (phase === "focus" ? "focus" : "rest");
   const mix: Mix = mixesOf(s, scene)[part];
-  // Spotify does not allow its music to be mixed with other sounds, so ours rest while its player is there
-  const alone = s.source === "spotify" && !!tidy("spotify", s.links.spotify);
-  const on = !alone && (run === "running" || s.always || audition !== null);
+  const on = run === "running" || s.always || audition !== null;
   useEffect(() => {
     clearTimeout(leaving);
-    player.want({ on, mix, master: s.master, muted: s.muted, external: s.source !== "app" });
-  }, [on, mix, s.master, s.muted, s.source]);
+    player.want({ on, mix, master: s.master, muted: s.muted });
+  }, [on, mix, s.master, s.muted]);
 
   useEffect(() => {
     // the first click or key press on the page is what allows a browser to play sound
     const wake = () => player.wake();
     addEventListener("pointerdown", wake);
     addEventListener("keydown", wake);
-    const off = onFinish(async ({ finished }) => {
+    const off = onFinish(({ finished }) => {
       const p = sound.get();
-      if (!p.bell || p.muted) return;
-      const brief = deck.on?.service === "spotify";
-      await deck.makeRoom();
-      player.ring(world, finished.phase === "focus" ? "break" : "focus", brief);
-      setTimeout(() => deck.giveBack(), brief ? 5200 : 3600);
+      if (p.bell && !p.muted) player.ring(world, finished.phase === "focus" ? "break" : "focus");
     });
     return () => {
       removeEventListener("pointerdown", wake);
@@ -172,7 +164,7 @@ export function useSound(scene: SceneId, world: World, audition: "focus" | "rest
       // moving to another world replaces the mix at once; anywhere else it fades out
       leaving = setTimeout(() => {
         const p = sound.get();
-        player.want({ on: false, mix: { music: "none", volume: 0, ambience: {} }, master: p.master, muted: p.muted, external: false });
+        player.want({ on: false, mix: { music: "none", volume: 0, ambience: {} }, master: p.master, muted: p.muted });
       }, 700);
     };
   }, [world]);

@@ -157,3 +157,74 @@ test("on a small phone every button of the bar is within reach, and so is the wa
     await expect(page.getByRole("dialog").getByRole("link", { name: home, exact: true })).toBeVisible();
   }
 });
+
+test.describe("the timer controls", () => {
+  const box = async (page: import("@playwright/test").Page) => (await page.locator("[data-dock]").boundingBox())!;
+  const place = (page: import("@playwright/test").Page) => saved<{ dock: { shape: string; x: number; y: number } }>(page, "prefs").then((p) => p?.dock);
+
+  test("go where you drag them and are there the next time", async ({ page }) => {
+    await open(page, "/tokyo");
+    const settings = page.getByRole("dialog", { name: "Settings" });
+    await page.getByRole("button", { name: "Move the controls" }).click();
+    await expect(settings.getByRole("heading", { name: "Timer controls" })).toBeInViewport();
+    // the scene stays where it was
+    expect(await page.locator("[data-run]").evaluate((v) => v.scrollTop)).toBe(0);
+    await settings.getByText("Small card").click();
+    await page.keyboard.press("Escape");
+    const from = await box(page);
+    expect(from.width).toBeLessThan(420);
+    const grip = (await page.getByRole("button", { name: "Move the controls" }).boundingBox())!;
+    const [x, y] = [grip.x + grip.width / 2, grip.y + grip.height / 2];
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 150, y - 90, { steps: 4 });
+    await page.mouse.move(x - 300, y - 180, { steps: 4 });
+    await page.mouse.up();
+    const to = await box(page);
+    expect(Math.abs(to.x - (from.x - 300))).toBeLessThan(3);
+    expect(Math.abs(to.y - (from.y - 180))).toBeLessThan(3);
+    // letting go is not a click on the handle
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    await open(page, "/anime");
+    const later = await box(page);
+    expect(Math.abs(later.x - to.x)).toBeLessThan(3);
+    // off the edge of the screen it stops at the edge
+    await page.mouse.move(later.x + later.width / 2, later.y + 6);
+    await page.mouse.down();
+    await page.mouse.move(-400, 2000, { steps: 5 });
+    await page.mouse.up();
+    expect(await place(page)).toEqual({ shape: "card", x: 0, y: 1 });
+  });
+
+  test("move with the keyboard, and from the settings, and go back", async ({ page }) => {
+    await open(page, "/dark-fantasy");
+    const grip = page.getByRole("button", { name: "Move the controls" });
+    const from = await box(page);
+    await grip.focus();
+    await page.keyboard.press("ArrowUp");
+    expect(Math.abs((await box(page)).y - (from.y - 24))).toBeLessThan(2);
+    await page.keyboard.press("Enter");
+    const settings = page.getByRole("dialog", { name: "Settings" });
+    await settings.getByRole("button", { name: "Top", exact: true }).click();
+    expect((await box(page)).y).toBeLessThan(110);
+    await settings.getByRole("button", { name: "Back to their usual place" }).click();
+    expect(await place(page)).toEqual({ shape: "bar", x: 0.5, y: 1 });
+  });
+
+  test("never leave the screen, wherever they are", async ({ page }) => {
+    for (const [width, height] of [[1280, 720], [800, 400], [390, 844], [320, 568]] as const)
+      for (const [x, y] of [[0, 0], [1, 0], [1, 1]] as const) {
+        await page.setViewportSize({ width, height });
+        await page.goto("/anime");
+        await page.evaluate((dock) => localStorage.setItem("pomodoro:prefs", JSON.stringify({ dock })), { shape: "card", x, y });
+        await page.reload();
+        const b = await box(page);
+        const where = `${width}x${height} at ${x} ${y}`;
+        expect(b.x, where).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.width, where).toBeLessThanOrEqual(width);
+        expect(b.y, where).toBeGreaterThanOrEqual(56);
+        expect(b.y + b.height, where).toBeLessThanOrEqual(Math.max(420, height)); // a world is never lower than that
+      }
+  });
+});

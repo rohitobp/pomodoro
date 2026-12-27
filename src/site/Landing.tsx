@@ -36,19 +36,6 @@ export function Landing({ locale }: { locale: Locale }) {
         <Mixer {...site.mixer} none={text.sound.none} styles={text.styles} ambience={text.ambience} />
         <Breaks {...site.breaks} />
 
-        <section className={s.own}>
-          <div className={s.tape} aria-hidden="true">
-            <img src="/art/cassette.webp" alt="" width={148} height={96} loading="lazy" />
-            <i />
-            <i />
-          </div>
-          <div className={s.ownWords}>
-            <h2>{site.own.title}</h2>
-            <p>{site.own.text}</p>
-            <p className={s.note}>{site.own.note}</p>
-          </div>
-        </section>
-
         <Method text={site.method} />
 
         <section className={s.made}>

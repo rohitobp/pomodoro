@@ -6,10 +6,10 @@ import { SITE_URL } from "@/content/site";
 import { db } from "./db";
 import * as schema from "./db/schema";
 import { mailReady, sendMail } from "./mail";
-import { ACCOUNTS, APP_SECRET, GOOGLE, SPOTIFY } from "./settings";
+import { ACCOUNTS, APP_SECRET, GOOGLE } from "./settings";
 
-/** Services people can sign in with, besides an email address and a password. */
-export const SIGN_IN = { google: !!(GOOGLE.id && GOOGLE.secret), spotify: !!(SPOTIFY.id && SPOTIFY.secret) };
+/** Services that people can sign in with, besides an email address and a password. */
+export const SIGN_IN = { google: !!(GOOGLE.id && GOOGLE.secret) };
 
 /** On this computer the site answers to two names. */
 const twin = SITE_URL.includes("//127.0.0.1") ? SITE_URL.replace("//127.0.0.1", "//localhost") : SITE_URL.replace("//localhost", "//127.0.0.1");
@@ -31,7 +31,6 @@ const make = () =>
     },
     socialProviders: {
       ...(SIGN_IN.google && { google: { clientId: GOOGLE.id!, clientSecret: GOOGLE.secret! } }),
-      ...(SIGN_IN.spotify && { spotify: { clientId: SPOTIFY.id!, clientSecret: SPOTIFY.secret! } }),
     },
     // the same address at another service does not open an existing account
     account: { accountLinking: { disableImplicitLinking: true }, updateAccountOnSignIn: false },

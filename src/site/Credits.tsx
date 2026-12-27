@@ -94,12 +94,6 @@ export function Credits({ locale }: { locale: Locale }) {
             </ul>
           </div>
         </section>
-        <section className={s.section}>
-          <h2>{t.others.title}</h2>
-          <div className={s.words}>
-            <p>{t.others.text}</p>
-          </div>
-        </section>
       </main>
       <Footer locale={locale} site={site} path="/credits" />
     </div>

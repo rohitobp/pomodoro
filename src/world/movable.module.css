@@ -1,0 +1,71 @@
+/* --x and --y are parts of the free space, so it never leaves the screen, whatever its size */
+.place {
+  --room: 0px;
+  --side: 16px;
+  --head: 92px;
+  --foot: max(18px, env(safe-area-inset-bottom));
+  position: absolute;
+  z-index: 2;
+  left: calc(var(--side) + var(--x) * (100% - var(--room) - 2 * var(--side)));
+  top: calc(var(--head) + var(--y) * (100% - var(--head) - var(--foot)));
+  width: min(1120px, calc(100% - var(--room) - 2 * var(--side)));
+  translate: calc(var(--x) * -100%) calc(var(--y) * -100%);
+  transition: opacity 0.6s;
+}
+.place[data-dock="card"] {
+  width: min(400px, calc(100% - var(--room) - 2 * var(--side)));
+}
+.place[data-moving],
+.place[data-moving] * {
+  cursor: grabbing !important;
+  user-select: none;
+}
+
+.grip {
+  position: absolute;
+  left: 50%;
+  top: -13px;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 26px;
+  padding: 0;
+  border: 8px solid transparent;
+  border-image: var(--f-chip);
+  image-rendering: pixelated;
+  background: none;
+  color: var(--muted);
+  translate: -50% 0;
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.grip:hover {
+  border-image: var(--f-chip-on);
+  color: var(--ink);
+}
+/* easier to catch with a finger */
+.grip::after {
+  content: "";
+  position: absolute;
+  inset: -20px -20px -10px;
+}
+
+@media (min-width: 900px) {
+  [data-open] > .place {
+    --room: 436px;
+  }
+}
+@media (max-width: 760px) {
+  .place {
+    --side: 8px;
+    --head: 88px;
+    --foot: max(8px, env(safe-area-inset-bottom));
+  }
+}
+/* where a card would be as wide as the screen, or too tall for it */
+@media (max-width: 760px), (max-height: 480px) {
+  .place[data-dock="card"] {
+    width: min(1120px, calc(100% - var(--room) - 2 * var(--side)));
+  }
+}

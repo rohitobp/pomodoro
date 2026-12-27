@@ -2,7 +2,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { type Access, FREE } from "@/content/access";
 import { persisted, useStore } from "./persisted";
 
-export type Me = { accounts: false } | { accounts: true; google: boolean; spotify: boolean; mail: boolean; user: { email: string; password: boolean } | null; access: Access };
+export type Me = { accounts: false } | { accounts: true; google: boolean; mail: boolean; user: { email: string; password: boolean } | null; access: Access };
 
 /** Whether someone signed in on this browser. Only then do the pages ask the server who it is. */
 export const signed = persisted<boolean>("signed", false, (raw) => raw === true);

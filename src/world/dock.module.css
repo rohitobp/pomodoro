@@ -13,6 +13,7 @@
   border-image: var(--f-panel);
   image-rendering: pixelated;
   padding: 0 0 0 4px;
+  user-select: none;
 }
 .name {
   grid-area: name;

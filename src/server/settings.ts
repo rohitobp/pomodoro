@@ -7,7 +7,7 @@ import "server-only";
 const env = (name: string) => process.env[name]?.trim() || undefined;
 
 export const DATABASE_URL = env("DATABASE_URL");
-/** Signs sessions and encrypts the permissions of linked music accounts. At least 32 characters. */
+/** Signs the sessions. At least 32 characters. */
 export const APP_SECRET = (() => {
   const s = env("APP_SECRET");
   return s && s.length >= 32 ? s : undefined;
@@ -19,5 +19,4 @@ export const CONTACT_EMAIL = env("CONTACT_EMAIL");
 export const SMTP_URL = env("SMTP_URL");
 export const MAIL_FROM = env("MAIL_FROM");
 
-export const SPOTIFY = { id: env("SPOTIFY_CLIENT_ID"), secret: env("SPOTIFY_CLIENT_SECRET") };
 export const GOOGLE = { id: env("GOOGLE_CLIENT_ID"), secret: env("GOOGLE_CLIENT_SECRET") };

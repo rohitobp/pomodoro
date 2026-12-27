@@ -20,7 +20,7 @@ const site: SiteText = {
       description: "Una azotea de anime donde el sol se pone mientras trabajas y cada descanso tiene fuegos artificiales. Temporizador pomodoro animado y gratis, con lofi y cigarras.",
     },
     credits: { title: "Licencias y créditos", description: "De dónde sale cada imagen, canción y tipografía de esta web, y la licencia que permite usarla." },
-    privacy: { title: "Privacidad", description: "Qué guarda este temporizador en tu dispositivo, qué sale de él al abrir el reproductor de Spotify o de YouTube y cómo borrarlo todo." },
+    privacy: { title: "Privacidad", description: "Qué guarda este temporizador en tu dispositivo, qué ve el servidor y cómo descargarlo o borrarlo todo." },
     missing: { title: "Página no encontrada" },
     socialAlt: "{scene}: una escena en pixel art con un temporizador pomodoro",
   },
@@ -60,11 +60,6 @@ const site: SiteText = {
     focus: "Concentración",
     rest: "Descanso",
     label: "Ver las escenas en",
-  },
-  own: {
-    title: "Trae tu propia lista",
-    text: "Pega un enlace de Spotify o YouTube y suena junto al temporizador, en su propio reproductor. Empieza cuando empiezas y espera cuando haces una pausa.",
-    note: "Con YouTube, la lluvia puede seguir cayendo por debajo. Spotify no permite mezclar su música con otros sonidos, así que la lluvia descansa mientras suena. Los dos deciden qué se oye con una cuenta gratuita o de pago.",
   },
   method: {
     title: "Cómo funciona el método",

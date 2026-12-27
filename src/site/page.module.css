@@ -110,10 +110,6 @@
 .list span {
   color: #c3cdd8;
 }
-.links {
-  display: grid;
-  gap: 10px;
-}
 .forget {
   display: flex;
   flex-wrap: wrap;

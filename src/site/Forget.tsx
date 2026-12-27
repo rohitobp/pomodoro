@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import type { PagesText } from "@/i18n/pages";
-import { askAccounts, unlink } from "@/music/accounts";
 import { signed } from "@/state/me";
 import { forgetAll } from "@/state/persisted";
 import { Button } from "@/ui/kit";
@@ -23,8 +22,6 @@ export function Forget({ text }: { text: PagesText["privacy"]["device"] }) {
             onClick={() => {
               if (signed.get()) void fetch("/api/auth/sign-out", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
               forgetAll();
-              // the permissions of linked accounts live in cookies that only the server can delete
-              void askAccounts().then((a) => a && (["spotify", "youtube"] as const).forEach((s) => a[s].linked && void unlink(s)));
               setStep("done");
             }}
           >

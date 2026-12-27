@@ -4,6 +4,10 @@ import { type TitleId, cleanTitle } from "@/level/titles";
 import type { SceneId } from "@/scenes/registry";
 import { persisted } from "./persisted";
 
+/** Where the controls of the timer stand: 0 is the left or the top of the free space, 1 the right or the bottom. */
+export type DockPlace = { shape: "bar" | "card"; x: number; y: number };
+export const DOCK: DockPlace = { shape: "bar", x: 0.5, y: 1 };
+
 /** Choices that are not about the timer lengths or the sound. */
 export type Prefs = {
   /** Hide the controls while a session runs and nobody touches anything. */
@@ -18,23 +22,27 @@ export type Prefs = {
   level: boolean;
   /** The title that the person has picked. Empty for the highest of the world on screen. */
   title: TitleId | "";
+  dock: DockPlace;
   scenes: Record<World, SceneId>;
 };
 
 const first = Object.fromEntries(WORLDS.map((w) => [w, SCENES.find((s) => s.world === w)!.id])) as Record<World, SceneId>;
-export const PREFS: Prefs = { hide: true, motion: "auto", notify: false, awake: true, keys: true, level: true, title: "", scenes: first };
+export const PREFS: Prefs = { hide: true, motion: "auto", notify: false, awake: true, keys: true, level: true, title: "", dock: DOCK, scenes: first };
 
 export function cleanPrefs(raw: unknown): Prefs {
   const p = (raw && typeof raw === "object" ? raw : {}) as Partial<Prefs>;
   const bool = (k: "hide" | "notify" | "awake" | "keys" | "level") => (typeof p[k] === "boolean" ? p[k] : PREFS[k]);
+  const part = (v: unknown, or: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : or);
+  const dock: DockPlace = { shape: p.dock?.shape === "card" ? "card" : "bar", x: part(p.dock?.x, DOCK.x), y: part(p.dock?.y, DOCK.y) };
   const scenes = { ...first };
   for (const w of WORLDS) {
     const s = sceneById(String(p.scenes?.[w]));
     if (s?.world === w) scenes[w] = s.id;
   }
-  return { hide: bool("hide"), motion: p.motion === "on" || p.motion === "off" ? p.motion : "auto", notify: bool("notify"), awake: bool("awake"), keys: bool("keys"), level: bool("level"), title: cleanTitle(p.title), scenes };
+  return { hide: bool("hide"), motion: p.motion === "on" || p.motion === "off" ? p.motion : "auto", notify: bool("notify"), awake: bool("awake"), keys: bool("keys"), level: bool("level"), title: cleanTitle(p.title), dock, scenes };
 }
 
 export const prefs = persisted<Prefs>("prefs", PREFS, cleanPrefs);
 export const setPrefs = (patch: Partial<Prefs>) => prefs.set((p) => ({ ...p, ...patch }));
+export const setDock = (patch: Partial<DockPlace>) => prefs.set((p) => ({ ...p, dock: { ...p.dock, ...patch } }));
 export const pickScene = (id: SceneId) => prefs.set((p) => ({ ...p, scenes: { ...p.scenes, [id.split("/")[0]]: id } }));

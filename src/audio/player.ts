@@ -65,8 +65,6 @@ export type Wanted = {
   mix: Mix;
   master: number;
   muted: boolean;
-  /** Music comes from Spotify or YouTube, so ours stays quiet. */
-  external: boolean;
 };
 
 /** Plays what the page asks for. There is one per browser tab and it survives page changes. */
@@ -142,7 +140,7 @@ class Player {
       this.pumping ??= setInterval(this.pump, 80);
       (this.music as Recording | undefined)?.resume?.();
     }
-    const music: MusicId = w.on && !w.external && w.mix.volume > 0 ? w.mix.music : "none";
+    const music: MusicId = w.on && w.mix.volume > 0 ? w.mix.music : "none";
     if (w.on && (this.music?.id ?? "none") !== music) {
       this.music?.stop(0.9);
       this.music = undefined;
@@ -186,11 +184,8 @@ class Player {
       }, 6000);
   }
 
-  /**
-   * Bells at the end of a phase. They sound even when the mix has just been switched off.
-   * `brief` cuts their tail, for when Spotify waits to go on: nothing may overlap with it.
-   */
-  ring(world: World, kind: "focus" | "break", brief = false) {
+  /** Bells at the end of a phase. They sound even when the mix has just been switched off. */
+  ring(world: World, kind: "focus" | "break") {
     const { rig, wanted: w } = this;
     if (!rig) return;
     const { ctx } = rig;
@@ -199,9 +194,9 @@ class Player {
     if (!w?.on) {
       rig.master.gain.cancelScheduledValues(t);
       rig.master.gain.setTargetAtTime(curve(w?.master ?? 0.8) * 1.25, t, 0.05);
-      rig.master.gain.setTargetAtTime(0, t + (brief ? 4.1 : 7), brief ? 0.18 : 0.6);
+      rig.master.gain.setTargetAtTime(0, t + 7, 0.6);
       clearTimeout(this.resting);
-      this.resting = setTimeout(() => this.sync(), brief ? 5000 : 9000);
+      this.resting = setTimeout(() => this.sync(), 9000);
     }
     // step back so that the bells are heard over the music
     for (const g of [rig.music.gain, rig.ambience.gain]) {

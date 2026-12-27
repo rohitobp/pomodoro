@@ -39,7 +39,7 @@ export const session = pgTable("sessions", {
 export const account = pgTable("accounts", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: owner(),
-  /** "credential" for a password, or "google" / "spotify". */
+  /** "credential" for a password, or "google". */
   providerId: text("provider_id").notNull(),
   accountId: text("account_id").notNull(),
   password: text("password"),

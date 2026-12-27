@@ -3,7 +3,7 @@ import { SCENES } from "@/content/scenes";
 import { PREFS, cleanPrefs } from "@/state/prefs";
 import { SOUND, cleanSound, isMusic } from "@/state/sound";
 
-const RUBBISH = [null, undefined, 0, 7, "", "text", true, [], [1, 2], {}, { scenes: null, mixes: null, links: null }, { scenes: 4, mixes: 4, links: 4 }];
+const RUBBISH = [null, undefined, 0, 7, "", "text", true, [], [1, 2], {}, { scenes: null, mixes: null }, { scenes: 4, mixes: 4 }];
 
 describe("choices read from the browser", () => {
   it("turns anything it does not understand into the first values", () => {
@@ -18,11 +18,18 @@ describe("choices read from the browser", () => {
     expect(p).toEqual({ ...PREFS, hide: false, motion: "off", keys: false, scenes: { ...PREFS.scenes, tokyo: "tokyo/last-train" } });
   });
 
+  it("keeps the timer controls on the screen", () => {
+    const at = (dock: unknown) => cleanPrefs({ dock }).dock;
+    expect(at({ shape: "card", x: 0, y: 0.25 })).toEqual({ shape: "card", x: 0, y: 0.25 });
+    expect(at({ shape: "ball", x: 9, y: -4 })).toEqual({ shape: "bar", x: 1, y: 0 });
+    for (const x of [null, 3, "left", [], { x: "0", y: Number.NaN }]) expect(at(x)).toEqual(PREFS.dock);
+  });
+
   it("keeps volumes between silence and full, and forgets sounds that no longer exist", () => {
     const mix = { music: "gen:nothing", volume: 7, ambience: { rain: 0.4, wind: -3, meteor: 1 } };
-    const s = cleanSound({ master: Number.NaN, muted: "no", bell: 0, mixes: { "tokyo/konbini": { focus: mix, rest: { ...mix, music: "none", volume: -1 } }, "tokyo/gone": { focus: mix, rest: mix }, all: { focus: mix } }, source: "radio", links: { spotify: "x".repeat(900), youtube: 3 } });
-    expect(s).toMatchObject({ master: SOUND.master, muted: false, bell: true, source: "app", links: { youtube: "" } });
-    expect(s.links.spotify).toHaveLength(300);
+    const s = cleanSound({ master: Number.NaN, muted: "no", bell: 0, mixes: { "tokyo/konbini": { focus: mix, rest: { ...mix, music: "none", volume: -1 } }, "tokyo/gone": { focus: mix, rest: mix }, all: { focus: mix } }, source: "spotify", links: { spotify: "x" } });
+    expect(s).toMatchObject({ master: SOUND.master, muted: false, bell: true });
+    expect(s).not.toHaveProperty("source");
     expect(s.mixes).toEqual({ "tokyo/konbini": { focus: { music: "none", volume: 1, ambience: { rain: 0.4 } }, rest: { music: "none", volume: 0, ambience: { rain: 0.4 } } } });
   });
 

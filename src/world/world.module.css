@@ -111,16 +111,6 @@
   right: max(16px, env(safe-area-inset-right));
   transition: opacity 0.6s;
 }
-.bottom {
-  --room: 0px;
-  position: absolute;
-  z-index: 2;
-  bottom: max(18px, env(safe-area-inset-bottom));
-  left: calc((100% - var(--room)) / 2);
-  width: min(1120px, calc(100% - var(--room) - 32px));
-  translate: -50% 0;
-  transition: opacity 0.6s;
-}
 .side {
   position: absolute;
   z-index: 4;
@@ -133,11 +123,6 @@
 }
 .side > * {
   width: 100%;
-}
-@media (min-width: 900px) {
-  .view[data-open] .bottom {
-    --room: 436px;
-  }
 }
 
 .about {
@@ -164,10 +149,10 @@
 .view[data-hidden] {
   cursor: none;
 }
-.view[data-hidden] :is(.top, .bottom, .about, .shadeTop, .shadeBottom) {
+.view[data-hidden] :is(.top, .about, .shadeTop, .shadeBottom, [data-dock]) {
   opacity: 0;
 }
-.view[data-hidden] :is(.top, .bottom, .about) {
+.view[data-hidden] :is(.top, .about, [data-dock]) {
   pointer-events: none;
 }
 
@@ -182,10 +167,6 @@
     left: 8px;
     right: 8px;
   }
-  .bottom {
-    bottom: max(8px, env(safe-area-inset-bottom));
-    width: calc(100% - 16px);
-  }
   .side {
     top: auto;
     left: 8px;
@@ -195,16 +176,6 @@
     max-height: min(72svh, 640px);
     height: min(72svh, 640px);
     align-items: flex-end;
-  }
-}
-/* on phones the player of Spotify or YouTube sits above the open panel */
-@media (max-width: 760px) {
-  .view[data-deck] .side {
-    height: calc(100svh - 212px);
-    max-height: none;
-  }
-  .view[data-deck="youtube"] .side {
-    height: calc(100svh - 244px);
   }
 }
 @media (max-height: 480px) {

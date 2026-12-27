@@ -53,10 +53,14 @@ export function Turn({ turn, calm, dock, onDone }: { turn: TurnEvent; calm: bool
 function place(el: HTMLElement, dock: HTMLElement | null) {
   const view = el.parentElement!.getBoundingClientRect();
   const clock = el.parentElement!.querySelector("[data-clock]")?.getBoundingClientRect();
-  const foot = (dock?.getBoundingClientRect().top ?? view.bottom) - view.top;
+  const d = dock?.getBoundingClientRect();
+  const mid = (r: DOMRect) => (r.top + r.bottom) / 2;
+  // the controls can be anywhere; off to one side they are not in the way
+  const inWay = !!d && d.left < view.left + view.width / 2 && d.right > view.left + view.width / 2;
+  const below = !d || !clock || mid(d) > mid(clock);
   // some scenes write the name of the phase right under the time
-  const under = { from: clock ? clock.bottom - view.top + clock.height * 0.4 : view.height * 0.4, to: foot };
-  const over = { from: 64, to: clock ? clock.top - view.top : 0 };
+  const under = { from: clock ? clock.bottom - view.top + clock.height * 0.4 : view.height * 0.4, to: (inWay && below ? d.top : view.bottom) - view.top };
+  const over = { from: inWay && !below ? d.bottom - view.top : 64, to: clock ? clock.top - view.top : 0 };
   const h = el.offsetHeight;
   const room = under.to - under.from >= h + 24 || under.to - under.from >= over.to - over.from ? under : over;
   el.style.top = `${Math.round((room.from + room.to - h) / 2)}px`;

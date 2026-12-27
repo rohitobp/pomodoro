@@ -9,12 +9,13 @@ import { actions, lengths, timer } from "@/timer/service";
 import { Segments, Stepper, Switch } from "@/ui/kit";
 import type { Return } from "./Account";
 import { useHere } from "./context";
+import { DockSettings } from "./DockSettings";
 import { Panel } from "./Panel";
 import s from "./panel.module.css";
 
 const Account = dynamic(() => import("./Account").then((m) => m.Account));
 
-export function SettingsPanel({ back, onClose }: { back: Return | null; onClose: () => void }) {
+export function SettingsPanel({ back, moving, onClose }: { back: Return | null; moving: boolean; onClose: () => void }) {
   const { text } = useHere();
   const t = text.settings;
   const len = useStore(lengths);
@@ -57,6 +58,8 @@ export function SettingsPanel({ back, onClose }: { back: Return | null; onClose:
         <Switch checked={p.awake} onChange={(awake) => setPrefs({ awake })}>{t.awake}</Switch>
         <Switch checked={p.level} onChange={(level) => setPrefs({ level })} hint={text.level.showHint}>{text.level.show}</Switch>
       </section>
+
+      <DockSettings wanted={moving} />
 
       <section className={s.section}>
         <h3>{t.motion}</h3>
