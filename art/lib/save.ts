@@ -8,8 +8,8 @@ export async function preview(p: Px, file: string, scale = 2) {
   await raw(p).resize(p.w * scale, p.h * scale, { kernel: "nearest" }).flatten({ background: "#0a0a12" }).png().toFile(file);
 }
 
-/** Lossless WebP for the site. */
-export async function save(p: Px, file: string) {
-  const { size } = await raw(p).webp({ lossless: true, effort: 6, exact: false }).toFile(file);
+/** WebP for the site: exact for pixel art; paintings lose a little that nobody can see. */
+export async function save(p: Px, file: string, painting = false) {
+  const { size } = await raw(p).webp(painting ? { quality: 80, alphaQuality: 90, effort: 5, smartSubsample: true } : { lossless: true, effort: 6, exact: false }).toFile(file);
   return size;
 }

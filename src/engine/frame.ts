@@ -3,6 +3,8 @@ export type Framing = {
   size: readonly [number, number];
   /** Rows of the scene on a screen, more or less; 360 if missing */
   rows?: number;
+  /** A painting: any zoom looks right */
+  smooth?: boolean;
   /** x, y, w, h of what is never cut off */
   keep: readonly [number, number, number, number];
   /** Scene point in the middle of a wide screen */
@@ -13,18 +15,22 @@ export type Framing = {
 export type Placed = { scale: number; x: number; y: number; w: number; h: number };
 
 /**
- * `dw` and `dh` are device pixels. Returns the zoom and the visible part of the scene. The zoom is a whole
+ * `dw` and `dh` are device pixels. Returns the zoom and the visible part of the scene. In pixel art the zoom is a whole
  * number, so that every pixel of the art has the same size, unless what matters would not fit that way.
  * With the controls of the timer on top, `ui` is the device pixels in a CSS pixel; that part then stays clear of them.
  * It is also printed into the page as a small script (see world/poster-script.ts), so it must stay self-contained.
  */
 export function frame(f: Framing, dw: number, dh: number, ui = 0): Placed {
   const W = f.size[0], H = f.size[1], c = f.keep, rows = f.rows || 360;
+  const fill = Math.max(dw / (W - 20), dh / (H - 6));
   let s = Math.max(1, Math.round(dh / rows));
-  while (s > 1 && dw / s < rows * 0.645) s--;
-  while (dw / s > W - 20 || dh / s > H - 6) s++;
-  // very tall and narrow: the zoom that reaches the bottom would cut it at the sides
-  if (dw / s < c[2] + 14) s = Math.max(dw / (W - 20), dh / (H - 6));
+  if (f.smooth) s = Math.max(fill, Math.min(dh / rows, dw / (c[2] + 14)));
+  else {
+    while (s > 1 && dw / s < rows * 0.645) s--;
+    while (dw / s > W - 20 || dh / s > H - 6) s++;
+    // very tall and narrow: the zoom that reaches the bottom would cut it at the sides
+    if (dw / s < c[2] + 14) s = fill;
+  }
   const w = Math.ceil(dw / s), h = Math.ceil(dh / s);
   // slide from the wide framing towards that part as the screen gets narrower
   const cx = c[0] + c[2] / 2;

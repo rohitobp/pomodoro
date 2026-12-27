@@ -33,7 +33,7 @@ function boot(place: typeof frame, world: string | null, all: Record<string, Ent
   const box = img.parentElement.getBoundingClientRect();
   const f = place(s, Math.round(box.width * dpr), Math.round(box.height * dpr), world ? dpr : 0);
   const k = f.scale / dpr;
-  img.style.cssText = `left:${-f.x * k}px;top:${-f.y * k}px;width:${s.size[0] * k}px;height:${s.size[1] * k}px`;
+  img.style.cssText = `left:${-f.x * k}px;top:${-f.y * k}px;width:${s.size[0] * k}px;height:${s.size[1] * k}px;image-rendering:${s.smooth ? "auto" : "pixelated"}`;
   // the worker that draws the scene will find its picture already downloaded, or on its way
   const link = document.createElement("link");
   link.rel = "prefetch";
@@ -45,8 +45,8 @@ function boot(place: typeof frame, world: string | null, all: Record<string, Ent
 export function posterScript(world: World, only = false) {
   const mine = SCENES.filter((s) => s.world === world).slice(0, only ? 1 : undefined);
   const all = Object.fromEntries(mine.map(({ id }) => {
-    const { size, rows, keep, look, tall } = stills[id];
-    return [id, { size, rows, keep, look, tall, poster: art(id, "poster.webp"), atlas: art(id, "atlas.webp") }];
+    const { size, rows, smooth, keep, look, tall } = stills[id];
+    return [id, { size, rows, smooth, keep, look, tall, poster: art(id, "poster.webp"), atlas: art(id, "atlas.webp") }];
   }));
   return `(${boot.toString()})(${frame.toString()},${JSON.stringify(only ? null : world)},${JSON.stringify(all)},${JSON.stringify(mine[0].id)})`.replaceAll("</", "<\\/");
 }

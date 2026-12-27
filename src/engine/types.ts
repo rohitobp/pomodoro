@@ -4,6 +4,8 @@ export type SceneMeta = {
   size: readonly [number, number];
   /** Rows of the scene that a screen shows, more or less. The more, the smaller its pixels. 360 if it does not say. */
   rows?: number;
+  /** Painted, not made of pixels: it takes any zoom and moves by fractions of a pixel. */
+  smooth?: boolean;
   atlas: readonly [number, number];
   frames: Record<string, Frame>;
 };
@@ -52,6 +54,8 @@ export const enum Fx {
   Shimmer = 5,
   /** Fish seen from above, painted nose to the right. p1 = heading, p2 = bend of the spine per pixel, p3 = phase of the tail. The area drawn is a square 8 px wider than the image. */
   Swim = 6,
+  /** Only in painted scenes: the image flows softly. p1 = pixels, p2 = speed, p3 = size of the waves. */
+  Flow = 7,
 }
 
 export type View = {

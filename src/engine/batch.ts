@@ -15,6 +15,7 @@ flat out vec4 vSrc;
 flat out vec4 vCol;
 flat out vec4 vFx;
 flat out vec2 vFlip;
+flat out vec2 vSize;
 out vec2 vAt;
 out vec2 vPos;
 void main() {
@@ -22,6 +23,7 @@ void main() {
   vFlip = vec2(src.z < 0.0 ? 1.0 : 0.0, src.w < 0.0 ? 1.0 : 0.0);
   vCol = col;
   vFx = fx;
+  vSize = dst.zw;
   vAt = corner * dst.zw;
   vPos = dst.xy + corner * dst.zw;
   gl_Position = vec4(vPos / view * 2.0 - 1.0, 0.0, 1.0);
@@ -33,16 +35,52 @@ precision highp int;
 uniform sampler2D atlas;
 uniform float time;
 uniform vec2 origin;
+uniform float soft;
 flat in vec4 vSrc;
 flat in vec4 vCol;
 flat in vec4 vFx;
 flat in vec2 vFlip;
+flat in vec2 vSize;
 in vec2 vAt;
 in vec2 vPos;
 out vec4 frag;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+/** The colour between four pixels of the atlas, already multiplied by its opacity. Outside the image there is nothing. */
+vec4 between(vec2 p) {
+  vec2 at = p - 0.5, i = floor(at), f = at - i;
+  vec4 sum = vec4(0.0);
+  for (int k = 0; k < 4; k++) {
+    vec2 o = vec2(k & 1, k >> 1), q = i + o;
+    float w = abs(1.0 - o.x - f.x) * abs(1.0 - o.y - f.y);
+    if (w < 0.004 || q.x < 0.0 || q.y < 0.0 || q.x >= vSrc.z || q.y >= vSrc.w) continue;
+    vec4 t = texelFetch(atlas, ivec2(vSrc.xy + mix(q, vSrc.zw - 1.0 - q, vFlip)), 0);
+    sum += vec4(t.rgb * t.a, t.a) * w;
+  }
+  return sum;
+}
 void main() {
   vec4 c;
+  if (soft > 0.5 && vSrc.z >= 0.5) {
+    vec2 q = vAt * vSrc.zw / vSize;
+    int fx = int(vFx.x + 0.5);
+    float gain = 1.0;
+    if (fx == 2) {
+      float k = vFx.z > 0.0 ? 1.0 - q.y / vSrc.w : q.y / vSrc.w;
+      float x = q.x;
+      q.x -= (sin(time * 0.8 + x * 0.013 + vFx.w) * 0.6 + sin(time * 1.9 + x * 0.041 + q.y * 0.02 + vFx.w) * 0.3 + sin(time * 3.7 + x * 0.09) * 0.1) * vFx.y * k * k;
+    } else if (fx == 3) gain = 0.5 + 0.5 * sin(time * vFx.y * (0.6 + hash(floor(q / 6.0)) * 1.6) + hash(floor(q / 6.0).yx) * 6.283);
+    else if (fx == 4) q.x = mod(q.x + vFx.y, vSrc.z);
+    else if (fx == 7) {
+      float s = 1.0 / max(vFx.w, 1.0), t = time * vFx.z;
+      q += vFx.y * vec2(sin(q.y * s + t) + 0.5 * sin(q.x * s * 1.7 - t * 1.3), 0.7 * sin(q.x * s * 0.9 + t * 0.8) + 0.4 * sin(q.y * s * 2.1 + t * 1.6));
+      q = clamp(q, vec2(0.5), vSrc.zw - 0.5);
+    }
+    c = between(q);
+    if (c.a < 0.004) discard;
+    float a = abs(vCol.a);
+    frag = vec4(c.rgb * gain * vCol.rgb * a, vCol.a < 0.0 ? 0.0 : c.a * a);
+    return;
+  }
   if (vSrc.z < 0.5) {
     c = vec4(1.0);
   } else {
@@ -96,13 +134,13 @@ export class Batch {
   private vao: WebGLVertexArrayObject;
   private buf: WebGLBuffer;
   private quad: WebGLBuffer;
-  private u: Record<"view" | "atlas" | "time" | "origin", WebGLUniformLocation | null>;
+  private u: Record<"view" | "atlas" | "time" | "origin" | "soft", WebGLUniformLocation | null>;
   private tex: WebGLTexture;
   view: View = { w: 1, h: 1, x: 0, y: 0 };
 
   /** `prog` is VERT and FRAG, already built. It belongs to the stage, which uses it for every scene. */
   constructor(private gl: WebGL2RenderingContext, private prog: WebGLProgram, readonly meta: SceneMeta, image: TexImageSource) {
-    this.u = { view: gl.getUniformLocation(prog, "view"), atlas: gl.getUniformLocation(prog, "atlas"), time: gl.getUniformLocation(prog, "time"), origin: gl.getUniformLocation(prog, "origin") };
+    this.u = { view: gl.getUniformLocation(prog, "view"), atlas: gl.getUniformLocation(prog, "atlas"), time: gl.getUniformLocation(prog, "time"), origin: gl.getUniformLocation(prog, "origin"), soft: gl.getUniformLocation(prog, "soft") };
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
     this.quad = gl.createBuffer()!;
@@ -143,8 +181,8 @@ export class Batch {
   }
 
   /** Scene to screen position. */
-  sx(x: number) { return Math.floor(x - this.view.x); }
-  sy(y: number) { return Math.floor(y - this.view.y); }
+  sx(x: number) { return this.meta.smooth ? x - this.view.x : Math.floor(x - this.view.x); }
+  sy(y: number) { return this.meta.smooth ? y - this.view.y : Math.floor(y - this.view.y); }
 
   /** Draw an image of the atlas at its own place in the scene, optionally moved by (dx, dy). */
   layer(name: string, o: DrawOpts = {}, dx = 0, dy = 0) {
@@ -170,7 +208,7 @@ export class Batch {
     if (!f) return;
     const shift = offset + this.view.x;
     const w = f[2];
-    let x = -(((Math.floor(shift) % w) + w) % w);
+    let x = -((((this.meta.smooth ? shift : Math.floor(shift)) % w) + w) % w);
     for (; x < this.view.w; x += w) this.image(f, x, this.sy(y), o);
   }
 
@@ -210,6 +248,7 @@ export class Batch {
     gl.uniform2f(this.u.view, this.view.w, this.view.h);
     gl.uniform2f(this.u.origin, this.view.x, this.view.y);
     gl.uniform1f(this.u.time, time % 3600);
+    gl.uniform1f(this.u.soft, this.meta.smooth ? 1 : 0);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, this.n);

@@ -15,7 +15,7 @@ const SCENES: Record<string, () => Promise<{ compose: (q: Quality) => Promise<Sc
   "tokyo/classroom": () => import("./scenes/tokyo-classroom"),
   "tokyo/kissaten": () => import("./scenes/tokyo-kissaten"),
   "tokyo/temple": () => import("./scenes/tokyo-temple"),
-  "dark-fantasy/knights-rest": () => import("./scenes/fantasy-knight"),
+  "dark-fantasy/knights-rest": () => import("./painted/knight"),
   "dark-fantasy/cathedral": () => import("./scenes/fantasy-cathedral"),
   "dark-fantasy/violet-wood": () => import("./scenes/fantasy-chapel"),
   "dark-fantasy/seer": () => import("./scenes/fantasy-wizards"),

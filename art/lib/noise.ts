@@ -92,3 +92,9 @@ export function cells(x: number, y: number, seed = 0, jitter = 0.9): [number, nu
     }
   return [d1, d2, id];
 }
+
+/** Smooth noise in space, 0..1. */
+export function noise3(x: number, y: number, z: number, seed = 0): number {
+  const zi = Math.floor(z), f = z - zi, t = f * f * (3 - 2 * f);
+  return vnoise(x, y, seed + zi * 1619) * (1 - t) + vnoise(x, y, seed + (zi + 1) * 1619) * t;
+}

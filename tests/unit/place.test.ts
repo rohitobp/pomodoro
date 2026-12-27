@@ -18,7 +18,7 @@ describe("where a scene sits on the screen", () => {
       const at = `${w}×${h}@${dpr}`;
       const f = frame(s, w * dpr, h * dpr);
       // a pixel of the art is always the same number of pixels of the screen, except on phones that are very tall and narrow
-      if (h * dpr < 1540 || w * dpr > 730) expect(Number.isInteger(f.scale), at).toBe(true);
+      if (!s.smooth && (h * dpr < 1540 || w * dpr > 730)) expect(Number.isInteger(f.scale), at).toBe(true);
       expect(f.w * f.scale, at).toBeGreaterThanOrEqual(w * dpr);
       expect(f.h * f.scale, at).toBeGreaterThanOrEqual(h * dpr);
       expect(f.x >= 0 && f.y >= 0 && f.x + f.w <= s.size[0] && f.y + f.h <= s.size[1], at).toBe(true);

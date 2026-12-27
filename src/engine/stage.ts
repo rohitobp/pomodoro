@@ -8,12 +8,13 @@ layout(location=0) in vec2 corner;
 out vec2 uv;
 void main() { uv = vec2(corner.x, 1.0 - corner.y); gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0); }`;
 
-/** Enlarges the small frame without softening it and applies the final colour grade. */
+/** Enlarges the frame, without softening it unless it is a painting, and applies the final colour grade. */
 const BLIT_F = `#version 300 es
 precision highp float;
 uniform sampler2D frame;
 uniform vec2 screen;
 uniform float scale;
+uniform float soft;
 uniform vec3 tint;
 uniform vec3 flash;
 uniform float sat;
@@ -25,7 +26,7 @@ out vec4 frag;
 float rnd(vec2 v) { return fract(sin(dot(v, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   ivec2 p = ivec2(floor(uv * screen / scale));
-  vec3 c = texelFetch(frame, p, 0).rgb;
+  vec3 c = soft > 0.5 ? texture(frame, uv * screen / scale / vec2(textureSize(frame, 0))).rgb : texelFetch(frame, p, 0).rgb;
   float l = dot(c, vec3(0.299, 0.587, 0.114));
   c = mix(vec3(l), c, sat) * tint + flash * (0.35 + l);
   vec2 q = uv - 0.5;
@@ -53,6 +54,7 @@ export type StageOptions = {
 export const framing = (m: SceneModule): Framing => ({
   size: m.meta.size,
   rows: m.meta.rows,
+  smooth: m.meta.smooth,
   keep: [m.keep.x, m.keep.y, m.keep.w, m.keep.h],
   look: [m.look.x, m.look.y],
   tall: m.lookTall ? [m.lookTall.x, m.lookTall.y] : [m.keep.x + m.keep.w / 2, m.look.y],
@@ -97,7 +99,7 @@ export class Stage {
     this.blit = program(gl, BLIT_V, BLIT_F);
     this.paint = program(gl, VERT, FRAG);
     this.ready = built(gl, [this.blit, this.paint]).then(() => {
-      for (const n of ["frame", "screen", "scale", "tint", "flash", "sat", "vig", "cover", "ink"]) this.bu[n] = gl.getUniformLocation(this.blit, n);
+      for (const n of ["frame", "screen", "scale", "soft", "tint", "flash", "sat", "vig", "cover", "ink"]) this.bu[n] = gl.getUniformLocation(this.blit, n);
     });
     this.vao = gl.createVertexArray()!;
     gl.bindVertexArray(this.vao);
@@ -145,7 +147,7 @@ export class Stage {
     v.y = f.y;
     gl.bindTexture(gl.TEXTURE_2D, this.fboTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, f.w, f.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, m.meta.smooth ? gl.LINEAR : gl.NEAREST);
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.fboTex, 0);
@@ -255,6 +257,7 @@ export class Stage {
     gl.uniform1i(this.bu.frame, 0);
     gl.uniform2f(this.bu.screen, this.canvas.width, this.canvas.height);
     gl.uniform1f(this.bu.scale, this.scale);
+    gl.uniform1f(this.bu.soft, this.mod?.meta.smooth ? 1 : 0);
     gl.uniform3fv(this.bu.tint, g.tint ?? [1, 1, 1]);
     gl.uniform3fv(this.bu.flash, g.flash ?? [0, 0, 0]);
     gl.uniform1f(this.bu.sat, (g.saturation ?? 1) * this.sat);

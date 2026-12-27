@@ -21,11 +21,12 @@ const hash = (b: Buffer) => createHash("sha256").update(b).digest("hex").slice(0
 const only = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const ids = (Object.keys(loaders) as SceneId[]).filter((id) => !only.length || only.includes(id));
 const index: Record<string, Entry> = JSON.parse(await readFile(INDEX, "utf8").catch(() => "{}"));
-const webp = (img: Sharp, file: string) => img.webp({ quality: 84, effort: 5 }).toFile(file);
+
 
 async function photograph(lab: Awaited<ReturnType<typeof openLab>>, id: SceneId) {
   const mod = (await loaders[id]()).default;
   const f = framing(mod);
+  const webp = (img: Sharp, file: string) => img.webp({ quality: f.smooth ? 74 : 84, effort: 5, smartSubsample: true }).toFile(file);
   const dir = join(ROOT, "public/scenes", id);
   await mkdir(dir, { recursive: true });
   const [W, H] = f.size;
@@ -37,17 +38,18 @@ async function photograph(lab: Awaited<ReturnType<typeof openLab>>, id: SceneId)
   const [social] = await lab.shoot(id, 1200, 630, [{ t: 41, timer: { phase: "focus", state: "running", progress: 0.02, done: 0 } }]);
   const p = frame(f, 1280, 800);
   // a picture of the part that a wide screen shows, without the empty edges
-  const crop = { left: Math.min(W - 480, Math.max(0, Math.round(p.x + p.w / 2 - 240))), top: Math.min(H - 300, Math.max(0, Math.round(p.y + p.h / 2 - 150))), width: 480, height: 300 };
+  const small = f.smooth ? 2.2 : 1, tw = Math.round(480 * small), th = Math.round(300 * small);
+  const crop = { left: Math.min(W - tw, Math.max(0, Math.round(p.x + p.w / 2 - tw / 2))), top: Math.min(H - th, Math.max(0, Math.round(p.y + p.h / 2 - th / 2))), width: tw, height: th };
   const [{ dominant }, atlas] = await Promise.all([
     sharp(idle).stats(),
     readFile(join(dir, "atlas.webp")),
     webp(sharp(idle), join(dir, "poster.webp")),
     webp(sharp(busy), join(dir, "focus.webp")),
     webp(sharp(rest), join(dir, "break.webp")),
-    webp(sharp(busy).extract(crop), join(dir, "thumb.webp")),
+    webp(sharp(busy).extract(crop).resize({ width: 480, kernel: f.smooth ? "lanczos3" : "nearest" }), join(dir, "thumb.webp")),
     sharp(social).jpeg({ quality: 88, mozjpeg: true }).toFile(join(dir, "social.jpg")),
   ]);
-  index[id] = { v: hash(atlas), ink: `#${[dominant.r, dominant.g, dominant.b].map((v) => v.toString(16).padStart(2, "0")).join("")}`, size: f.size, rows: f.rows, keep: f.keep, look: f.look, tall: f.tall };
+  index[id] = { v: hash(atlas), ink: `#${[dominant.r, dominant.g, dominant.b].map((v) => v.toString(16).padStart(2, "0")).join("")}`, size: f.size, rows: f.rows, smooth: f.smooth, keep: f.keep, look: f.look, tall: f.tall };
   console.log(id, index[id].v, index[id].ink);
 }
 
