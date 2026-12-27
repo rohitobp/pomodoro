@@ -227,6 +227,10 @@ a.scene:hover {
   background: var(--muted);
   opacity: 0.4;
 }
+.spots[data-shape="column"] i {
+  width: 16px;
+  height: calc(100% - 10px);
+}
 .spot:hover i {
   opacity: 0.75;
 }
@@ -234,12 +238,23 @@ a.scene:hover {
   background: var(--phase);
   opacity: 1;
 }
-@media (max-width: 760px), (max-height: 480px) {
+/* on phones a card is as wide as the bar */
+@media (max-width: 760px) {
+  .shape label:nth-of-type(2),
+  .spots[data-shape="card"] .spot[data-side] {
+    display: none;
+  }
+  .spots[data-shape="card"] {
+    grid-template-columns: 1fr;
+  }
+}
+/* and lying down there is only room for the bar */
+@media (max-height: 480px) {
   .shape,
   .spot[data-side] {
     display: none;
   }
-  .spots {
+  .spots[data-shape] {
     grid-template-columns: 1fr;
   }
 }

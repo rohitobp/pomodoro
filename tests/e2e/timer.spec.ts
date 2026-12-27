@@ -169,7 +169,7 @@ test.describe("the timer controls", () => {
     await expect(settings.getByRole("heading", { name: "Timer controls" })).toBeInViewport();
     // the scene stays where it was
     expect(await page.locator("[data-run]").evaluate((v) => v.scrollTop)).toBe(0);
-    await settings.getByText("Small card").click();
+    await settings.getByText("Card", { exact: true }).click();
     await page.keyboard.press("Escape");
     const from = await box(page);
     expect(from.width).toBeLessThan(420);
@@ -212,15 +212,27 @@ test.describe("the timer controls", () => {
     expect(await place(page)).toEqual({ shape: "bar", x: 0.5, y: 1 });
   });
 
+  test("stand upright at the side", async ({ page }) => {
+    await open(page, "/es/tokyo");
+    await page.getByRole("button", { name: "Mover los controles" }).click();
+    await page.getByRole("dialog", { name: "Ajustes" }).getByText("Vertical", { exact: true }).click();
+    await page.keyboard.press("Escape");
+    const b = await box(page);
+    expect(b.height).toBeGreaterThan(b.width);
+    expect(1280 - b.x - b.width).toBeLessThan(20);
+    await page.getByRole("button", { name: "Empezar", exact: true }).click();
+    await expect(page.locator("[data-run]")).toHaveAttribute("data-run", "running");
+  });
+
   test("never leave the screen, wherever they are", async ({ page }) => {
     for (const [width, height] of [[1280, 720], [800, 400], [390, 844], [320, 568]] as const)
-      for (const [x, y] of [[0, 0], [1, 0], [1, 1]] as const) {
+      for (const [shape, x, y] of [["card", 0, 0], ["card", 1, 1], ["column", 0, 0], ["column", 1, 1]] as const) {
         await page.setViewportSize({ width, height });
         await page.goto("/anime");
-        await page.evaluate((dock) => localStorage.setItem("pomodoro:prefs", JSON.stringify({ dock })), { shape: "card", x, y });
+        await page.evaluate((dock) => localStorage.setItem("pomodoro:prefs", JSON.stringify({ dock })), { shape, x, y });
         await page.reload();
         const b = await box(page);
-        const where = `${width}x${height} at ${x} ${y}`;
+        const where = `${width}x${height} ${shape} at ${x} ${y}`;
         expect(b.x, where).toBeGreaterThanOrEqual(0);
         expect(b.x + b.width, where).toBeLessThanOrEqual(width);
         expect(b.y, where).toBeGreaterThanOrEqual(56);

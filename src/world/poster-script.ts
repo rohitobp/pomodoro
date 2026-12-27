@@ -21,7 +21,7 @@ function boot(place: typeof frame, world: string | null, all: Record<string, Ent
     const last = kept?.scenes?.[world];
     id = all[link] ? link : all[last] ? last : first;
     if (dock && kept?.dock) {
-      if (kept.dock.shape === "card") dock.dataset.dock = "card";
+      if (["card", "column"].includes(kept.dock.shape)) dock.dataset.dock = kept.dock.shape;
       for (const k of ["x", "y"]) if (kept.dock[k] >= 0 && kept.dock[k] <= 1) dock.style.setProperty(`--${k}`, String(+kept.dock[k]));
     }
   } catch {

@@ -232,6 +232,64 @@
   }
 }
 
+/* Standing at the side of the scene */
+@container (max-width: 240px) {
+  .inner {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "name"
+      "tracker"
+      "when"
+      "controls";
+    row-gap: 16px;
+    padding: 8px 0 0;
+  }
+  .name {
+    flex-direction: column;
+    text-align: center;
+  }
+  .words {
+    width: 100%;
+  }
+  .words h2 {
+    font-size: 19px;
+  }
+  .task {
+    text-align: center;
+  }
+  [data-world] .tracker {
+    justify-self: stretch;
+  }
+  [data-world="dark-fantasy"] .tracker,
+  [data-world="anime"] .tracker {
+    justify-self: center;
+  }
+  .when {
+    text-align: center;
+    white-space: normal;
+  }
+  .when span {
+    display: inline;
+  }
+  .controls {
+    grid-template-columns: 1fr 1fr;
+  }
+  .go {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+  [data-world="dark-fantasy"] .words h2 {
+    font-size: 26px;
+  }
+  /* here the name of the speaker goes inside, away from the handle */
+  [data-world="anime"] .words h2 {
+    position: static;
+    width: fit-content;
+    margin: 0 auto 6px;
+    font-size: 16px;
+  }
+}
+
 /* Phones on their side */
 @media (max-height: 480px) and (min-width: 560px) {
   .inner {

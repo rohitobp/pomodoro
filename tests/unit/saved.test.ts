@@ -21,6 +21,7 @@ describe("choices read from the browser", () => {
   it("keeps the timer controls on the screen", () => {
     const at = (dock: unknown) => cleanPrefs({ dock }).dock;
     expect(at({ shape: "card", x: 0, y: 0.25 })).toEqual({ shape: "card", x: 0, y: 0.25 });
+    expect(at({ shape: "column", x: 1, y: 0.5 })).toEqual({ shape: "column", x: 1, y: 0.5 });
     expect(at({ shape: "ball", x: 9, y: -4 })).toEqual({ shape: "bar", x: 1, y: 0 });
     for (const x of [null, 3, "left", [], { x: "0", y: Number.NaN }]) expect(at(x)).toEqual(PREFS.dock);
   });

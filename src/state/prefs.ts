@@ -5,7 +5,8 @@ import type { SceneId } from "@/scenes/registry";
 import { persisted } from "./persisted";
 
 /** Where the controls of the timer stand: 0 is the left or the top of the free space, 1 the right or the bottom. */
-export type DockPlace = { shape: "bar" | "card"; x: number; y: number };
+export const SHAPES = ["bar", "card", "column"] as const;
+export type DockPlace = { shape: (typeof SHAPES)[number]; x: number; y: number };
 export const DOCK: DockPlace = { shape: "bar", x: 0.5, y: 1 };
 
 /** Choices that are not about the timer lengths or the sound. */
@@ -33,7 +34,7 @@ export function cleanPrefs(raw: unknown): Prefs {
   const p = (raw && typeof raw === "object" ? raw : {}) as Partial<Prefs>;
   const bool = (k: "hide" | "notify" | "awake" | "keys" | "level") => (typeof p[k] === "boolean" ? p[k] : PREFS[k]);
   const part = (v: unknown, or: number) => (typeof v === "number" && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : or);
-  const dock: DockPlace = { shape: p.dock?.shape === "card" ? "card" : "bar", x: part(p.dock?.x, DOCK.x), y: part(p.dock?.y, DOCK.y) };
+  const dock: DockPlace = { shape: SHAPES.find((s) => s === p.dock?.shape) ?? "bar", x: part(p.dock?.x, DOCK.x), y: part(p.dock?.y, DOCK.y) };
   const scenes = { ...first };
   for (const w of WORLDS) {
     const s = sceneById(String(p.scenes?.[w]));

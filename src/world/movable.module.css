@@ -15,6 +15,9 @@
 .place[data-dock="card"] {
   width: min(400px, calc(100% - var(--room) - 2 * var(--side)));
 }
+.place[data-dock="column"] {
+  width: 208px;
+}
 .place[data-moving],
 .place[data-moving] * {
   cursor: grabbing !important;
@@ -63,9 +66,14 @@
     --foot: max(8px, env(safe-area-inset-bottom));
   }
 }
-/* where a card would be as wide as the screen, or too tall for it */
-@media (max-width: 760px), (max-height: 480px) {
+/* where a card would be as wide as the screen, or the shape too tall for it */
+@media (max-width: 760px) {
   .place[data-dock="card"] {
+    width: calc(100% - 2 * var(--side));
+  }
+}
+@media (max-height: 480px) {
+  .place[data-dock] {
     width: min(1120px, calc(100% - var(--room) - 2 * var(--side)));
   }
 }
