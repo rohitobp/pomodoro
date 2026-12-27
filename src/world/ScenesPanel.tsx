@@ -3,7 +3,7 @@ import Link from "next/link";
 import { type Access, canUse } from "@/content/access";
 import { art, scenesOf } from "@/content/scenes";
 import { WORLDS } from "@/content/worlds";
-import { href } from "@/i18n";
+import { fill, href } from "@/i18n";
 import type { SceneId } from "@/scenes/registry";
 import { pickScene } from "@/state/prefs";
 import { Icon } from "@/ui/icons";
@@ -69,10 +69,15 @@ function OtherWorlds() {
   );
 }
 
-export function WorldsPanel({ onClose }: { onClose: () => void }) {
+export function WorldsPanel({ onScenes, onClose }: { onScenes: () => void; onClose: () => void }) {
   const { world, locale, text } = useHere();
   return (
     <Panel name="worlds" title={text.bar.worlds} onClose={onClose}>
+      {/* on phones there is no room for the scenes in the bar */}
+      <button type="button" className={`${kit.button} ${s.toScenes}`} onClick={onScenes}>
+        <Icon name="picture" />
+        {fill(text.bar.scenesOf, { world: text.worlds[world] })}
+      </button>
       <ul className={s.scenes}>
         {WORLDS.map((w) => {
           const id = scenesOf(w)[0].id;

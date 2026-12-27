@@ -324,3 +324,26 @@ a.scene:hover {
     grid-template-columns: 1fr 176px;
   }
 }
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  font-size: 15px;
+}
+.links a {
+  padding: 8px 0;
+  color: var(--muted);
+  text-underline-offset: 4px;
+}
+.links a:hover {
+  color: var(--ink);
+}
+.toScenes {
+  width: 100%;
+}
+@media (min-width: 641px) {
+  .toScenes {
+    display: none;
+  }
+}

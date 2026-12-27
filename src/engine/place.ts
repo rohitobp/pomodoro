@@ -1,9 +1,9 @@
 import { type Framing, type Placed, frame } from "./frame";
 
-/** For panels with a pointed top: shows as much of the scene as fits and keeps the clock below the narrow part. */
+/** For panels with a pointed top: shows as much of the scene as fits and keeps what matters below the narrow part. */
 export function frameArch(f: Framing, dw: number, dh: number): Placed {
   const [W, H] = f.size;
-  const [cx, cy, cw] = f.clock;
+  const [cx, cy, cw] = f.keep;
   const scale = Math.max(1, Math.ceil(dw / (W - 20)), Math.ceil(dh / (H - 6)));
   const w = Math.ceil(dw / scale);
   const h = Math.ceil(dh / scale);
@@ -20,9 +20,3 @@ export function placeStill(img: HTMLElement, s: Framing, box: { width: number; h
   img.style.cssText = `left:${-f.x * k}px;top:${-f.y * k}px;width:${s.size[0] * k}px;height:${s.size[1] * k}px`;
 }
 
-/** The in-scene clock under the controls of the timer, in CSS pixels, so that a real button can sit on top of it. */
-export function clockBox(s: Framing, width: number, height: number, dpr: number) {
-  const f = frame(s, Math.round(width * dpr), Math.round(height * dpr), dpr);
-  const k = f.scale / dpr;
-  return { left: (s.clock[0] - f.x) * k, top: (s.clock[1] - f.y) * k, width: s.clock[2] * k, height: s.clock[3] * k };
-}

@@ -52,9 +52,10 @@ export type StageOptions = {
 
 export const framing = (m: SceneModule): Framing => ({
   size: m.meta.size,
-  clock: [m.clock.x, m.clock.y, m.clock.w, m.clock.h],
+  rows: m.meta.rows,
+  keep: [m.keep.x, m.keep.y, m.keep.w, m.keep.h],
   look: [m.look.x, m.look.y],
-  tall: m.lookTall ? [m.lookTall.x, m.lookTall.y] : [m.clock.x + m.clock.w / 2, m.look.y],
+  tall: m.lookTall ? [m.lookTall.x, m.lookTall.y] : [m.keep.x + m.keep.w / 2, m.look.y],
 });
 
 /** Owns the canvas: loads a scene, runs its clock and presents each frame. */
@@ -80,15 +81,11 @@ export class Stage {
   private cover = 0;
   private pending?: { mod: SceneModule; image: TexImageSource; done: () => void };
   private sat = 1;
-  private px = 0;
-  private py = 0;
-  private view: View = { w: 1, h: 1, x: 0, y: 0, sx: 0, sy: 0 };
+  private view: View = { w: 1, h: 1, x: 0, y: 0 };
   private scale = 1;
   private ui = 0;
   private dead = false;
-  /** Pointer position, -1..1 from the centre of the screen. */
-  pointer = { x: 0, y: 0 };
-  /** Keeps the scenery still for people who prefer less motion; the clock goes on. */
+  /** Keeps the scenery still for people who prefer less motion; the timer goes on. */
   calm = false;
   /** Wait for this before the first scene. It rejects if the graphics card cannot draw it. */
   readonly ready: Promise<void>;
@@ -235,10 +232,6 @@ export class Stage {
         return;
       }
     } else if (this.cover) this.cover = Math.max(0, this.cover - dt * 1.9);
-    this.px = this.calm ? 0 : ease(this.px, this.pointer.x, 3);
-    this.py = this.calm ? 0 : ease(this.py, this.pointer.y, 3);
-    view.sx = this.px * 5;
-    view.sy = this.py * 2;
     const step = dt * this.speed;
     this.world += step;
 

@@ -7,7 +7,6 @@ import { art, scenesOf } from "@/content/scenes";
 import { WORLDS, type World } from "@/content/worlds";
 import type { TimerSignal } from "@/engine/types";
 import { type Locale, href } from "@/i18n";
-import { clockText } from "@/timer/core";
 import { signal as real, timer } from "@/timer/service";
 import { Tomato } from "@/ui/Tomato";
 import { Scene } from "./Scene";
@@ -23,13 +22,13 @@ export function Hero({ locale, names, title, text, pick, script }: Props) {
   const [world, setWorld] = useState<World>("tokyo");
   const wait = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-  // the clock in the picture is running: your own session if you have one, otherwise a fresh 25 minutes
+  // the session in the picture is running: your own session if you have one, otherwise a fresh 25 minutes
   const born = useRef(0);
   const signal = useCallback((): TimerSignal => {
     if (timer.get().run !== "idle") return real();
     born.current ||= Date.now();
     const gone = (Date.now() - born.current) % 1_500_000;
-    return { text: clockText(1_500_000 - gone), phase: "focus", state: "running", progress: gone / 1_500_000, done: 0 };
+    return { phase: "focus", state: "running", progress: gone / 1_500_000, done: 0 };
   }, []);
 
   // fetch the other two scenes once the page is quiet, so that the change is immediate

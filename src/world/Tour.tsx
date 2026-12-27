@@ -13,13 +13,13 @@ export const toured = persisted<boolean>("toured", false, (raw) => raw === true)
 
 /** What each step points at. The words are in the same order in the dictionary. */
 const STEPS = [
-  { id: "clock", at: "[data-clock]" },
   { id: "dock", at: "[data-dock], [data-tab]" },
-  { id: "scenes", at: '[data-panel="scenes"]' },
-  { id: "sound", at: '[data-panel="sound"]' },
+  { id: "scenes", at: '[data-panel="scenes"]', or: '[data-panel="worlds"]' },
+  { id: "sound", at: '[data-panel="sound"], [data-mute]' },
+  { id: "stats", at: '[data-panel="stats"]' },
   { id: "settings", at: '[data-panel="settings"]' },
   { id: "profile", at: '[data-panel="profile"]' },
-] as const;
+] as const satisfies readonly { id: string; at: string; or?: string }[];
 
 type Box = { left: number; top: number; right: number; bottom: number };
 const GAP = 16;
@@ -49,7 +49,10 @@ export function Tour({ step, onStep, onEnd }: { step: number; onStep: (n: number
   const who = useWho();
   const steps = STEPS.filter((x) => x.id !== "profile" || who === "in" || who === "out");
   const words = (id: (typeof STEPS)[number]["id"]) => (id === "profile" && who === "in" ? t.steps.member : t.steps[id]);
-  const { id, at } = steps[Math.min(step, steps.length - 1)];
+  const now = steps[Math.min(step, steps.length - 1)];
+  const { id, at } = now;
+  // where to look when the first thing is not in the bar of a small screen
+  const or = "or" in now ? now.or : null;
 
   useEffect(() => {
     // the controls can be dragged and the window resized meanwhile, so it keeps looking
@@ -59,7 +62,9 @@ export function Tour({ step, onStep, onEnd }: { step: number; onStep: (n: number
       frame = requestAnimationFrame(follow);
       const view = ring.current!.parentElement!;
       const o = view.getBoundingClientRect();
-      const boxes = [...view.querySelectorAll(at)].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+      const seen = (q: string) => [...view.querySelectorAll(q)].map((e) => e.getBoundingClientRect()).filter((r) => r.width);
+      const first = seen(at);
+      const boxes = first.length || !or ? first : seen(or);
       const [w, h] = [card.current!.offsetWidth, card.current!.offsetHeight];
       const found = boxes.length > 0;
       const box: Box = found
@@ -74,7 +79,7 @@ export function Tour({ step, onStep, onEnd }: { step: number; onStep: (n: number
     };
     follow();
     return () => cancelAnimationFrame(frame);
-  }, [at]);
+  }, [at, or]);
 
   const last = step >= steps.length - 1;
   return (

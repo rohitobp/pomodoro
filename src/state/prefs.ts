@@ -19,6 +19,8 @@ export type Prefs = {
   /** Keep the screen from turning off during a session. */
   awake: boolean;
   keys: boolean;
+  /** How the time left is written: with seconds, only the minutes, or not at all. */
+  clock: "full" | "minutes" | "off";
   /** Show the level, and tell when something is reached. */
   level: boolean;
   /** The title that the person has picked. Empty for the highest of the world on screen. */
@@ -28,7 +30,7 @@ export type Prefs = {
 };
 
 const first = Object.fromEntries(WORLDS.map((w) => [w, SCENES.find((s) => s.world === w)!.id])) as Record<World, SceneId>;
-export const PREFS: Prefs = { hide: true, motion: "auto", notify: false, awake: true, keys: true, level: true, title: "", dock: DOCK, scenes: first };
+export const PREFS: Prefs = { hide: true, motion: "auto", notify: false, awake: true, keys: true, clock: "full", level: true, title: "", dock: DOCK, scenes: first };
 
 export function cleanPrefs(raw: unknown): Prefs {
   const p = (raw && typeof raw === "object" ? raw : {}) as Partial<Prefs>;
@@ -40,7 +42,7 @@ export function cleanPrefs(raw: unknown): Prefs {
     const s = sceneById(String(p.scenes?.[w]));
     if (s?.world === w) scenes[w] = s.id;
   }
-  return { hide: bool("hide"), motion: p.motion === "on" || p.motion === "off" ? p.motion : "auto", notify: bool("notify"), awake: bool("awake"), keys: bool("keys"), level: bool("level"), title: cleanTitle(p.title), dock, scenes };
+  return { hide: bool("hide"), motion: p.motion === "on" || p.motion === "off" ? p.motion : "auto", notify: bool("notify"), awake: bool("awake"), keys: bool("keys"), clock: p.clock === "minutes" || p.clock === "off" ? p.clock : "full", level: bool("level"), title: cleanTitle(p.title), dock, scenes };
 }
 
 export const prefs = persisted<Prefs>("prefs", PREFS, cleanPrefs);

@@ -15,8 +15,6 @@ export interface Player {
   /** Nothing is drawn while the scene is out of sight. */
   run(on: boolean): void;
   calm(on: boolean): void;
-  /** Pointer position, -1 to 1 from the centre of the window. */
-  point(x: number, y: number): void;
   end(): void;
 }
 
@@ -24,7 +22,7 @@ export interface Player {
 export class Show implements Player {
   private stage?: Stage;
   private opening: Promise<void>;
-  private now: TimerSignal = { text: "", phase: "focus", state: "idle", progress: 0, done: 0 };
+  private now: TimerSignal = { phase: "focus", state: "idle", progress: 0, done: 0 };
   private box: [w: number, h: number, ui: number] = [0, 0, 0];
   private on = true;
   private still = false;
@@ -88,10 +86,6 @@ export class Show implements Player {
   calm(on: boolean) {
     this.still = on;
     if (this.stage) this.stage.calm = on;
-  }
-
-  point(x: number, y: number) {
-    if (this.stage) this.stage.pointer = { x, y };
   }
 
   end() {

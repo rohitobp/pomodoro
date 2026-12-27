@@ -1,9 +1,8 @@
 import * as A from "../lib/actors";
-import { SceneArt, addBaked, addDigits } from "../lib/atlas";
+import { SceneArt, addBaked } from "../lib/atlas";
 import { bake } from "../lib/bake";
 import { type RGB, bayer4, clamp, hex, mix, mul, ramp, smooth } from "../lib/color";
-import { breadShelves, cloudDigits, rooftiles, stonework, sunlight } from "../lib/daylight";
-import { numerals } from "../lib/digits";
+import { breadShelves, rooftiles, stonework, sunlight } from "../lib/daylight";
 import { text } from "../lib/font";
 import * as N from "../lib/nature";
 import { fbm, hash2, rng } from "../lib/noise";
@@ -397,9 +396,6 @@ export async function compose(q: Quality): Promise<SceneArt> {
   ];
   looks.forEach((l, i) => art.frames(`walker${i}_`, Array.from({ length: 8 }, (_, f) => A.walker(l, f).rim(1, 0, (c) => mix(c, hex("#fff6d8"), 0.4)))));
 
-  addDigits(art, cloudDigits(numerals(57, 12, hex("#ffffff"), { width: 36 }), ramp("#8fb0e6", "#b4cdf2", "#d6e5fa", "#eef5fe", "#ffffff", "#ffffff"), { seed: 5 }));
-  const mark = (en: string, jp: string) => { const p = new Px(120, 16); for (const [d, c] of [[1, hex("#2a62b8")], [0, hex("#ffffff")]] as const) { text(p, "s12", jp, 34 + d, 1 + d, c, { align: "center", gap: 2 }); text(p, "s12", en, 82 + d, 1 + d, c, { align: "center", gap: 2, bold: true }); } return p; };
-  art.add("phaseFocus", mark("FOCUS", "集中"), { trim: false }).add("phaseShort", mark("BREAK", "休憩"), { trim: false }).add("phaseLong", mark("REST", "休息"), { trim: false });
   const bit = (r: number, sd: number) => new Px(r * 2 + 3, r * 2 + 3).each(() => undefined).ellipse(r + 1.5, r + 1.5, r, r * 0.8, (x, y) => (hash2(x, y, sd) > 0.86 ? null : y > r + 2 ? hex("#d6e5fa") : hex("#ffffff")));
   art.frames("bit", [bit(6, 1), bit(4, 2), bit(3, 3), bit(2, 4)]);
   return art;

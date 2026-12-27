@@ -46,8 +46,8 @@ export const SCENES: readonly SceneInfo[] = [
   scene("tokyo/classroom", { music: "gen:before-dawn", volume: 0.55, ambience: { keyboard: 0.15, street: 0.2 } }, { music: "gen:tokyo-night", volume: 0.55, ambience: { street: 0.3 } }, "account"),
   scene("dark-fantasy/knights-rest", { music: "gen:hearth", volume: 0.55, ambience: { fire: 0.6, wind: 0.25 } }, { music: "gen:wanderer", volume: 0.45, ambience: { fire: 0.4, night: 0.45 } }),
   scene("dark-fantasy/cathedral", { music: "gen:cathedral", volume: 0.6, ambience: { wind: 0.35 } }, { music: "gen:wanderer", volume: 0.45, ambience: { bells: 0.45, wind: 0.2 } }),
-  scene("dark-fantasy/chapel", { music: "gen:wanderer", volume: 0.5, ambience: { wind: 0.5 } }, { music: "gen:hearth", volume: 0.5, ambience: { bells: 0.3, wind: 0.25 } }),
-  scene("dark-fantasy/wizards", { music: "gen:music-box", volume: 0.5, ambience: { fire: 0.4, library: 0.25 } }, { music: "gen:hearth", volume: 0.5, ambience: { fire: 0.45, night: 0.2 } }),
+  scene("dark-fantasy/violet-wood", { music: "gen:wanderer", volume: 0.5, ambience: { wind: 0.5 } }, { music: "gen:hearth", volume: 0.5, ambience: { bells: 0.3, wind: 0.25 } }),
+  scene("dark-fantasy/seer", { music: "gen:music-box", volume: 0.5, ambience: { fire: 0.4, library: 0.25 } }, { music: "gen:hearth", volume: 0.5, ambience: { fire: 0.45, night: 0.2 } }),
   scene("dark-fantasy/tavern", { music: "gen:hearth", volume: 0.5, ambience: { fire: 0.5, cafe: 0.3 } }, { music: "gen:wanderer", volume: 0.55, ambience: { cafe: 0.55, fire: 0.35 } }, "account"),
   scene("dark-fantasy/meadow", { music: "gen:wanderer", volume: 0.5, ambience: { night: 0.5, wind: 0.25 } }, { music: "gen:music-box", volume: 0.45, ambience: { night: 0.45, wind: 0.4 } }, "account"),
   scene("anime/sunset-rooftop", { music: "gen:sunset", volume: 0.6, ambience: { cicadas: 0.35, wind: 0.15 } }, { music: "gen:dream", volume: 0.55, ambience: { night: 0.4, chimes: 0.35 } }),
@@ -59,7 +59,9 @@ export const SCENES: readonly SceneInfo[] = [
 ];
 
 export const scenesOf = (w: World) => SCENES.filter((s) => s.world === w);
-export const sceneById = (id: string) => SCENES.find((s) => s.id === id);
+/** Scenes that were painted again as another place. Links, choices and histories with the old name still work. */
+const RENAMED: Record<string, SceneId> = { "dark-fantasy/chapel": "dark-fantasy/violet-wood", "dark-fantasy/wizards": "dark-fantasy/seer" };
+export const sceneById = (id: string) => SCENES.find((s) => s.id === (RENAMED[id] ?? id));
 
 type Still = Framing & { v: string; ink: string };
 export const stills = index as unknown as Record<SceneId, Still>;

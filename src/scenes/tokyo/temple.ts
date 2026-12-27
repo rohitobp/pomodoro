@@ -1,5 +1,5 @@
 import type { Batch } from "@/engine/batch";
-import { baked, clamp01, clock, flame, halos, mixN, motes, phaseMark, rand, ramp, steam } from "@/engine/effects";
+import { baked, clamp01, flame, halos, mixN, motes, phaseMark, ramp, rand, steam, word } from "@/engine/effects";
 import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/tokyo/temple.json";
 
@@ -13,25 +13,25 @@ const FEET = 408;
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  clock: { x: 318, y: 164, w: 164, h: 50 },
+  keep: { x: 318, y: 164, w: 164, h: 50 },
   look: { x: 400, y: 252 },
   lookTall: { x: 400, y: 262 },
   create(b: Batch): LiveScene {
     return {
       draw(c) {
         const { t, timer, rest, arc } = c;
-        b.layer("sky", 0.04);
-        b.layer("stars", 0.05, { add: true, fx: Fx.Twinkle, p1: 1.3 });
-        b.sprite("moonGlow", 652 - 64, 152 - 64, { add: true }, 0.06);
-        b.sprite("moon", 652 - 19, 152 - 19, {}, 0.06);
-        b.loop("clouds", 170, t * 2.2 + 200, 0.1, { a: 0.8 });
-        b.layer("mast", 0.18);
-        b.layer("mast+", 0.18, { a: 0.7 + 0.3 * Math.sin(t * 0.8) });
-        b.layer("city", 0.24);
-        b.layer("city+", 0.24, { a: 0.8 });
-        b.layer("pagoda", 0.34);
-        b.layer("pagodaLit", 0.34, { a: 0.35 + 0.65 * Math.max(arc, rest) });
-        b.layer("trees", 0.4);
+        b.layer("sky");
+        b.layer("stars", { add: true, fx: Fx.Twinkle, p1: 1.3 });
+        b.sprite("moonGlow", 652 - 64, 152 - 64, { add: true });
+        b.sprite("moon", 652 - 19, 152 - 19);
+        b.loop("clouds", 170, t * 2.2 + 200, { a: 0.8 });
+        b.layer("mast");
+        b.layer("mast+", { a: 0.7 + 0.3 * Math.sin(t * 0.8) });
+        b.layer("city");
+        b.layer("city+", { a: 0.8 });
+        b.layer("pagoda");
+        b.layer("pagodaLit", { a: 0.35 + 0.65 * Math.max(arc, rest) });
+        b.layer("trees");
 
         const great = (timer.state === "paused" ? 0.55 : 0.94) + 0.06 * Math.sin(t * 1.1) * Math.sin(t * 0.37);
         const lit = arc * SMALL.length;
@@ -50,9 +50,9 @@ const scene: SceneModule = {
 
         steam(b, c, { x: 400, y: 340, n: 9, rise: 60 + 40 * rest, life: 8, a: 0.2 + 0.18 * rest, drift: 34, tint: [1, 0.86, 0.86] });
 
-        // the lantern was baked with its light; the numerals are written on the paper
+        // the lantern was baked with its light; one character is written on the paper
         const a = timer.state === "paused" ? 0.8 : 1;
-        clock(b, c, L.x + L.w / 2, L.y + 60, { gap: 0, a });
+        word(b, c, L.x + L.w / 2, L.y + 60, { a });
         b.sprite(phaseMark(c), L.x + L.w / 2 - 60, L.y + 122, { a: 0.85 * a });
         // marks on the lantern's ring for the sessions of the day
         for (let i = 0; i < Math.min(8, timer.done); i++) b.rect(L.x + L.w / 2 - 38 + i * 10, L.y + 143, 6, 3, 0.11, 0.04, 0.06);

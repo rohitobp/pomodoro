@@ -1,10 +1,13 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
+import { href } from "@/i18n";
 import { useWho } from "@/state/me";
 import { useStore } from "@/state/persisted";
 import { prefs, setPrefs } from "@/state/prefs";
 import { LIMITS, PRESETS } from "@/timer/core";
 import { actions, lengths, timer } from "@/timer/service";
+import { LanguageSelect } from "@/ui/LanguageSelect";
 import { Button, Segments, Stepper, Switch } from "@/ui/kit";
 import { useHere } from "./context";
 import { DockSettings } from "./DockSettings";
@@ -12,7 +15,7 @@ import { Panel } from "./Panel";
 import s from "./panel.module.css";
 
 export function SettingsPanel({ moving, onTour, onClose }: { moving: boolean; onTour: () => void; onClose: () => void }) {
-  const { text } = useHere();
+  const { world, locale, text } = useHere();
   const t = text.settings;
   const len = useStore(lengths);
   const p = useStore(prefs);
@@ -53,6 +56,12 @@ export function SettingsPanel({ moving, onTour, onClose }: { moving: boolean; on
         {who === "in" && <Switch checked={p.level} onChange={(level) => setPrefs({ level })} hint={text.level.showHint}>{text.level.show}</Switch>}
       </section>
 
+      <section className={s.section}>
+        <h3>{t.clock}</h3>
+        <Segments label={t.clock} value={p.clock} onChange={(clock) => setPrefs({ clock })} options={(['full', 'minutes', 'off'] as const).map((id) => ({ id, text: t.clocks[id] }))} />
+        <p className={s.hint}>{t.clockHint}</p>
+      </section>
+
       <DockSettings wanted={moving} />
 
       <section className={s.section}>
@@ -74,7 +83,16 @@ export function SettingsPanel({ moving, onTour, onClose }: { moving: boolean; on
           </dl>
         )}
       </section>
+      <section className={s.section}>
+        <h3>{text.bar.language}</h3>
+        <LanguageSelect locale={locale} path={`/${world}`} label={text.bar.language} />
+      </section>
       <Button icon="compass" onClick={onTour}>{text.tour.again}</Button>
+      <p className={s.links}>
+        <Link href={href(locale)} prefetch={false}>{text.bar.home}</Link>
+        <Link href={href(locale, "/credits")} prefetch={false}>{t.licences}</Link>
+        <Link href={href(locale, "/privacy")} prefetch={false}>{t.privacy}</Link>
+      </p>
     </Panel>
   );
 }

@@ -1,6 +1,6 @@
 import type { Phase, TimerSignal } from "@/engine/types";
 import { persisted } from "@/state/persisted";
-import { type Change, DEFAULTS, type Finished, type TimerSettings, type TimerState, clean, clockText, fresh, goTo, pause, progress, remaining, reset, retime, revive, skip, start, tick } from "./core";
+import { type Change, DEFAULTS, type Finished, type TimerSettings, type TimerState, clean, fresh, goTo, pause, progress, reset, retime, revive, skip, start, tick } from "./core";
 import { type Entry, append, doneToday, reviveLog } from "./log";
 
 export const lengths = persisted<TimerSettings>("lengths", DEFAULTS, (raw) => clean(raw as Partial<TimerSettings>));
@@ -86,5 +86,5 @@ export function today(now = Date.now()) {
 export function signal(): TimerSignal {
   const t = timer.get();
   const now = Date.now();
-  return { text: clockText(remaining(t, now)), phase: t.phase, state: t.run, progress: progress(t, now), done: today(now) };
+  return { phase: t.phase, state: t.run, progress: progress(t, now), done: today(now) };
 }

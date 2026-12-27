@@ -11,7 +11,7 @@ import s from "./panel.module.css";
 
 /** How someone comes back to the page: from Google, or from the link in an email. */
 export type Return = { kind: string; token: string | null; error: string | null };
-type View = "in" | "join" | "forgot" | "sent" | "new";
+type View = "in" | "join" | "forgot" | "sent" | "confirm" | "new";
 
 /** Words for the answers of the server. */
 const WHY = {
@@ -21,6 +21,11 @@ const WHY = {
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "taken",
   PASSWORD_TOO_SHORT: "short",
   PASSWORD_TOO_LONG: "short",
+  PASSWORD_GUESSABLE: "guess",
+  EMAIL_NOT_VERIFIED: "confirm",
+  TOKEN_EXPIRED: "link",
+  token_expired: "link",
+  invalid_token: "link",
   INVALID_EMAIL: "email",
   TOO_MANY: "wait",
   INVALID_TOKEN: "link",
@@ -103,8 +108,10 @@ function Outside({ me, tab, back, scene, onIn }: { me: Extract<Me, { accounts: t
         } else if (r.code === "INVALID_TOKEN") setView(again);
         return r.ok ? null : r.code;
       }
-      const r = await post(view === "join" ? "sign-up/email" : "sign-in/email", { email, password, ...(view === "join" && { name: "" }) });
+      const r = await post(view === "join" ? "sign-up/email" : "sign-in/email", { email, password, ...(view === "join" && { name: "" }), callbackURL: `${home}?account=in${scene ? `&scene=${scene}` : ""}` });
       if (!r.ok) return r.code;
+      // with a mail server the address has to be confirmed before going in
+      if (view === "join" && !r.body.token) return go("confirm"), null;
       await arrive();
       onIn();
       return null;
@@ -118,10 +125,11 @@ function Outside({ me, tab, back, scene, onIn }: { me: Extract<Me, { accounts: t
       return null;
     });
 
-  if (view === "sent")
+  if (view === "sent" || view === "confirm")
     return (
       <>
-        <p role="status">{t.sent}</p>
+        <p role="status">{view === "sent" ? t.sent : t.confirmSent}</p>
+        <p className={s.hint}>{t.resend}</p>
         <Button onClick={() => go("in")}>{t.back}</Button>
       </>
     );
@@ -180,19 +188,74 @@ function Inside({ user }: { user: { email: string; password: boolean } }) {
   const { text } = useHere();
   const t = text.account;
   const id = useId();
-  const [sure, setSure] = useState(false);
-  const { busy, wrong, run } = useTask();
+  const [open, setOpen] = useState<"password" | "remove" | null>(null);
+  const [said, setSaid] = useState<string | null>(null);
+  const { busy, wrong, explain, run } = useTask();
+  const turn = (to: typeof open) => {
+    explain(null);
+    setSaid(null);
+    setOpen(to);
+  };
   return (
     <>
       <p style={{ overflowWrap: "anywhere" }}>{fill(t.as, { email: user.email })}</p>
       <p className={s.hint}>{t.kept}</p>
+      {said && (
+        <p className={s.notice} role="status">
+          {said}
+        </p>
+      )}
       <div className={s.stack}>
+        {user.password && open !== "password" && <Button onClick={() => turn("password")}>{t.change}</Button>}
+        <Button
+          disabled={busy}
+          onClick={() =>
+            void run(async () => {
+              setSaid(null);
+              const r = await post("revoke-other-sessions");
+              if (r.ok) setSaid(t.alone);
+              return r.ok ? null : r.code;
+            })
+          }
+        >
+          {t.others}
+        </Button>
         <a className={kit.button} href="/api/me/export" download="pomodoro.json">
           {t.copy}
         </a>
-        {!sure && <Button onClick={() => setSure(true)}>{t.remove}</Button>}
+        {open !== "remove" && <Button onClick={() => turn("remove")}>{t.remove}</Button>}
       </div>
-      {sure && (
+      {wrong && !open && <Wrong>{wrong}</Wrong>}
+      {open === "password" && (
+        <form
+          className={s.stack}
+          onSubmit={(e) => {
+            e.preventDefault();
+            const form = new FormData(e.currentTarget);
+            void run(async () => {
+              const r = await post("change-password", { currentPassword: String(form.get("password") ?? ""), newPassword: String(form.get("new") ?? ""), revokeOtherSessions: true });
+              if (!r.ok) return r.code;
+              turn(null);
+              setSaid(t.renewed);
+              return null;
+            });
+          }}
+        >
+          <label htmlFor={`${id}-now`}>{t.current}</label>
+          <Field id={`${id}-now`} name="password" type="password" autoComplete="current-password" required maxLength={200} />
+          <label htmlFor={`${id}-new`}>{t.newPassword}</label>
+          <Field id={`${id}-new`} name="new" type="password" autoComplete="new-password" required minLength={10} maxLength={200} aria-describedby={`${id}-long`} />
+          <p className={s.hint} id={`${id}-long`}>
+            {t.long}
+          </p>
+          {wrong && <Wrong>{wrong}</Wrong>}
+          <Button primary type="submit" disabled={busy}>
+            {t.save}
+          </Button>
+          <Button onClick={() => turn(null)}>{t.cancel}</Button>
+        </form>
+      )}
+      {open === "remove" && (
         <form
           className={s.stack}
           onSubmit={(e) => {
@@ -212,7 +275,7 @@ function Inside({ user }: { user: { email: string; password: boolean } }) {
           <Button primary type="submit" disabled={busy}>
             {t.yes}
           </Button>
-          <Button onClick={() => setSure(false)}>{t.no}</Button>
+          <Button onClick={() => turn(null)}>{t.no}</Button>
         </form>
       )}
     </>

@@ -1,0 +1,127 @@
+.total {
+  margin-bottom: -26px;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+.total strong {
+  font-family: var(--display);
+  font-weight: var(--display-weight);
+  font-size: 34px;
+  line-height: 1.1;
+}
+.total span {
+  color: var(--muted);
+}
+
+.chart {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 8px;
+  margin-top: 58px;
+  outline-offset: 6px;
+}
+.scale {
+  position: relative;
+  min-width: 62px;
+  color: var(--muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.scale span {
+  position: absolute;
+  right: 0;
+  translate: 0 50%;
+  line-height: 1;
+  white-space: nowrap;
+}
+.plot {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  height: 190px;
+  border-bottom: 2px solid var(--edge);
+  touch-action: pan-y;
+}
+.line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--edge) 45%, transparent);
+}
+.slot {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  min-width: 0;
+}
+.slot[data-on] {
+  background: var(--fill);
+}
+.slot b {
+  width: min(26px, 62%);
+  border-radius: 4px 4px 0 0;
+  background: var(--phase);
+}
+/* thin bars keep two pixels between them */
+.plot[data-many] .slot b {
+  width: calc(100% - 2px);
+  border-radius: 3px 3px 0 0;
+}
+.names {
+  grid-column: 2;
+  display: flex;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.2;
+}
+.names span {
+  flex: 1;
+  width: 0;
+  display: flex;
+  justify-content: center;
+  white-space: nowrap;
+}
+.names [data-now] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.tip {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% + 5px);
+  left: clamp(-20px, calc(var(--at) * 100% - 125px), calc(100% - 250px));
+  width: 250px;
+  display: grid;
+  padding: 6px 10px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 14px;
+  line-height: 1.3;
+  pointer-events: none;
+}
+.tip strong {
+  font-size: 15px;
+}
+.facts {
+  display: grid;
+  gap: 8px;
+}
+.facts dt {
+  color: var(--muted);
+  font-size: 15px;
+}
+.facts dd {
+  margin: 0;
+  font-weight: 700;
+}
+.facts dd::first-letter {
+  text-transform: uppercase;
+}
+.empty {
+  color: var(--muted);
+}

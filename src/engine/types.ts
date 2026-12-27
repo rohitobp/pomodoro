@@ -2,6 +2,8 @@
 export type Frame = readonly [number, number, number, number, number, number];
 export type SceneMeta = {
   size: readonly [number, number];
+  /** Rows of the scene that a screen shows, more or less. The more, the smaller its pixels. 360 if it does not say. */
+  rows?: number;
   atlas: readonly [number, number];
   frames: Record<string, Frame>;
 };
@@ -11,8 +13,6 @@ export type RunState = "idle" | "running" | "paused";
 
 /** What the scenery needs to know about the timer. The engine reads it every frame. */
 export type TimerSignal = {
-  /** Text on the in-scene clock, such as "24:59". */
-  text: string;
   phase: Phase;
   state: RunState;
   /** 0 at the start of the session, 1 at the end. */
@@ -61,9 +61,6 @@ export type View = {
   /** Top-left of the visible area in the scene. */
   x: number;
   y: number;
-  /** Pointer sway in art pixels, already eased. */
-  sx: number;
-  sy: number;
 };
 
 export type SceneCtx = {
@@ -90,11 +87,11 @@ export type Grade = {
 
 export type SceneModule = {
   meta: SceneMeta;
-  /** Rectangle of the in-scene clock. The camera keeps it in view on narrow screens. */
-  clock: { x: number; y: number; w: number; h: number };
+  /** What a narrow screen must never cut off: a sign, a face, the figure of the scene. */
+  keep: { x: number; y: number; w: number; h: number };
   /** Scene point shown in the middle of a wide screen. */
   look: { x: number; y: number };
-  /** Same for tall screens; defaults to the clock. */
+  /** Same for tall screens; defaults to what is kept. */
   lookTall?: { x: number; y: number };
   create(b: import("./batch").Batch): LiveScene;
 };

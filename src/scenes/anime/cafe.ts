@@ -1,5 +1,5 @@
 import type { Batch } from "@/engine/batch";
-import { baked, clamp01, clock, drift, halos, mixN, motes, passing, phaseMark, rand, steam } from "@/engine/effects";
+import { baked, clamp01, drift, halos, mixN, motes, passing, rand, steam } from "@/engine/effects";
 import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/anime/cafe.json";
 
@@ -13,25 +13,24 @@ const BUNCHES = [286, 318, 492, 516, 252, 542, 116, 226, 572, 676] as const;
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  clock: { x: 322, y: 104, w: 156, h: 62 },
+  keep: { x: 322, y: 104, w: 156, h: 62 },
   look: { x: 400, y: 254 },
   lookTall: { x: 420, y: 250 },
   create(b: Batch): LiveScene {
     return {
       draw(c) {
         const { t, timer, rest, arc } = c;
-        b.layer("town", 0.4);
+        b.layer("town");
         const tram = passing(t, { every: 26, speed: 74, from: -130, to: 760, seed: 17, delay: 6 });
-        if (tram) b.sprite("tram", tram.x, 236, {}, 0.45);
+        if (tram) b.sprite("tram", tram.x, 236);
         const back = passing(t, { every: 37, speed: 66, from: 760, to: -200, seed: 27, delay: 25 });
-        if (back && !tram) b.sprite("tram", back.x, 236, { flipX: true }, 0.45);
+        if (back && !tram) b.sprite("tram", back.x, 236, { flipX: true });
 
         const cloud = 0.92 + 0.08 * Math.sin(t * 0.19) * Math.sin(t * 0.13 + 1);
         const lights = { sun: cloud };
         baked(b, "main", lights, { wet: { p1: 0, p2: H } });
 
-        clock(b, c, 400, 106, { gap: 3 });
-        b.sprite(phaseMark(c), 340, 151);
+        b.sprite("cup", 352, 104);
 
         // she reads; the cat watches the street from the sill
         const tail = Math.floor(t * 4) % 24;
@@ -45,11 +44,11 @@ const scene: SceneModule = {
         halos(b, lights);
 
         // a bunch of wisteria opens with every tenth of the session
-        b.sprite("vineL", 90, 60, { fx: Fx.Sway, p1: 1.6, p2: -1 }, 1.06);
-        b.sprite("vineR", 556, 58, { fx: Fx.Sway, p1: 1.6, p2: -1, p3: 2 }, 1.06);
+        b.sprite("vineL", 90, 60, { fx: Fx.Sway, p1: 1.6, p2: -1 });
+        b.sprite("vineR", 556, 58, { fx: Fx.Sway, p1: 1.6, p2: -1, p3: 2 });
         BUNCHES.forEach((x, i) => {
           const open = Math.min(3, Math.floor(clamp01(arc * 1.15 - i * 0.055) * 5.9));
-          b.sprite(`wist${open}_${i % 2}`, x - 17, 66 + (i % 3) * 4 + (Math.abs(x - 400) > 170 ? 26 : 0), { fx: Fx.Sway, p1: 2.2, p2: -1, p3: i }, 1.06);
+          b.sprite(`wist${open}_${i % 2}`, x - 17, 66 + (i % 3) * 4 + (Math.abs(x - 400) > 170 ? 26 : 0), { fx: Fx.Sway, p1: 2.2, p2: -1, p3: i });
         });
 
         // a biscuit on her plate for every session of the day

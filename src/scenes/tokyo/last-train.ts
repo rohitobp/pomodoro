@@ -1,5 +1,5 @@
 import type { Batch } from "@/engine/batch";
-import { clamp01, clock, conveyor, phaseMark, rand, ramp } from "@/engine/effects";
+import { clamp01, conveyor, phaseMark, ramp, rand, word } from "@/engine/effects";
 import type { LiveScene, SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/tokyo/last-train.json";
 
@@ -16,7 +16,7 @@ const STOPS = 9;
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  clock: LCD,
+  keep: LCD,
   look: { x: 408, y: 274 },
   lookTall: { x: 430, y: 270 },
   create(b: Batch): LiveScene {
@@ -72,26 +72,26 @@ const scene: SceneModule = {
         // the car jolts over a joint in the rails now and then; you see it in the world outside
         const jolt = speed > 0.4 && rand(Math.floor(t * 9), 5) > 0.93 ? 1 : 0;
 
-        b.layer("sky", 0.03);
-        b.sprite("moonGlow", 742 - 52, 212 - 52, { add: true, a: 0.8 }, 0.03);
-        b.sprite("moon", 742 - 13, 212 - 13, {}, 0.03);
-        b.loop("far", 195 - jolt, dist * 5, 0.05);
-        mid(b, 189 - jolt, dist * 26, { par: 0.08, fresh });
-        near(b, 180 - jolt, dist * 104, { par: 0.14, fresh });
+        b.layer("sky");
+        b.sprite("moonGlow", 742 - 52, 212 - 52, { add: true, a: 0.8 });
+        b.sprite("moon", 742 - 13, 212 - 13);
+        b.loop("far", 195 - jolt, dist * 5);
+        mid(b, 189 - jolt, dist * 26, { fresh });
+        near(b, 180 - jolt, dist * 104, { fresh });
 
         const lights = stop === null ? 0 : clamp01(1 - Math.abs(stop) / 760);
         if (stop !== null) {
           for (let i = -1; i <= 1; i++) {
             const x = stop + i * 800;
-            b.sprite("platform", x, 176, { flipX: i !== 0 }, 0.3);
-            b.sprite(timer.phase === "long" ? "stopLong" : "stopShort", x + 336, 203, {}, 0.3);
-            b.sprite("exit", x + 640, 190, {}, 0.3);
+            b.sprite("platform", x, 176, { flipX: i !== 0 });
+            b.sprite(timer.phase === "long" ? "stopLong" : "stopShort", x + 336, 203);
+            b.sprite("exit", x + 640, 190);
           }
         }
         const poles = dist * 640;
-        b.loop("wire", 190 - jolt, poles, 0.2, { a: 0.9 * (1 - lights) });
-        for (let i = Math.floor((poles + b.view.x) / 1100); i * 1100 - poles < b.view.x + b.view.w + 20; i++) b.sprite("mast", i * 1100 - poles - 13, 180, { a: (0.45 + 0.4 * (1 - speed)) * (1 - lights) }, 0.2);
-        b.layer("glass", 1, { add: true, a: 1 - lights * 0.45 });
+        b.loop("wire", 190 - jolt, poles, { a: 0.9 * (1 - lights) });
+        for (let i = Math.floor((poles + b.view.x) / 1100); i * 1100 - poles < b.view.x + b.view.w + 20; i++) b.sprite("mast", i * 1100 - poles - 13, 180, { a: (0.45 + 0.4 * (1 - speed)) * (1 - lights) });
+        b.layer("glass", { add: true, a: 1 - lights * 0.45 });
 
         // doors slide into the wall
         const [l, r] = [b.meta.frames.doorL, b.meta.frames.doorR];
@@ -106,13 +106,13 @@ const scene: SceneModule = {
         }
 
         b.layer("main");
-        b.layer("main~", 1, { add: true });
-        b.layer("main+platform", 1, { add: true, a: inside });
-        b.layer("main~platform", 1, { add: true, a: inside });
+        b.layer("main~", { add: true });
+        b.layer("main+platform", { add: true, a: inside });
+        b.layer("main~platform", { add: true, a: inside });
 
-        // the screen: phase, time and a line with a lamp for each stop
+        // the screen: phase, next stop and a line with a lamp for each stop
         b.sprite(phaseMark(c), LCD.x, LCD.y);
-        clock(b, c, LCD.x + 109, LCD.y + 6, { gap: 3 });
+        word(b, c, LCD.x + 110, LCD.y + 3);
         const x0 = LCD.x + 56;
         const len = 106;
         const done = timer.phase === "focus" ? timer.progress : 1;
@@ -146,12 +146,12 @@ const scene: SceneModule = {
           if (x > -200) b.sprite("patch", x, 205, { add: true, a: (0.16 + 0.12 * rand(run, 95 + k)) * speed * (1 - lights) });
         }
 
-        b.layer("glow+static", 1, { add: true });
+        b.layer("glow+static", { add: true });
         // straps swing with the track, and lean forward when the train brakes
         for (let i = 0; i < 16; i++) {
           const x = i < 8 ? 20 + i * 36 : 520 + (i - 8) * 36;
           const swing = Math.sin(t * 2.1 + i * 0.5) * 0.9 * speed + Math.sin(t * 5.3 + i * 1.7) * 0.35 * speed + push * 13;
-          b.sprite(`strap${Math.round(Math.max(-3, Math.min(3, swing))) + 3}`, x - 18, 157, {}, 1.12);
+          b.sprite(`strap${Math.round(Math.max(-3, Math.min(3, swing))) + 3}`, x - 18, 157);
         }
       },
       grade() {

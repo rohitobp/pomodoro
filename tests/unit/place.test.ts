@@ -11,9 +11,9 @@ import { posterScript } from "@/world/poster-script";
 const SIZES = [[320, 568, 2], [320, 693, 2.25], [360, 800, 2], [414, 896, 2], [360, 640, 3], [390, 844, 3], [412, 823, 1.75], [430, 932, 3], [844, 390, 3], [768, 1024, 2], [1024, 768, 1], [1280, 720, 1], [1366, 768, 1.25], [1440, 900, 2], [1920, 1080, 1], [2560, 1080, 1], [3840, 2160, 1.5]] as const;
 
 describe("where a scene sits on the screen", () => {
-  it.each(SCENES.map((s) => s.id))("%s fills any screen, with its clock in view", (id) => {
+  it.each(SCENES.map((s) => s.id))("%s fills any screen, with what matters in view", (id) => {
     const s = stills[id];
-    const [cx, cy, cw, ch] = s.clock;
+    const [cx, cy, cw, ch] = s.keep;
     for (const [w, h, dpr] of SIZES) {
       const at = `${w}×${h}@${dpr}`;
       const f = frame(s, w * dpr, h * dpr);
@@ -22,20 +22,20 @@ describe("where a scene sits on the screen", () => {
       expect(f.w * f.scale, at).toBeGreaterThanOrEqual(w * dpr);
       expect(f.h * f.scale, at).toBeGreaterThanOrEqual(h * dpr);
       expect(f.x >= 0 && f.y >= 0 && f.x + f.w <= s.size[0] && f.y + f.h <= s.size[1], at).toBe(true);
-      expect(cx >= f.x && cx + cw <= f.x + f.w, `${at}: the clock is cut at a side`).toBe(true);
-      expect(cy >= f.y && cy + ch <= f.y + f.h, `${at}: the clock is cut above or below`).toBe(true);
+      expect(cx >= f.x && cx + cw <= f.x + f.w, `${at}: it is cut at a side`).toBe(true);
+      expect(cy >= f.y && cy + ch <= f.y + f.h, `${at}: it is cut above or below`).toBe(true);
     }
   });
 
-  it.each(SCENES.map((s) => s.id))("%s keeps its clock clear of the controls of the timer", (id) => {
+  it.each(SCENES.map((s) => s.id))("%s keeps what matters clear of the controls of the timer", (id) => {
     const s = stills[id];
     for (const [w, h, dpr] of [...SIZES, [1280, 665, 1], [1536, 730, 1.25], [1920, 950, 1], [390, 664, 3]] as const) {
       const at = `${w}×${h}@${dpr}`;
       const f = frame(s, Math.round(w * dpr), Math.round(h * dpr), dpr);
       const css = f.scale / dpr;
-      const top = (s.clock[1] - f.y) * css;
+      const top = (s.keep[1] - f.y) * css;
       expect(top, `${at}: under the bar`).toBeGreaterThan(58);
-      expect(top + s.clock[3] * css, `${at}: under the panel`).toBeLessThan(h - (w < 656 ? 190 : h < 480 ? 88 : 108));
+      expect(top + s.keep[3] * css, `${at}: under the panel`).toBeLessThan(h - (w < 656 ? 190 : h < 480 ? 88 : 108));
       expect(f.x >= 0 && f.y >= 0 && f.x + f.w <= s.size[0] && f.y + f.h <= s.size[1], at).toBe(true);
     }
   });

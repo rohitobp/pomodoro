@@ -21,6 +21,13 @@
 .tab {
   font-size: 16px;
 }
+/* the select has the same frame as the buttons beside it */
+.language {
+  border-image: var(--f-chip);
+}
+.language:hover {
+  border-image: var(--f-chip-on);
+}
 .soundTab {
   position: relative;
   display: flex;
@@ -42,11 +49,7 @@
   text-align: left;
   cursor: pointer;
 }
-.language {
-  font-size: 16px;
-}
-
-@media (max-width: 1080px) {
+@media (max-width: 1240px) {
   .word {
     display: none;
   }
@@ -68,13 +71,15 @@
     flex: 0 1 auto;
     min-width: 0;
   }
-  /* the way home is then in the list of worlds */
+  /* the way home and the scenes are then in the list of worlds, and the language in the settings */
   .home,
   .language,
-  .full {
+  .full,
+  .tab[data-panel="scenes"] {
     display: none;
   }
-  .tab {
+  .tab,
+  .soundTab > button:first-child {
     width: 44px;
   }
   .world {
@@ -92,5 +97,8 @@
   [data-world] .world {
     font-size: 16px;
     line-height: 1;
+  }
+  .world > svg {
+    display: none;
   }
 }

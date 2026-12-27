@@ -1,10 +1,9 @@
 import { sittingCat } from "../lib/actors";
-import { SceneArt, addBaked, addDigits } from "../lib/atlas";
+import { SceneArt, addBaked } from "../lib/atlas";
 import { bake } from "../lib/bake";
 import { mast, skyline } from "../lib/city";
 import { type RGB, bayer4, hex, mix, mul, ramp } from "../lib/color";
-import { numerals } from "../lib/digits";
-import { text } from "../lib/font";
+import { bigText, text } from "../lib/font";
 import { house } from "../lib/furniture";
 import { hash2, rng } from "../lib/noise";
 import { type Pt, Px, glow } from "../lib/px";
@@ -187,9 +186,8 @@ export async function compose(q: Quality): Promise<SceneArt> {
   art.frames("cat", Array.from({ length: 8 }, (_, f) => sittingCat(hex("#120e1c"), hex("#8fb0ff"), f)));
   [ramp("#ff8a3a", "#ffc06a"), ramp("#ffe05a", "#ffb03a"), ramp("#ff6a9a", "#ffb0c8")].forEach(([a, b], i) => art.frames(`fish${i}_`, [fish(a, b, 0), fish(a, b, 1)]));
 
-  // dots of the big screen
-  const dot = (k: RGB) => (x: number, y: number) => (x % 3 === 2 || y % 3 === 2 ? mul(k, 0.34) : k);
-  addDigits(art, numerals(45, 8, dot(hex("#ffffff")), { width: 31 }));
+  const cheer = (s: string) => bigText("s12", s, hex("#fff8f0"), { gap: 1 });
+  art.add("wordFocus", cheer("がんばれ!"), { trim: false }).add("wordShort", cheer("お茶の時間"), { trim: false }).add("wordLong", cheer("おつかれ!"), { trim: false });
   const mark = (jp: string, en: string, a: RGB, b: RGB) => {
     const p = new Px(SCREEN.w, SCREEN.h);
     p.rect(0, 0, SCREEN.w, SCREEN.h, (x, y) => { const k = mix(a, b, x / SCREEN.w); return mul(k, (x % 3 === 2 || y % 3 === 2 ? 0.62 : 1) * (y > SCREEN.h - 22 ? 0.42 : 1) * (0.88 + bayer4(x, y) * 0.14)); });

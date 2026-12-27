@@ -1,8 +1,7 @@
 .view {
   position: relative;
   height: 100vh;
-  height: 100svh;
-  min-height: 420px;
+  height: 100dvh;
   overflow: hidden;
   /* unlike hidden, it cannot be scrolled by focusing something inside */
   overflow: clip;
@@ -52,25 +51,6 @@
 }
 .backdrop[data-state="ready"] .live {
   opacity: 1;
-}
-.clock {
-  position: absolute;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.stillClock {
-  display: grid;
-  place-items: center;
-  height: 100%;
-  background: rgb(7 10 16 / 0.86);
-  color: #fff;
-  font-family: var(--display);
-  font-size: calc(var(--h) * 0.62);
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
 }
 .note {
   position: absolute;
@@ -127,42 +107,37 @@
   width: 100%;
 }
 
-.about {
+/* The time, small and in a corner, while the controls are out of the way. */
+.mini {
   position: absolute;
   z-index: 1;
-  right: 18px;
-  bottom: 36px;
-  padding: 8px 12px;
-  background: rgb(5 7 12 / 0.62);
+  left: max(18px, env(safe-area-inset-left));
+  bottom: max(16px, env(safe-area-inset-bottom));
   color: #fff;
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
-  text-decoration: none;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 0 6px rgb(0 0 0 / 0.75), 0 1px 1px rgb(0 0 0 / 0.8);
+  opacity: 0;
+  pointer-events: none;
   transition: opacity 0.6s;
 }
-.about:hover {
-  background: rgb(5 7 12 / 0.9);
-}
-.view[data-open] .about {
-  display: none;
+.view[data-hidden] .mini {
+  opacity: 0.72;
 }
 
 /* while you focus, only the scene is left */
 .view[data-hidden] {
   cursor: none;
 }
-.view[data-hidden] :is(.top, .about, .shadeTop, .shadeBottom, [data-dock]) {
+.view[data-hidden] :is(.top, .shadeTop, .shadeBottom, [data-dock]) {
   opacity: 0;
 }
-.view[data-hidden] :is(.top, .about, [data-dock]) {
+.view[data-hidden] :is(.top, [data-dock]) {
   pointer-events: none;
 }
 
-@media (max-width: 1560px) {
-  .about {
-    display: none;
-  }
-}
 @media (max-width: 760px) {
   .top {
     top: max(8px, env(safe-area-inset-top));

@@ -1,8 +1,6 @@
-import { SceneArt, addDigits } from "../lib/atlas";
+import { SceneArt } from "../lib/atlas";
 import { spark } from "../lib/bits";
 import { type RGB, bayer4, clamp, hex, mix, mul, ramp, shade, smooth } from "../lib/color";
-import { numerals } from "../lib/digits";
-import { text } from "../lib/font";
 import { cells, fbm, hash2, rng } from "../lib/noise";
 import { type Pt, Px, glow } from "../lib/px";
 import { type Light, Relief, type V3 } from "../lib/relief";
@@ -469,8 +467,5 @@ export async function compose(q: Quality): Promise<SceneArt> {
   art.frames("fly", [fly(1), fly(0)]);
   art.add("spark", spark(), { trim: false });
 
-  addDigits(art, numerals(54, 9, (x, y) => shade([hex("#ffffff"), hex("#f4fcf8"), hex("#dcf2ee")], clamp((y - 14) / 44), x, y, 1), { width: 36, pad: 1 }));
-  const mark = (en: string, jp: string) => { const p = new Px(120, 15); text(p, "s12", jp, 34, 1, hex("#ffffff"), { align: "center", gap: 2 }); text(p, "s12", en, 82, 1, hex("#ffffff"), { align: "center", gap: 2, bold: true }); return p; };
-  art.add("phaseFocus", mark("FOCUS", "集中"), { trim: false }).add("phaseShort", mark("BREAK", "休憩"), { trim: false }).add("phaseLong", mark("REST", "休息"), { trim: false });
   return art;
 }

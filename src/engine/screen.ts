@@ -44,7 +44,6 @@ export class Screen {
   private raf = 0;
   private last = 0;
   private sent?: TimerSignal;
-  private moved?: [number, number];
   private ended = false;
 
   private sizes = new ResizeObserver(([e]) => {
@@ -61,7 +60,6 @@ export class Screen {
     this.order("signal", (this.sent = opt.signal()));
     this.mount(hire());
     this.sight.observe(host);
-    addEventListener("pointermove", this.move, { passive: true });
   }
 
   /** The scenes only need to hear from the timer when what they show changes. */
@@ -69,16 +67,10 @@ export class Screen {
     this.raf = requestAnimationFrame(this.watch);
     if (t - this.last < 28) return;
     this.last = t;
-    if (this.moved) this.order("point", ...this.moved);
-    this.moved = undefined;
     const now = this.opt.signal();
     const old = this.sent;
-    if (old && old.text === now.text && old.phase === now.phase && old.state === now.state && old.done === now.done) return;
+    if (old && old.phase === now.phase && old.state === now.state && old.done === now.done && Math.abs(old.progress - now.progress) < 0.0004) return;
     this.order("signal", (this.sent = now));
-  };
-
-  private move = (e: PointerEvent) => {
-    if (e.pointerType === "mouse") this.moved = [(e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1];
   };
 
   order(...call: Call) {
@@ -143,7 +135,6 @@ export class Screen {
     this.sizes.disconnect();
     this.sight.disconnect();
     cancelAnimationFrame(this.raf);
-    removeEventListener("pointermove", this.move);
     this.canvas?.remove();
   }
 }

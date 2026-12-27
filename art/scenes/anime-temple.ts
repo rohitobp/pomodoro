@@ -1,9 +1,8 @@
 import { sittingCat } from "../lib/actors";
-import { SceneArt, addBaked, addDigits } from "../lib/atlas";
+import { SceneArt, addBaked } from "../lib/atlas";
 import { bake } from "../lib/bake";
-import { type RGB, bayer4, clamp, hex, mix, mul, ramp, smooth } from "../lib/color";
+import { bayer4, clamp, hex, mix, mul, ramp, smooth } from "../lib/color";
 import { stonework, sunlight } from "../lib/daylight";
-import { numerals } from "../lib/digits";
 import { text } from "../lib/font";
 import * as N from "../lib/nature";
 import { fbm, hash2, rng } from "../lib/noise";
@@ -142,8 +141,5 @@ export async function compose(q: Quality): Promise<SceneArt> {
   rays.each((x, y) => { const a = Math.atan2(y + 60, x - 260); const v = Math.max(0, Math.sin(a * 23 + 1) * 0.6 + Math.sin(a * 37) * 0.4) * (1 - Math.hypot((x - 260) / 260, y / 330)) * smooth(0, 60, y); if (v * 1.1 > bayer4(x, y)) rays.set(x, y, [38, 26, 16]); });
   art.add("rays", rays, { trim: false });
 
-  addDigits(art, numerals(48, 9, (x, y) => mix(hex("#ffffff"), y < 24 ? hex("#fff0f6") : hex("#ffd0e2"), hash2(x >> 1, y >> 1, 4)), { width: 32, pad: 2, outline: hex("#8a3a78") }).map((p) => p.outline(hex("#8a3a78"))));
-  const mark = (jp: string, en: string, c: RGB) => { const p = new Px(130, 16); for (const [d, k] of [[1, hex("#fff4f4")], [0, c]] as const) { text(p, "s12", jp, 38, 1 + d, k, { align: "center", gap: 4 }); text(p, "s12", en, 88, 1 + d, k, { align: "center", gap: 3 }); } return p; };
-  art.add("phaseFocus", mark("集中", "FOCUS", hex("#a8285a")), { trim: false }).add("phaseShort", mark("休憩", "BREAK", hex("#1f7a68")), { trim: false }).add("phaseLong", mark("休息", "REST", hex("#3a4aa8")), { trim: false });
   return art;
 }

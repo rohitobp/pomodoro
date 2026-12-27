@@ -1,11 +1,10 @@
 import { sittingCat } from "../lib/actors";
-import { SceneArt, addBaked, addDigits } from "../lib/atlas";
+import { SceneArt, addBaked } from "../lib/atlas";
 import { bake } from "../lib/bake";
 import { puffs } from "../lib/bits";
 import * as C from "../lib/coffee";
 import { type RGB, hex, mix, mul, ramp } from "../lib/color";
-import { numerals } from "../lib/digits";
-import { text } from "../lib/font";
+import { bigText, text } from "../lib/font";
 import { house, rug, wainscot } from "../lib/furniture";
 import { fbm, rng } from "../lib/noise";
 import { type Pt, Px, glow } from "../lib/px";
@@ -197,14 +196,13 @@ export async function compose(q: Quality): Promise<SceneArt> {
   const note = new Px(9, 12).rect(3, 0, 1, 9, [255, 255, 255]).rect(3, 0, 5, 2, [255, 255, 255]).rect(7, 1, 1, 6, [255, 255, 255]).ellipse(2, 9.6, 2, 1.8, [255, 255, 255]).ellipse(6.4, 7.6, 2, 1.8, [255, 255, 255]);
   art.add("note", note, { trim: false });
 
-  // flaps of the clock
-  const ivory = (y: number) => (y < 26 ? hex("#fff6e2") : hex("#e4d6bc"));
-  addDigits(art, numerals(38, 6, (_, y) => ivory(y + 6), { width: 25, pad: 6 }).map((d, i) => {
-    if (i === 10) { const p = new Px(9, 50); return p.rect(2, 16, 5, 5, hex("#fff6e2")).rect(2, 30, 5, 5, hex("#fff6e2")); }
-    const p = new Px(d.w, d.h).round(0, 0, d.w, d.h, 3, (_, y) => (y < d.h / 2 ? mul(hex("#3a3238"), 1.15 - y / 90) : mul(hex("#2a2428"), 1.1 - (y - 25) / 120)));
-    p.blit(d, 0, 0).rect(0, d.h / 2 - 1, d.w, 1, hex("#0e0a0c")).rect(0, d.h / 2, d.w, 1, (x) => mix(p.get(x, d.h / 2), [255, 255, 255], 0.14));
-    return p.rect(0, d.h / 2 - 3, 2, 5, hex("#8a7a5a")).rect(d.w - 2, d.h / 2 - 3, 2, 5, hex("#8a7a5a"));
-  }));
+  // the name of the house, on enamel
+  const plate = new Px(FLIP.w - 27, 50).round(0, 0, FLIP.w - 27, 50, 3, (_, y) => mul(hex("#2f2430"), 1.2 - y / 90));
+  plate.frame(3, 3, plate.w - 6, 44, hex("#b8894a"));
+  const name = bigText("s12", "喫茶 月光", (_, y) => (y < 12 ? hex("#fff6e2") : hex("#ecd9b0")), { gap: 1 });
+  plate.blit(name, Math.round((plate.w - name.w) / 2), 7);
+  text(plate, "s8", "COFFEE & MUSIC", Math.round(plate.w / 2), 35, hex("#d8a85a"), { align: "center", gap: 1 });
+  art.add("plate", plate, { trim: false });
   const mark = (jp: string, c: RGB) => { const p = new Px(16, 50).round(0, 0, 16, 50, 2, c).rect(1, 1, 14, 1, mix(c, [255, 255, 255], 0.35)); return text(p, "s12", jp, 2, 12, hex("#fff6e2"), { vertical: true, gap: 2, bold: true }); };
   art.add("phaseFocus", mark("集中", hex("#b8382f")), { trim: false }).add("phaseShort", mark("休憩", hex("#2f7a5a")), { trim: false }).add("phaseLong", mark("休息", hex("#3a5a9a")), { trim: false });
   return art;

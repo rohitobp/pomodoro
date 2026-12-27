@@ -11,6 +11,12 @@ html {
   color-scheme: dark;
 }
 
+/* the worlds fill the window and nothing on them scrolls, except what is inside a panel */
+html:has([data-world][data-run]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 body {
   margin: 0;
   font-family: var(--font-kaku), sans-serif;

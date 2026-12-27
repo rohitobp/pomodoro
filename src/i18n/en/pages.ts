@@ -39,17 +39,46 @@ const pages = {
     server: { title: "What the server sees", text: "To send you a page, the server has to know your IP address, as on any website. The company that hosts the site may keep it in technical logs for security." },
     account: {
       title: "If you create an account",
-      text: "We store your email address, a scrambled form of your password that nobody can read back, the sessions you finish with their task names, the days you visit, and your settings and sound mixes, so that you have them on every device. If you sign in with Google, your email address is the only thing we keep of what they tell us. One cookie keeps you signed in until 60 days after your last visit. In your profile you can download everything or delete the account, and with it all of this, at any time.",
+      text: "We store your email address, a scrambled form of your password that nobody can read back, the sessions you finish with their task names, the days you visit, and your settings and sound mixes, so that you have them on every device. If you sign in with Google, your email address is the only thing we keep of what they tell us. One cookie keeps you signed in until 30 days after your last visit. In your profile you can download everything or delete the account, and with it all of this, at any time.",
     },
     contact: { title: "Contact", text: "Write to {email} with any question about your data." },
     updated: "Last updated on {date}.",
   },
   mail: {
-    reset: {
-      subject: "Choose a new password for {site}",
-      text: "Someone asked for a new password for your account at {site}. This link works for one hour.",
-      button: "Choose a new password",
-      ignore: "If it was not you, ignore this message. Your password stays the same.",
+    copy: "If the button does not work, copy this address:",
+    letters: {
+      reset: {
+        subject: "Choose a new password for {site}",
+        title: "Choose a new password",
+        text: "Someone asked for a new password for your account at {site}. The link works once and for one hour.",
+        button: "Choose a new password",
+        ignore: "If it was not you, ignore this message. Your password stays the same.",
+      },
+      confirm: {
+        subject: "Confirm your address for {site}",
+        title: "One more step",
+        text: "Confirm that this address is yours and your account is ready. The link works for one day.",
+        button: "Confirm my address",
+        ignore: "If you have not created an account at {site}, ignore this message and nothing will happen.",
+      },
+      exists: {
+        subject: "You already have an account at {site}",
+        title: "You already have an account",
+        text: "Someone tried to create an account at {site} with your address, but you already have one. If it was you, sign in as always, or ask for a new password there if you have forgotten it.",
+        ignore: "If it was not you, there is nothing you need to do. Nobody has got in.",
+      },
+      changed: {
+        subject: "Your password at {site} has changed",
+        title: "Your password has changed",
+        text: "The password of your account at {site} has just been changed.",
+        ignore: "If it was not you, open the site, choose “I forgot my password” and set a new one. That signs out every device.",
+      },
+      deleted: {
+        subject: "Your account at {site} is deleted",
+        title: "Your account is deleted",
+        text: "Your account at {site} and everything kept in it are gone, as you asked.",
+        ignore: "You will not get any more messages from us. Thank you for the time you spent here.",
+      },
     },
   },
 } as const;

@@ -47,7 +47,7 @@ test("from the home page to a world and to the other language", async ({ page })
   await expect(page).toHaveURL(/\/anime$/);
   const world = page.locator("[data-run]");
   await expect(world.locator('[data-state="ready"]')).toBeAttached();
-  await world.getByRole("link", { name: "Español" }).click();
+  await world.getByRole("combobox", { name: "Language" }).selectOption("es");
   await expect(page).toHaveURL(/\/es\/anime$/);
   await expect(page.getByRole("button", { name: "Empezar", exact: true })).toBeVisible();
 });
@@ -105,4 +105,19 @@ test("without accounts switched on, the site keeps no cookies and asks nobody el
   await page.goto("/privacy");
   expect(outside).toEqual([]);
   expect(await context.cookies()).toEqual([]);
+});
+
+test("a world is only its scene and the timer: nothing to scroll to, on any screen", async ({ page }) => {
+  for (const [width, height] of [[1280, 720], [390, 844], [844, 390], [320, 568]] as const) {
+    await page.setViewportSize({ width, height });
+    for (const path of ["/tokyo", "/es/dark-fantasy"]) {
+      await page.goto(path);
+      await page.mouse.move(width / 2, height / 3);
+      await page.mouse.wheel(0, 900);
+      await page.waitForTimeout(150);
+      const [scrolled, spare] = await page.evaluate(() => [scrollY, document.documentElement.scrollHeight - innerHeight]);
+      expect([scrolled, spare], `${path} at ${width}`).toEqual([0, 0]);
+      await expect(page.locator("footer")).toHaveCount(0);
+    }
+  }
 });

@@ -1,5 +1,5 @@
 import type { Batch } from "@/engine/batch";
-import { TAU, clamp01, clock, drift, flame, mixN, motes, phaseMark, ramp, rand, spline } from "@/engine/effects";
+import { TAU, clamp01, drift, flame, mixN, motes, ramp, rand, spline } from "@/engine/effects";
 import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/anime/koi-pond.json";
 
@@ -28,7 +28,7 @@ const LANTERNS = 9;
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  clock: { x: 336, y: 216, w: 168, h: 54 },
+  keep: { x: 336, y: 216, w: 168, h: 54 },
   look: { x: 420, y: 246 },
   lookTall: { x: 420, y: 262 },
   create(b: Batch): LiveScene {
@@ -51,10 +51,10 @@ const scene: SceneModule = {
         const cool = (k = 1): [number, number, number] => [mixN(1, 0.36, eve * k), mixN(1, 0.46, eve * k), mixN(1, 0.8, eve * k)];
         const under: [number, number, number] = [0.88 * cool(0.55)[0], 0.97 * cool(0.55)[1], cool(0.55)[2]];
 
-        b.layer("floor", 1, { fx: Fx.Ripple, p1: 0.45, p2: -999, tint: cool() });
+        b.layer("floor", { fx: Fx.Ripple, p1: 0.45, p2: -999, tint: cool() });
         const day = 1 - eve * 0.8;
-        b.loop("caustA", 0, t * 5, 1, { add: true, a: 0.5 * day });
-        b.loop("caustB", 0, -t * 3.4 + 90, 1, { add: true, a: 0.5 * day });
+        b.loop("caustA", 0, t * 5, { add: true, a: 0.5 * day });
+        b.loop("caustB", 0, -t * 3.4 + 90, { add: true, a: 0.5 * day });
 
         // the fish: painted straight, bent along their way in the shader
         const step = Math.floor(t * 15) / 15;
@@ -76,13 +76,13 @@ const scene: SceneModule = {
         }
         for (const [n, x, y, p1, p2, p3] of swim) b.sprite(n, x + 9, y + 13, { fx: Fx.Swim, p1, p2, p3, tint: [0.03, 0.12, 0.15], a: 0.34 });
         for (const [n, x, y, p1, p2, p3] of swim) b.sprite(n, x, y, { fx: Fx.Swim, p1, p2, p3, tint: under });
-        b.loop("caustA", 0, t * 5, 1, { add: true, a: 0.16 * day });
+        b.loop("caustA", 0, t * 5, { add: true, a: 0.16 * day });
 
         const sway = [0, 1, 2, 3].map((i) => [Math.sin(t * 0.31 + i * 1.7) * 1.8, Math.cos(t * 0.24 + i * 2.3) * 1.5] as const);
-        b.layer("bankShade", 1, { a: 0.42 });
-        sway.forEach(([x, y], i) => b.layer(`padsShade${i}`, 1, { a: 0.36 }, x + 6, y + 9));
-        b.layer("mapleShade", 1, { a: 0.26, fx: Fx.Sway, p1: 3, p2: -1 }, -34, 46);
-        b.loop("sheen", 0, t * 2.1, 1, { add: true, a: 1 - eve * 0.5 });
+        b.layer("bankShade", { a: 0.42 });
+        sway.forEach(([x, y], i) => b.layer(`padsShade${i}`, { a: 0.36 }, x + 6, y + 9));
+        b.layer("mapleShade", { a: 0.26, fx: Fx.Sway, p1: 3, p2: -1 }, -34, 46);
+        b.loop("sheen", 0, t * 2.1, { add: true, a: 1 - eve * 0.5 });
 
         // rings where something touches the water
         for (let i = 0; i < 7; i++) {
@@ -98,12 +98,6 @@ const scene: SceneModule = {
           }
         }
 
-        // the time lies on the surface and throws a shadow on the bottom
-        const wave = { fx: Fx.Ripple, p1: 0.42, p2: -999, gap: 2 } as const;
-        clock(b, c, C.x + 6, 216 + 9, { ...wave, tint: [0.03, 0.15, 0.19], a: 0.42 });
-        clock(b, c, C.x, 216, { ...wave, tint: [1, mixN(1, 0.93, eve), mixN(1, 0.78, eve)] });
-        b.sprite(phaseMark(c), C.x - 60 + 2, 279 + 3, { tint: [0.03, 0.15, 0.19], a: 0.4 });
-        b.sprite(phaseMark(c), C.x - 60, 279, { a: 0.92 });
         const n = Math.min(8, timer.done);
         for (let i = 0; i < n; i++) {
           const x = C.x + (i - (n - 1) / 2) * 20 - 8;
@@ -121,7 +115,7 @@ const scene: SceneModule = {
           b.sprite(l, x, y, { tint: cool(0.8) });
         }
 
-        sway.forEach(([x, y], i) => b.layer(`pads${i}`, 1, { tint: cool() }, x, y));
+        sway.forEach(([x, y], i) => b.layer(`pads${i}`, { tint: cool() }, x, y));
         const open = Math.max(arc, rest) * LOTUS.length;
         LOTUS.forEach(([patch, x, y], i) => {
           const s = Math.min(4, Math.floor(clamp01((open - i + 0.35) / 1.35) * 4.99));
@@ -153,7 +147,7 @@ const scene: SceneModule = {
           const r = `ring${Math.min(3, Math.floor(p * 4))}`;
           b.sprite(r, 208 - b.meta.frames[r][2] / 2, 316 - b.meta.frames[r][3] / 2, { a: (1 - p) * 0.8 });
         }
-        b.layer("bank", 1, { tint: cool() });
+        b.layer("bank", { tint: cool() });
 
         const tail = Math.floor(t * 1.6) % 14;
         const cat = `cat${tail === 1 ? 0 : tail === 3 ? 2 : 1}`;
@@ -170,7 +164,7 @@ const scene: SceneModule = {
         b.sprite(`fly${Math.floor(t * 18) % 2}`, fx + 12, fy + 18, { tint: [0.03, 0.12, 0.15], a: 0.26 * day });
         b.sprite(`fly${Math.floor(t * 18) % 2}`, fx, fy, { a: 1 - eve * 0.4 });
 
-        b.layer("maple", 1.12, { fx: Fx.Sway, p1: 4, p2: -1, tint: cool(0.9) });
+        b.layer("maple", { fx: Fx.Sway, p1: 4, p2: -1, tint: cool(0.9) });
         drift(b, c, { n: 9, colors: [[0.91, 0.35, 0.19], [0.95, 0.6, 0.27], [0.76, 0.18, 0.17]], fall: 13, wind: -60, size: 2, seed: 61, flutter: 26 });
         if (rest > 0.02) motes(b, c, { n: 34, color: [0.86, 1, 0.5], box: [110, 40, 620, 430], seed: 14, glow: "spark", a: rest * 0.9, speed: 0.8 });
       },

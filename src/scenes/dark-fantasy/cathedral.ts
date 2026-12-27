@@ -1,5 +1,5 @@
 import type { Batch } from "@/engine/batch";
-import { baked, clamp01, clock, drift, flame, halos, mixN, motes, phaseMark, ramp, spline } from "@/engine/effects";
+import { baked, clamp01, drift, flame, halos, mixN, motes, ramp, spline } from "@/engine/effects";
 import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/dark-fantasy/cathedral.json";
 
@@ -21,7 +21,7 @@ for (let i = 0, left = 0, way = spline(PATH, 1); i < way.length; i++) if ((left 
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  clock: { x: CLOCK.x - 76, y: CLOCK.y, w: 152, h: 60 },
+  keep: { x: CLOCK.x - 76, y: CLOCK.y, w: 152, h: 60 },
   look: { x: 400, y: 262 },
   lookTall: { x: 420, y: 278 },
   create(b: Batch): LiveScene {
@@ -30,19 +30,19 @@ const scene: SceneModule = {
         const { t, timer, rest, arc } = c;
         const star = 0.42 + 0.58 * arc;
         const pulse = 0.94 + 0.06 * Math.sin(t * 1.7) + 0.05 * Math.sin(t * 5.1);
-        b.layer("sky", 0.03);
-        b.layer("stars", 0.04, { add: true });
-        b.layer("twinkle", 0.04, { add: true, fx: Fx.Twinkle, p1: 1.5 });
-        b.layer("ringed", 0.07);
-        b.layer("planet", 0.09);
+        b.layer("sky");
+        b.layer("stars", { add: true });
+        b.layer("twinkle", { add: true, fx: Fx.Twinkle, p1: 1.5 });
+        b.layer("ringed");
+        b.layer("planet");
         const o = t * 0.035 + 0.6;
-        b.sprite("moonlet", 158 + Math.cos(o) * 74 - 8, 158 + Math.sin(o) * 30 - 8, {}, 0.1);
-        b.sprite("nova", CLOCK.x - 95, CLOCK.y - 62, { add: true, a: star * pulse * 0.9 }, 0.05);
+        b.sprite("moonlet", 158 + Math.cos(o) * 74 - 8, 158 + Math.sin(o) * 30 - 8);
+        b.sprite("nova", CLOCK.x - 95, CLOCK.y - 62, { add: true, a: star * pulse * 0.9 });
 
-        b.layer("needlesFar", 0.16);
-        b.loop("mistFar", 330, t * 2.2, 0.22, { a: 0.62 });
-        b.layer("needlesNear", 0.32);
-        b.loop("mistFar", 366, -t * 3.1 + 200, 0.4, { a: 0.7 });
+        b.layer("needlesFar");
+        b.loop("mistFar", 330, t * 2.2, { a: 0.62 });
+        b.layer("needlesNear");
+        b.loop("mistFar", 366, -t * 3.1 + 200, { a: 0.7 });
 
         const g: Record<string, number> = { win: 0.86 + 0.14 * flame(t, 6, 0.6), star: star * pulse, lamp: flame(t, 12, 0.25), door: ramp(0.15, 1, rest) * (0.9 + 0.1 * flame(t, 9)) };
         const full = arc * PETALS;
@@ -54,7 +54,7 @@ const scene: SceneModule = {
         halos(b, g);
         b.sprite("roseGlow", ROSE.x - 76, ROSE.y - 76, { add: true, a: arc * (0.62 + 0.08 * Math.sin(t * 1.1)) });
         b.sprite("doorGlow", DOOR.x - 64, DOOR.y - 64, { add: true, a: g.door * 0.9 });
-        b.loop("mistFar", 372, t * 3.4 + 420, 0.9, { a: 0.4 });
+        b.loop("mistFar", 372, t * 3.4 + 420, { a: 0.4 });
 
         // crows wheel around the towers
         for (let i = 0; i < 9; i++) {
@@ -78,7 +78,7 @@ const scene: SceneModule = {
           b.sprite("lamp", x - 13, y - 14, { add: true, a: f * 0.8 });
         }
 
-        b.layer("cliffs", 1.1);
+        b.layer("cliffs");
         // the procession, from the river bank to the door in one session
         const last = steps.length - 1;
         for (let i = MONKS - 1; i >= 0; i--) {
@@ -97,11 +97,9 @@ const scene: SceneModule = {
         }
 
         const mist = "mistNear";
-        b.loop(mist, 456, -t * 6.4 + 120, 1.2, { a: 0.55 });
+        b.loop(mist, 456, -t * 6.4 + 120, { a: 0.55 });
         motes(b, c, { n: Math.round(mixN(16, 46, rest)), color: [1, 0.8, 0.46], box: [120, 180, 560, 250], seed: 9, glow: "spark", rise: 5 + rest * 9, a: 0.8, speed: 0.6 });
         drift(b, c, { n: 12, colors: [[0.62, 0.3, 0.56], [0.4, 0.24, 0.5]], fall: 7, wind: 26, size: 1, seed: 52, flutter: 20, a: 0.8 });
-        clock(b, c, CLOCK.x, CLOCK.y, { gap: 0, par: 0.5 });
-        b.sprite(phaseMark(c), CLOCK.x - 50, CLOCK.y + 66, {}, 0.5);
       },
       grade({ t, rest }) {
         return { vignette: 0.4, flash: [0.012 * rest * (1 + Math.sin(t * 0.9)), 0.007 * rest, 0] };

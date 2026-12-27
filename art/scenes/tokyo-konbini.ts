@@ -1,10 +1,9 @@
 import * as A from "../lib/actors";
-import { SceneArt, addBaked, addDigits } from "../lib/atlas";
+import { SceneArt, addBaked } from "../lib/atlas";
 import { bake } from "../lib/bake";
 import { puffs } from "../lib/bits";
 import { type RGB, hex, mix, mul, ramp } from "../lib/color";
-import { numerals } from "../lib/digits";
-import { text, textWidth } from "../lib/font";
+import { bigText, text, textWidth } from "../lib/font";
 import { fbm, hash2, rng } from "../lib/noise";
 import { Px, glow } from "../lib/px";
 import { type Quality, World } from "../lib/rt";
@@ -396,7 +395,14 @@ export async function compose(q: Quality): Promise<SceneArt> {
   for (const [x, y] of [[566, 64], [580, 64], [616, 64], [630, 64], [566, 90], [630, 90]] as const) wires.rect(x, y - 4, 2, 4, hex("#8a90a8"));
   art.add("wires", wires);
 
-  addDigits(art, numerals(39, 7, (x, y) => (y < 14 ? hex("#343a86") : y < 27 ? hex("#2b3070") : hex("#232860")), { width: 26 }));
+  // the advert: a rice ball that has just come out, and what is said about it
+  const ad = new Px(SIGN.w - 12, 40);
+  ad.poly([[21, 3], [25, 3], [41, 31], [38, 37], [8, 37], [5, 31]], hex("#2b3070")).poly([[21, 5], [25, 5], [39, 31], [37, 35], [9, 35], [7, 31]], (x, y) => mul(hex("#fffdf4"), 0.9 + hash2(x >> 1, y >> 1, 7) * 0.14)).rect(15, 23, 16, 12, hex("#25304a")).rect(15, 23, 16, 1, hex("#46557a"));
+  ad.rect(18, 13, 2, 2, hex("#2b3070")).rect(26, 13, 2, 2, hex("#2b3070")).rect(21, 16, 4, 1, BRAND[0]).rect(14, 16, 3, 2, hex("#ffb8b0")).rect(29, 16, 3, 2, hex("#ffb8b0"));
+  ad.blit(bigText("s12", "おにぎり", hex("#2b3070")), 48, 2);
+  text(ad, "s10", "できたて", 50, 28, BRAND[0], { gap: 1, bold: true });
+  text(ad, "s10", "24h", 112, 28, hex("#1fa58a"), { gap: 1, bold: true });
+  art.add("ad", ad, { trim: false });
   const mark = (en: string, jp: string, c: RGB) => {
     const p = new Px(SIGN.w - 8, 16);
     p.rect(0, 0, p.w, 16, c).rect(0, 0, p.w, 1, mix(c, [255, 255, 255], 0.35)).rect(0, 15, p.w, 1, mul(c, 0.75));

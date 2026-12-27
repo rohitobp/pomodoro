@@ -6,6 +6,7 @@ import { actions, lengths, task, timer } from "@/timer/service";
 import { fill } from "@/i18n";
 import { Icon } from "@/ui/icons";
 import { Button, IconButton } from "@/ui/kit";
+import { Clock } from "./Clock";
 import { useHere } from "./context";
 import { Tracker, sessionNumber } from "./Trackers";
 import s from "./dock.module.css";
@@ -51,8 +52,8 @@ export function Dock() {
           <Tracker t={t} len={len} />
         </div>
         <p className={s.when}>
-          <strong>{running && until ? fill(text.dock.until, { time: until }) : fill(text.dock.minutes, { n: Math.round(t.total / 60_000) })}</strong>
-          <span>{fill(text.dock.next, { next: nextName, n: len[next.phase] })}</span>
+          <Clock text={text} className={s.time} />
+          <span>{running && until ? fill(text.dock.until, { time: until }) : fill(text.dock.next, { next: nextName, n: len[next.phase] })}</span>
         </p>
         <div className={s.controls}>
           <IconButton icon="reset" label={text.dock.reset} disabled={t.run === "idle"} onClick={actions.reset} />

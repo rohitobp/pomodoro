@@ -1,11 +1,11 @@
 import type { Batch } from "@/engine/batch";
-import { baked, flame, halos, neonFlicker, phaseMark, rand, ramp, steam, wobble } from "@/engine/effects";
+import { baked, flame, halos, neonFlicker, phaseMark, ramp, rand, steam, wobble } from "@/engine/effects";
 import type { LiveScene, SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/tokyo/kissaten.json";
 
 /**
  * An old coffee house while it rains outside. The coffee climbs up the siphon during a session; when it
- * is over the master pours and the jukebox plays. The time is on a flip clock, and its flaps do turn.
+ * is over the master pours and the jukebox plays. The name of the house hangs over the counter.
  */
 const H = 520;
 const FLIP = { x: 312, y: 128, w: 176, h: 62 };
@@ -14,17 +14,14 @@ const TONES = [[1, 0.42, 0.3], [1, 0.72, 0.3], [0.5, 1, 0.6], [0.4, 0.75, 1], [0
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  clock: { x: FLIP.x, y: FLIP.y, w: FLIP.w, h: FLIP.h },
+  keep: { x: FLIP.x, y: FLIP.y, w: FLIP.w, h: FLIP.h },
   look: { x: 412, y: 262 },
   lookTall: { x: 400, y: 262 },
   create(b: Batch): LiveScene {
-    let shown = "";
-    let old = "";
-    let since = 9;
     return {
       draw(c) {
-        const { t, dt, timer, rest, arc } = c;
-        b.sprite("street", 6, 102, {}, 0.8);
+        const { t, timer, rest, arc } = c;
+        b.sprite("street", 6, 102);
         // drops run down the glass
         for (let i = 0; i < 26; i++) {
           const k = t * (0.05 + rand(i, 2) * 0.12) + rand(i, 3);
@@ -45,27 +42,8 @@ const scene: SceneModule = {
         const tint = { juke: tone };
         baked(b, "main", lights, { tint, wet: { p1: 0, p2: H } });
 
-        // flip clock: after a change the upper flap is already new while the lower one still falls
-        if (timer.text !== shown) { old = shown.length === timer.text.length ? shown : timer.text; shown = timer.text; since = 0; }
-        since = dt ? since + dt : 9;
-        const names = [...shown];
-        const wd = (ch: string) => b.meta.frames[ch === ":" ? "dcolon" : `d${ch}`]?.[2] ?? 0;
-        const gap = 1;
-        let x = FLIP.x + 21 + Math.round((FLIP.w - 24 - names.reduce((s, ch) => s + wd(ch) + gap, -gap)) / 2);
         b.sprite(phaseMark(c), FLIP.x + 5, FLIP.y + 6);
-        names.forEach((ch, i) => {
-          const w = wd(ch);
-          if (ch === ":") b.sprite("dcolon", x, FLIP.y + 6, { a: timer.state === "running" && t % 1 > 0.62 ? 0.4 : 1 });
-          else {
-            const was = old[i] ?? ch;
-            const step = was === ch ? 1 : since / 0.22;
-            b.part(`d${ch}`, x, FLIP.y + 6, 0, 0, w, 25);
-            b.part(`d${step < 1 ? was : ch}`, x, FLIP.y + 31, 0, 25, w, 25);
-            if (step < 0.45) { const fall = Math.round(25 * (1 - step / 0.45)); b.part(`d${was}`, x, FLIP.y + 31 - fall, 0, 25 - fall, w, fall); b.rect(x, FLIP.y + 31 - fall, w, 1, 0, 0, 0, 0.5); }
-            else if (step < 1) { const fall = Math.round((25 * (step - 0.45)) / 0.55); b.part(`d${ch}`, x, FLIP.y + 31, 0, 25, w, fall); b.rect(x, FLIP.y + 30 + fall, w, 2, 0, 0, 0, 0.5); }
-          }
-          x += w + gap;
-        });
+        b.sprite("plate", FLIP.x + 23, FLIP.y + 6);
 
         // the master
         const pouring = rest > 0.5 || (rand(Math.floor(t / 13), 5) > 0.7 && timer.state === "running");

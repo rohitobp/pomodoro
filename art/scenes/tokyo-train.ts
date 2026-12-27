@@ -1,10 +1,9 @@
 import { sittingCat } from "../lib/actors";
-import { SceneArt, addBaked, addDigits } from "../lib/atlas";
+import { SceneArt, addBaked } from "../lib/atlas";
 import { bake, halo } from "../lib/bake";
 import { skyline } from "../lib/city";
 import { type RGB, bayer4, clamp, hex, mix, mul, ramp, smooth, toLinear } from "../lib/color";
-import { numerals } from "../lib/digits";
-import { text, textWidth } from "../lib/font";
+import { bigText, text, textWidth } from "../lib/font";
 import { fbm, hash2, rng } from "../lib/noise";
 import { Px, glow } from "../lib/px";
 import { guitarCase, reader, sleeper } from "../lib/riders";
@@ -507,7 +506,14 @@ export async function compose(q: Quality): Promise<SceneArt> {
   art.add("exit", exit.img, { trim: false });
 
   // ── screen above the doors ──
-  addDigits(art, numerals(29, 5, (_, y) => (y < 10 ? hex("#ffffff") : y < 20 ? hex("#eef4ff") : hex("#cfe0ff")), { width: 21 }));
+  const stop = (jp: string, en: string) => {
+    const p = new Px(118, 38);
+    text(p, "s8", "つぎは", 0, 4, hex("#8fa4d8"), { gap: 0 });
+    text(p, "s8", "NEXT", 0, 16, hex("#8fa4d8"), { gap: 1 });
+    p.blit(bigText("s12", jp, (_, y) => (y < 12 ? hex("#ffffff") : hex("#dbe6ff")), { gap: 1 }), 32, 0);
+    return text(p, "s8", en, 34, 28, hex("#b8c8f0"), { gap: 2 });
+  };
+  art.add("wordFocus", stop("夜明け", "YOAKE"), { trim: false }).add("wordShort", stop("茶屋町", "CHAYAMACHI"), { trim: false }).add("wordLong", stop("星ヶ丘", "HOSHIGAOKA"), { trim: false });
   const tag = (jp: string, en: string, c: RGB) => {
     const p = new Px(46, LCD.h).rect(0, 0, 46, LCD.h, (_, y) => mul(c, y < 1 ? 1.35 : y > LCD.h - 3 ? 0.7 : 1));
     text(p, "s12", jp, 23, 11, hex("#ffffff"), { align: "center", gap: 2, bold: true });

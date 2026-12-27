@@ -98,7 +98,7 @@ export class Batch {
   private quad: WebGLBuffer;
   private u: Record<"view" | "atlas" | "time" | "origin", WebGLUniformLocation | null>;
   private tex: WebGLTexture;
-  view: View = { w: 1, h: 1, x: 0, y: 0, sx: 0, sy: 0 };
+  view: View = { w: 1, h: 1, x: 0, y: 0 };
 
   /** `prog` is VERT and FRAG, already built. It belongs to the stage, which uses it for every scene. */
   constructor(private gl: WebGL2RenderingContext, private prog: WebGLProgram, readonly meta: SceneMeta, image: TexImageSource) {
@@ -142,36 +142,36 @@ export class Batch {
     d[i++] = fx; d[i++] = p1; d[i++] = p2; d[i] = p3;
   }
 
-  /** Scene to screen position for a layer. `par` is how strongly the layer follows the pointer. */
-  sx(x: number, par = 1) { return Math.floor(x - this.view.x - this.view.sx * par); }
-  sy(y: number, par = 1) { return Math.floor(y - this.view.y - this.view.sy * par); }
+  /** Scene to screen position. */
+  sx(x: number) { return Math.floor(x - this.view.x); }
+  sy(y: number) { return Math.floor(y - this.view.y); }
 
   /** Draw an image of the atlas at its own place in the scene, optionally moved by (dx, dy). */
-  layer(name: string, par = 1, o: DrawOpts = {}, dx = 0, dy = 0) {
+  layer(name: string, o: DrawOpts = {}, dx = 0, dy = 0) {
     const f = this.meta.frames[name];
-    if (f) this.image(f, this.sx(f[4] + dx, par), this.sy(f[5] + dy, par), o);
+    if (f) this.image(f, this.sx(f[4] + dx), this.sy(f[5] + dy), o);
   }
 
   /** Draw a sprite with its top-left at a scene position. */
-  sprite(name: string, x: number, y: number, o: DrawOpts = {}, par = 1) {
+  sprite(name: string, x: number, y: number, o: DrawOpts = {}) {
     const f = this.meta.frames[name];
-    if (f) this.image(f, this.sx(x, par), this.sy(y, par), o);
+    if (f) this.image(f, this.sx(x), this.sy(y), o);
   }
 
   /** Draw a piece of a sprite: `u`, `v`, `w`, `h` are in pixels of the image. Doors use it to slide into a wall. */
-  part(name: string, x: number, y: number, u: number, v: number, w: number, h: number, o: DrawOpts = {}, par = 1) {
+  part(name: string, x: number, y: number, u: number, v: number, w: number, h: number, o: DrawOpts = {}) {
     const f = this.meta.frames[name];
-    if (f && w > 0 && h > 0) this.image([f[0] + u, f[1] + v, w, h], this.sx(x, par), this.sy(y, par), o);
+    if (f && w > 0 && h > 0) this.image([f[0] + u, f[1] + v, w, h], this.sx(x), this.sy(y), o);
   }
 
   /** Repeat an image sideways across the whole view, moved by `offset` pixels. */
-  loop(name: string, y: number, offset: number, par = 1, o: DrawOpts = {}) {
+  loop(name: string, y: number, offset: number, o: DrawOpts = {}) {
     const f = this.meta.frames[name];
     if (!f) return;
-    const shift = offset + this.view.x + this.view.sx * par;
+    const shift = offset + this.view.x;
     const w = f[2];
     let x = -(((Math.floor(shift) % w) + w) % w);
-    for (; x < this.view.w; x += w) this.image(f, x, this.sy(y, par), o);
+    for (; x < this.view.w; x += w) this.image(f, x, this.sy(y), o);
   }
 
   private image(f: readonly number[], x: number, y: number, o: DrawOpts) {
@@ -183,8 +183,8 @@ export class Batch {
   }
 
   /** Plain rectangle at a scene position. Colour channels are 0..1. */
-  rect(x: number, y: number, w: number, h: number, r: number, g: number, b: number, a = 1, add = false, par = 1) {
-    this.push(this.sx(x, par), this.sy(y, par), w, h, 0, 0, 0, 0, r, g, b, add ? -a : a, 0, 0, 0, 0);
+  rect(x: number, y: number, w: number, h: number, r: number, g: number, b: number, a = 1, add = false) {
+    this.push(this.sx(x), this.sy(y), w, h, 0, 0, 0, 0, r, g, b, add ? -a : a, 0, 0, 0, 0);
   }
 
   /** Plain rectangle in screen art pixels (weather). */

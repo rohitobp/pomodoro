@@ -8,14 +8,15 @@ import type { World } from "@/content/worlds";
 import { type AppText, type Locale, fill } from "@/i18n";
 import { askMe, signed, useAccess } from "@/state/me";
 import { useStore } from "@/state/persisted";
-import { DOCK, pickScene, prefs } from "@/state/prefs";
+import { pickScene, prefs } from "@/state/prefs";
 import { setSound, sound } from "@/state/sound";
-import { clockText, remaining } from "@/timer/core";
+import { remaining } from "@/timer/core";
 import type { SceneId } from "@/scenes/registry";
 import { actions, onFinish, runClock, signal, timer, where } from "@/timer/service";
 import { useVisits } from "@/level/visit";
 import { AccountPanel, type Return, type Tab } from "./Account";
 import { Backdrop } from "./Backdrop";
+import { Clock, timeLeft } from "./Clock";
 import { Provide } from "./context";
 import { Dock } from "./Dock";
 import { useCalm, useFullscreen, useHotkeys, useIdle, useSound, useWakeLock } from "./hooks";
@@ -25,6 +26,7 @@ import { ProfilePanel } from "./ProfilePanel";
 import { ScenesPanel, WorldsPanel } from "./ScenesPanel";
 import { SettingsPanel } from "./SettingsPanel";
 import { type Part, SoundPanel } from "./SoundPanel";
+import { StatsPanel } from "./StatsPanel";
 import { type PanelName, TopBar } from "./TopBar";
 import { Tour, toured } from "./Tour";
 import type { TurnEvent } from "./Turn";
@@ -32,7 +34,7 @@ import s from "./world.module.css";
 
 const Turn = dynamic(() => import("./Turn").then((m) => m.Turn));
 
-export function WorldApp({ world, locale, text, script, about }: { world: World; locale: Locale; text: AppText; script: string; about: string }) {
+export function WorldApp({ world, locale, text, script }: { world: World; locale: Locale; text: AppText; script: string }) {
   const p = useStore(prefs);
   const run = useStore(timer, (t) => t.run);
   const phase = useStore(timer, (t) => t.phase);
@@ -95,7 +97,7 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
     if (toured.get()) return;
     // once, when the scene has had time to appear, and never in the middle of something
     const wait = setTimeout(() => {
-      if (timer.get().run !== "idle" || location.search.includes("account=") || document.querySelector('[role="dialog"]') || scrollY > 80) return;
+      if (timer.get().run !== "idle" || location.search.includes("account=") || document.querySelector('[role="dialog"]')) return;
       toured.set(true);
       setTour(0);
     }, 1200);
@@ -148,7 +150,7 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
   return (
     <Provide value={here}>
       <div ref={view} className={s.view} data-world={world} data-phase={phase} data-run={run} data-hidden={idle || undefined} data-open={panel ?? undefined}>
-        <Backdrop world={world} id={scene} signal={signal} calm={calm} onClock={actions.toggle} clockLabel={running ? text.dock.clockPause : text.dock.clockStart} note={text.fallback} />
+        <Backdrop id={scene} signal={signal} calm={calm} note={text.fallback} />
         <div className={s.shadeTop} />
         <div className={s.shadeBottom} />
         {turn && <Turn key={turn.at} turn={turn} calm={calm} dock={foot} onDone={() => setTurn(null)} />}
@@ -162,18 +164,18 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
           <div className={s.side} key={panel}>
             {panel === "sound" && <SoundPanel scene={scene} part={part} onPart={setPart} onClose={close} />}
             {panel === "scenes" && <ScenesPanel current={scene} access={access} onJoin={(id) => toAccount("join", id)} onClose={close} />}
+            {panel === "stats" && <StatsPanel onClose={close} />}
             {panel === "level" && <LevelPanel onBack={() => go("profile")} onClose={close} />}
             {panel === "profile" && <ProfilePanel onGo={go} onAccount={toAccount} onClose={close} />}
             {panel === "account" && <AccountPanel tab={tab} back={back} scene={want && want.split("/")[1]} onIn={inside} onBack={() => go("profile")} onClose={close} />}
             {panel === "settings" && <SettingsPanel moving={moving} onTour={() => { setPanel(null); setTour(0); }} onClose={close} />}
-            {panel === "worlds" && <WorldsPanel onClose={close} />}
+            {panel === "worlds" && <WorldsPanel onScenes={() => go("scenes")} onClose={close} />}
           </div>
         )}
         {/* it steps aside while a panel is open and goes on afterwards */}
         {tour !== null && !panel && <Tour step={tour} onStep={setTour} onEnd={() => setTour(null)} />}
-        <a href="#about" className={s.about} hidden={p.dock !== DOCK && (p.dock.x !== DOCK.x || p.dock.y !== DOCK.y)}>
-          {about}
-        </a>
+        {/* what is left of the clock when the controls are hidden */}
+        <Clock text={text} className={s.mini} />
         <TimeLeft text={text} />
         <p role="status" className="sr-only">
           {said}
@@ -201,14 +203,14 @@ function TimeLeft({ text }: { text: AppText }) {
   return <p ref={ref} role="timer" className="sr-only" />;
 }
 
-/** Shows the time left in the browser tab while a session is under way. */
+/** Shows the time left in the browser tab while a session is under way, in the way chosen for the clock. */
 function useTitle(text: AppText, locale: Locale) {
   useEffect(() => {
     const own = document.title;
     let mine = "";
     const put = () => {
       const t = timer.get();
-      const next = t.run === "idle" ? own : `${clockText(remaining(t, Date.now()))} ${text.phases[t.phase]}`;
+      const next = t.run === "idle" ? own : `${timeLeft(prefs.get().clock, text)} ${text.phases[t.phase]}`.trim();
       if (next === mine) return;
       mine = next;
       document.title = next;

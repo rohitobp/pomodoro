@@ -1,9 +1,8 @@
 import * as A from "../lib/actors";
-import { SceneArt, addDigits } from "../lib/atlas";
+import { SceneArt } from "../lib/atlas";
 import { spark } from "../lib/bits";
 import { skyline, train } from "../lib/city";
 import { type RGB, bayer4, hex, mix, mul, ramp, smooth } from "../lib/color";
-import { numerals } from "../lib/digits";
 import { text } from "../lib/font";
 import { girl } from "../lib/girl";
 import * as N from "../lib/nature";
@@ -209,14 +208,6 @@ export async function compose(q: Quality): Promise<SceneArt> {
   }
   art.frames("cat", Array.from({ length: 8 }, (_, f) => A.sittingCat(hex("#241536"), hex("#ff9a5e"), f)));
 
-  const face = (x: number, y: number) => (y < 20 ? hex("#fffaf0") : y < 38 ? hex("#ffeed8") : hex("#ffdcc0"));
-  addDigits(art, numerals(56, 10, face, { width: 37, pad: 3, shadow: { dx: 2, dy: 2, c: hex("#8a2f6e") } }));
-  const mark = (en: string, jp: string) => {
-    const p = new Px(120, 16);
-    for (const [d, c] of [[1, hex("#8a2f6e")], [0, hex("#fff2e0")]] as const) { text(p, "s12", jp, 34 + d, 1 + d, c, { align: "center", gap: 2 }); text(p, "s12", en, 82 + d, 1 + d, c, { align: "center", gap: 2, bold: true }); }
-    return p;
-  };
-  art.add("phaseFocus", mark("FOCUS", "集中"), { trim: false }).add("phaseShort", mark("BREAK", "休憩"), { trim: false }).add("phaseLong", mark("REST", "休息"), { trim: false });
 
   art.add("pole", pole(), { x: 60, y: 0 });
   const wires = new Px(W, 240);

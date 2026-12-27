@@ -175,9 +175,9 @@ export async function arrive() {
 }
 
 /** Orders for the part of the server that handles sign-in. */
-export async function post(what: string, body: object = {}): Promise<{ ok: true; body: { url?: string } } | { ok: false; code: string }> {
+export async function post(what: string, body: object = {}): Promise<{ ok: true; body: { url?: string; token?: string | null } } | { ok: false; code: string }> {
   const r = await fetch(`/api/auth/${what}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
-  const json = (await r?.json().catch(() => null)) as { url?: string; code?: string } | null;
+  const json = (await r?.json().catch(() => null)) as { url?: string; token?: string | null; code?: string } | null;
   return r?.ok ? { ok: true, body: json ?? {} } : { ok: false, code: r?.status === 429 ? "TOO_MANY" : (json?.code ?? "OTHER") };
 }
 

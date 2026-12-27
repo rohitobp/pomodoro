@@ -30,15 +30,15 @@ test("if the worker does not load, the page draws the scene", async ({ page, tro
   expect(await page.locator("[data-state] canvas").first().evaluate((c: HTMLCanvasElement) => !!c.getContext("webgl2"))).toBe(true);
 });
 
-test("without a graphics card there is a picture with the time on it, and the timer works", async ({ page }) => {
+test("without a graphics card there is a still picture, and the timer works", async ({ page }) => {
   await page.addInitScript(() => {
     delete (HTMLCanvasElement.prototype as Partial<HTMLCanvasElement>).transferControlToOffscreen;
     HTMLCanvasElement.prototype.getContext = () => null;
   });
   await open(page, "/tokyo", "failed");
-  await expect(page.locator("[data-clock]")).toHaveText("25:00");
+  await expect(page.locator("[data-dock] [data-time]")).toHaveText("25:00");
   await page.getByRole("button", { name: "Start", exact: true }).click();
-  await expect(page.locator("[data-clock]")).toHaveText(/24:5\d/);
+  await expect(page.locator("[data-dock] [data-time]")).toHaveText(/24:5\d/);
 });
 
 test("the scene comes back when the browser takes the graphics card away for a moment", async ({ page, trouble }) => {

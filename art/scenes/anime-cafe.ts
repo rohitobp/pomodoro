@@ -1,11 +1,10 @@
 import { sittingCat } from "../lib/actors";
-import { SceneArt, addBaked, addDigits } from "../lib/atlas";
+import { SceneArt, addBaked } from "../lib/atlas";
 import { bake } from "../lib/bake";
 import { puffs } from "../lib/bits";
 import { cup, pantry } from "../lib/coffee";
 import { type RGB, bayer4, clamp, hex, mix, mul, ramp, smooth } from "../lib/color";
 import { rooftiles, sunlight } from "../lib/daylight";
-import { numerals } from "../lib/digits";
 import { text } from "../lib/font";
 import { cafeChair, house, roundTable, wainscot } from "../lib/furniture";
 import { potted, vine } from "../lib/house";
@@ -65,7 +64,7 @@ function windowWall(): Px {
       } else if (inside({ ...s, r: (s.r + 10) as never, top: (s.top - 10) as never, sill: (s.sill + 8) as never }, x, y)) p.set(X, Y, mul(TIMBER, y > s.sill + 2 ? 1.35 : 0.9 + hash2(x >> 2, y >> 3, 4) * 0.2));
     }
   }
-  // stained glass in the middle arch: leaded pieces round a quiet field for the numerals
+  // stained glass in the middle arch: leaded pieces round a quiet field for the cup
   const m = WINDOWS[0];
   const deep = ramp("#123a52", "#16465e", "#1a5068");
   const rim = ramp("#e8a03a", "#d8584a", "#5aa86a", "#f0c860", "#3a8aa8");
@@ -273,8 +272,16 @@ export async function compose(q: Quality): Promise<SceneArt> {
   beam.each((x, y) => { let v = 0; for (const [a, wd] of [[10, 96], [180, 170], [420, 110]] as const) { const u = (x - a - y * 0.42) / wd; if (u > 0 && u < 1) v += Math.sin(u * Math.PI) ** 0.6 * (1 - y / 330) * smooth(0, 30, y); } if (v * 0.7 > bayer4(x, y)) beam.set(x, y, [26, 22, 13]); });
   art.add("beam", beam, { trim: false });
 
-  // numerals of yellow glass
-  addDigits(art, numerals(38, 6, (x, y) => mix(y < 13 ? hex("#fffbe0") : y < 26 ? hex("#ffeca0") : hex("#ffc85a"), hex("#ffffff"), hash2(x >> 2, y >> 2, 4) * 0.3), { width: 26, pad: 1, outline: hex("#140f10") }));
+  // a steaming cup of yellow glass
+  const lead = hex("#140f10");
+  const cup = new Px(96, 58);
+  const pane = (x: number, y: number) => mix(y < 30 ? hex("#fff3c0") : y < 40 ? hex("#ffdc80") : hex("#f4ab48"), hex("#ffffff"), hash2(x >> 2, y >> 2, 4) * 0.3);
+  cup.ellipse(48, 52, 40, 5, lead).ellipse(48, 51.5, 38, 3.4, hex("#e8f4e8"));
+  cup.ellipse(74, 35, 11, 9, lead).ellipse(74, 35, 8.5, 6.8, pane).ellipse(74, 35, 5.4, 4, lead);
+  cup.poly([[20, 23], [74, 23], [72, 37], [62, 49], [32, 49], [22, 37]], lead).poly([[22, 25], [72, 25], [70, 36], [61, 47], [33, 47], [24, 36]], pane);
+  cup.rect(46, 25, 1, 22, lead).rect(23, 34, 48, 1, lead).ellipse(47, 25, 25, 3.4, lead).ellipse(47, 25, 23, 2, hex("#8a4a2a"));
+  for (const [sx, s] of [[34, 0], [47, 1.4], [60, 2.8]] as const) for (let y = 1; y < 19; y++) { const x = Math.round(sx + Math.sin(y / 3.4 + s) * 3); cup.rect(x - 1, y, 4, 1, lead).rect(x, y, 2, 1, hex("#e4f6ff")); }
+  art.add("cup", cup, { trim: false });
   const mark = (jp: string, en: string, c: RGB) => { const p = new Px(120, 14); for (const [d, k] of [[1, hex("#0c1a22")], [0, c]] as const) { text(p, "s10", jp, 36 + d, 1 + d, k, { align: "center", gap: 3 }); text(p, "s10", en, 82 + d, 1 + d, k, { align: "center", gap: 2 }); } return p; };
   art.add("phaseFocus", mark("集中", "FOCUS", hex("#ffb08a")), { trim: false }).add("phaseShort", mark("休憩", "BREAK", hex("#a8f0c8")), { trim: false }).add("phaseLong", mark("休息", "REST", hex("#b8d8ff")), { trim: false });
   return art;

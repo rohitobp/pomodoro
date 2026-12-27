@@ -1,11 +1,10 @@
 import { crowd, sittingCat, walker } from "../lib/actors";
-import { SceneArt, addBaked, addDigits } from "../lib/atlas";
+import { SceneArt, addBaked } from "../lib/atlas";
 import { bake } from "../lib/bake";
 import { puffs } from "../lib/bits";
 import { mast, skyline } from "../lib/city";
 import { type RGB, hex, mix, mul, ramp, smooth } from "../lib/color";
-import { numerals } from "../lib/digits";
-import { text } from "../lib/font";
+import { bigText, text } from "../lib/font";
 import * as N from "../lib/nature";
 import { fbm, hash2, rng } from "../lib/noise";
 import { Px, glow } from "../lib/px";
@@ -142,8 +141,9 @@ export async function compose(q: Quality): Promise<SceneArt> {
   art.add("pagoda", five.img.clone().map((c) => mul(mix(c, hex("#3a3478"), 0.45), 0.62)), { x: 66, y: 118, trim: false }).add("pagodaLit", warm.blit(lit, 0, 0), { x: 66, y: 118, trim: false });
   art.add("trees", N.treeline(W, 60, { seed: 6, tones: ramp("#241c48", "#2f2656", "#3a2f62"), kind: "round", min: 18, max: 46, step: 7, ground: () => 58 }), { x: 0, y: 300 });
 
-  const d = numerals(46, 9, (x, y) => mul(hex("#1c0a10"), 1 + (hash2(x, y >> 1, 2) > 0.8 ? 0.4 : 0)), { width: 31, pad: 2, outline: hex("#ffe9c0") });
-  addDigits(art, d);
+  // one large character on the lantern: purpose, tea, dream
+  const brush = (s: string) => bigText("s12", s, (x, y) => mul(hex("#1c0a10"), 1 + (hash2(x, y >> 1, 2) > 0.8 ? 0.4 : 0)), { times: 2, pad: 2, outline: hex("#ffe9c0") });
+  art.add("wordFocus", brush("志"), { trim: false }).add("wordShort", brush("茶"), { trim: false }).add("wordLong", brush("夢"), { trim: false });
   const mark = (jp: string, en: string) => { const p = new Px(120, 14); text(p, "s12", jp, 34, 1, hex("#1c0a10"), { align: "center", gap: 4 }); text(p, "s12", en, 82, 1, hex("#1c0a10"), { align: "center", gap: 3 }); return p; };
   art.add("phaseFocus", mark("集中", "FOCUS"), { trim: false }).add("phaseShort", mark("休憩", "BREAK"), { trim: false }).add("phaseLong", mark("休息", "REST"), { trim: false });
   const names = [..."福寿桜月花雪竹松梅鶴空海星風光夢"];

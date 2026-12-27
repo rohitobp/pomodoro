@@ -121,7 +121,7 @@ export function drift(b: Batch, c: SceneCtx, o: { n: number; colors: readonly Rg
 }
 
 /** Fireflies or embers that wander and pulse. */
-export function motes(b: Batch, c: SceneCtx, o: { n: number; color: Rgb; box: readonly [number, number, number, number]; seed?: number; rise?: number; a?: number; glow?: string; speed?: number; par?: number }) {
+export function motes(b: Batch, c: SceneCtx, o: { n: number; color: Rgb; box: readonly [number, number, number, number]; seed?: number; rise?: number; a?: number; glow?: string; speed?: number }) {
   const [bx, by, bw, bh] = o.box;
   const s = o.seed ?? 40;
   const sp = o.speed ?? 1;
@@ -132,59 +132,50 @@ export function motes(b: Batch, c: SceneCtx, o: { n: number; color: Rgb; box: re
     const y = by + (((rand(i, s + 4) * bh + Math.sin(c.t * 0.43 * sp + p * 1.7) * 12 - rise) % bh) + bh) % bh;
     const edge = o.rise ? ramp(0, 0.25, (y - by) / bh) : 1;
     const pulse = clamp01(0.5 + 0.7 * Math.sin(c.t * (1.1 + rand(i, s + 5)) * sp + p)) * (o.a ?? 1) * edge;
-    if (o.glow) b.sprite(o.glow, x - 7, y - 7, { add: true, a: pulse * 0.8, tint: o.color }, o.par ?? 1);
-    b.rect(x, y, 1, 1, ...o.color, pulse, false, o.par ?? 1);
+    if (o.glow) b.sprite(o.glow, x - 7, y - 7, { add: true, a: pulse * 0.8, tint: o.color });
+    b.rect(x, y, 1, 1, ...o.color, pulse, false);
   }
 }
 
 /** Soft puffs that rise, widen and fade: steam and smoke. Needs puff0..2 in the atlas. */
-export function steam(b: Batch, c: SceneCtx, o: { x: number; y: number; n: number; rise: number; life: number; a: number; drift?: number; tint?: Rgb; seed?: number; par?: number }) {
+export function steam(b: Batch, c: SceneCtx, o: { x: number; y: number; n: number; rise: number; life: number; a: number; drift?: number; tint?: Rgb; seed?: number }) {
   for (let i = 0; i < o.n; i++) {
     const k = (c.t / o.life + i / o.n) % 1;
     const s = rand(i + Math.floor(c.t / o.life + i / o.n) * 13, o.seed ?? 60);
     const f = k < 0.3 ? 0 : k < 0.65 ? 1 : 2;
     const x = o.x + Math.sin(k * 5 + s * TAU) * 3 * k + (o.drift ?? 0) * k * k;
-    b.sprite(`puff${f}`, x - 8, o.y - o.rise * k - 8, { a: o.a * Math.sin(Math.PI * Math.min(1, k * 1.05)), tint: o.tint }, o.par ?? 1);
+    b.sprite(`puff${f}`, x - 8, o.y - o.rise * k - 8, { a: o.a * Math.sin(Math.PI * Math.min(1, k * 1.05)), tint: o.tint });
   }
 }
 
 const MARK: Record<Phase, string> = { focus: "phaseFocus", short: "phaseShort", long: "phaseLong" };
 
-/** The in-scene clock. Digits d0..d9 and dcolon come from the scene's own atlas. */
-export function clock(b: Batch, c: SceneCtx, x: number, y: number, o: DrawOpts & { gap?: number; par?: number; prefix?: string } = {}) {
-  const { gap = 2, par = 1, prefix = "d", ...draw } = o;
-  const f = b.meta.frames;
-  const names = [...c.timer.text].map((ch) => (ch === ":" ? `${prefix}colon` : `${prefix}${ch}`));
-  const total = names.reduce((s, n) => s + (f[n]?.[2] ?? 0) + gap, -gap);
-  let cx = Math.round(x - total / 2);
-  // the colon breathes once a second while the timer runs
-  const beat = c.timer.state === "running" && c.t % 1 > 0.62 ? 0.35 : 1;
-  for (const n of names) {
-    const w = f[n]?.[2] ?? 0;
-    b.sprite(n, cx, y, { ...draw, a: (draw.a ?? 1) * (n.endsWith("colon") ? beat : 1) }, par);
-    cx += w + gap;
-  }
-  return total;
+const WORD: Record<Phase, string> = { focus: "Focus", short: "Short", long: "Long" };
+
+/** The word of the phase on a sign of the scene, centred on x. The pictures come from the scene's own atlas. */
+export function word(b: Batch, c: SceneCtx, x: number, y: number, o: DrawOpts & { prefix?: string } = {}) {
+  const { prefix = "word", ...draw } = o;
+  const name = prefix + WORD[c.timer.phase];
+  b.sprite(name, Math.round(x - (b.meta.frames[name]?.[2] ?? 0) / 2), y, draw);
 }
 
 export const phaseMark = (c: SceneCtx) => MARK[c.timer.phase];
 
 /** Everything baked for one layer: the base image plus the light of each switchable group. */
-export function baked(b: Batch, name: string, groups: Record<string, number>, o: { par?: number; tint?: Record<string, Rgb>; wet?: { p1: number; p2: number; a?: number } } = {}) {
-  const par = o.par ?? 1;
-  b.layer(name, par);
-  for (const g in groups) b.layer(`${name}+${g}`, par, { add: true, a: groups[g], tint: o.tint?.[g] });
+export function baked(b: Batch, name: string, groups: Record<string, number>, o: { tint?: Record<string, Rgb>; wet?: { p1: number; p2: number; a?: number } } = {}) {
+  b.layer(name);
+  for (const g in groups) b.layer(`${name}+${g}`, { add: true, a: groups[g], tint: o.tint?.[g] });
   if (o.wet) {
     const fx = { add: true, fx: Fx.Ripple, p1: o.wet.p1, p2: o.wet.p2 } as const;
-    b.layer(`${name}~`, par, { ...fx, a: o.wet.a ?? 1 });
-    for (const g in groups) b.layer(`${name}~${g}`, par, { ...fx, a: groups[g] * (o.wet.a ?? 1), tint: o.tint?.[g] });
+    b.layer(`${name}~`, { ...fx, a: o.wet.a ?? 1 });
+    for (const g in groups) b.layer(`${name}~${g}`, { ...fx, a: groups[g] * (o.wet.a ?? 1), tint: o.tint?.[g] });
   }
 }
 
 /** Light bleeding into the air around lamps. */
-export function halos(b: Batch, groups: Record<string, number>, o: { par?: number; tint?: Record<string, Rgb>; a?: number } = {}) {
-  b.layer("glow+static", o.par ?? 1, { add: true, a: o.a ?? 1 });
-  for (const g in groups) b.layer(`glow+${g}`, o.par ?? 1, { add: true, a: groups[g] * (o.a ?? 1), tint: o.tint?.[g] });
+export function halos(b: Batch, groups: Record<string, number>, o: { tint?: Record<string, Rgb>; a?: number } = {}) {
+  b.layer("glow+static", { add: true, a: o.a ?? 1 });
+  for (const g in groups) b.layer(`glow+${g}`, { add: true, a: groups[g] * (o.a ?? 1), tint: o.tint?.[g] });
 }
 
 /** Something that crosses the scene from time to time. Returns null while it is away. */
@@ -205,23 +196,22 @@ export function passing(t: number, o: { every: number; speed: number; from: numb
  */
 export function conveyor(width: number, pick: (i: number) => string) {
   const seen = new Map<number, string>();
-  return (b: Batch, y: number, offset: number, o: DrawOpts & { par?: number; fresh?: boolean } = {}) => {
-    const { par = 1, fresh, ...draw } = o;
+  return (b: Batch, y: number, offset: number, o: DrawOpts & { fresh?: boolean } = {}) => {
+    const { fresh, ...draw } = o;
     if (fresh) seen.clear();
-    const left = offset + b.view.x + b.view.sx * par;
+    const left = offset + b.view.x;
     const first = Math.floor(left / width);
     for (const k of seen.keys()) if (k < first) seen.delete(k);
     for (let i = first; i * width < left + b.view.w + 1; i++) {
       let n = seen.get(i);
       if (!n) seen.set(i, (n = pick(i)));
-      b.sprite(n, i * width - offset, y, draw, par);
+      b.sprite(n, i * width - offset, y, draw);
     }
   };
 }
 
 /** Fireworks far away over the city. Every burst is computed from the clock, so nothing has to be stored. */
-export function fireworks(b: Batch, c: SceneCtx, o: { x: number; y: number; w: number; h: number; ground: number; every: number; a: number; colors: readonly Rgb[]; par?: number; seed?: number }) {
-  const par = o.par ?? 0.2;
+export function fireworks(b: Batch, c: SceneCtx, o: { x: number; y: number; w: number; h: number; ground: number; every: number; a: number; colors: readonly Rgb[]; seed?: number }) {
   const s = o.seed ?? 500;
   for (let lane = 0; lane < 3; lane++) {
     const u = c.t / o.every + lane / 3;
@@ -236,7 +226,7 @@ export function fireworks(b: Batch, c: SceneCtx, o: { x: number; y: number; w: n
     if (local < rise) {
       const k = 1 - (1 - local / rise) ** 2;
       const y = o.ground + (cy - o.ground) * k;
-      for (let i = 0; i < 6; i++) b.rect(cx + Math.sin((y + i * 3) * 0.12) * 1.2, y + i * 3, 1, 3, 1, 0.85, 0.6, o.a * (1 - i / 6) * 0.8, true, par);
+      for (let i = 0; i < 6; i++) b.rect(cx + Math.sin((y + i * 3) * 0.12) * 1.2, y + i * 3, 1, 3, 1, 0.85, 0.6, o.a * (1 - i / 6) * 0.8, true);
       continue;
     }
     const age = local - rise;
@@ -245,7 +235,7 @@ export function fireworks(b: Batch, c: SceneCtx, o: { x: number; y: number; w: n
     const size = 34 + rand(id, s + 4) * 26;
     const grow = 1 - Math.exp(-age * 3.2);
     const fade = ramp(life, 0.7, age);
-    if (age < 0.22) b.sprite("puffLight", cx - 26, cy - 26, { add: true, a: o.a * (1 - age / 0.22), tint: col }, par);
+    if (age < 0.22) b.sprite("puffLight", cx - 26, cy - 26, { add: true, a: o.a * (1 - age / 0.22), tint: col });
     const n = 46;
     for (let i = 0; i < n; i++) {
       const inner = i % 3 === 0;
@@ -257,7 +247,7 @@ export function fireworks(b: Batch, c: SceneCtx, o: { x: number; y: number; w: n
         const x = cx + Math.cos(a) * size * z * g * (inner ? 0.55 : 1);
         const y = cy + Math.sin(a) * size * z * g * (inner ? 0.55 : 1) + age * age * 7;
         const blink = age > 1.1 && rand(i + Math.floor(age * 14), id) < 0.45 ? 0 : 1;
-        b.rect(x, y, tail ? 1 : 2, tail ? 1 : 2, ...q, o.a * fade * blink * (tail ? 0.45 / tail : 1), true, par);
+        b.rect(x, y, tail ? 1 : 2, tail ? 1 : 2, ...q, o.a * fade * blink * (tail ? 0.45 / tail : 1), true);
       }
     }
   }

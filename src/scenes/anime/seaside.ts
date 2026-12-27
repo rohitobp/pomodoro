@@ -1,5 +1,5 @@
 import type { Batch } from "@/engine/batch";
-import { baked, clamp01, clock, drift, mixN, passing, phaseMark, ramp, rand } from "@/engine/effects";
+import { baked, clamp01, drift, mixN, passing, ramp, rand } from "@/engine/effects";
 import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/anime/seaside.json";
 
@@ -17,7 +17,7 @@ const wire = (x: number) => { const t = (x + 10) / 562; return 138 + 84 * t + 11
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  clock: { x: 308, y: 104, w: 184, h: 67 },
+  keep: { x: 308, y: 104, w: 184, h: 67 },
   look: { x: 400, y: 260 },
   lookTall: { x: 400, y: 250 },
   create(b: Batch): LiveScene {
@@ -39,22 +39,22 @@ const scene: SceneModule = {
         const late = ramp(0.45, 1, arc);
         const warm = (k = 1): [number, number, number] => [1, mixN(1, 0.94, late * k), mixN(1, 0.84, late * k)];
 
-        b.layer("sky", 0.02, { tint: [mixN(1, 1.06, late), 1, mixN(1, 0.94, late)] });
-        b.loop("wisps", 66, t * 1.2, 0.03, { a: 0.75 });
-        b.layer("heapL", 0.05, { tint: warm() }, 0, (1 - arc) * 44);
-        b.layer("heap", 0.06, { tint: warm() }, 0, (1 - arc) * 100);
-        if (rest > 0.02) b.sprite("bow", 412 - 286, 46, { a: rest * (0.94 + 0.06 * Math.sin(t * 0.7)) }, 0.07);
-        b.loop("lowClouds", 262, t * 1.6, 0.07, { a: 0.95, tint: warm() });
+        b.layer("sky", { tint: [mixN(1, 1.06, late), 1, mixN(1, 0.94, late)] });
+        b.loop("wisps", 66, t * 1.2, { a: 0.75 });
+        b.layer("heapL", { tint: warm() }, 0, (1 - arc) * 44);
+        b.layer("heap", { tint: warm() }, 0, (1 - arc) * 100);
+        if (rest > 0.02) b.sprite("bow", 412 - 286, 46, { a: rest * (0.94 + 0.06 * Math.sin(t * 0.7)) });
+        b.loop("lowClouds", 262, t * 1.6, { a: 0.95, tint: warm() });
 
-        b.layer("isle", 0.09, { tint: warm(0.6) });
-        b.layer("cape", 0.1, { tint: warm(0.6) });
-        b.sprite("ship", mixN(316, 604, arc), 288 + Math.sin(t * 0.8) * 0.6, { tint: warm(0.6) }, 0.1);
-        b.layer("sea", 0.1, { tint: warm(0.8) });
-        b.layer("glitter", 0.1, { fx: Fx.Shimmer, p1: 2.2, p2: 0.62, a: 0.85 });
-        for (const [i, [x, y]] of ([[628, 303], [492, 308]] as const).entries()) b.sprite(`sail${i}`, x + Math.sin(t * 0.05 + i * 3) * 24, y + Math.round(Math.sin(t * 1.1 + i)), {}, 0.12);
+        b.layer("isle", { tint: warm(0.6) });
+        b.layer("cape", { tint: warm(0.6) });
+        b.sprite("ship", mixN(316, 604, arc), 288 + Math.sin(t * 0.8) * 0.6, { tint: warm(0.6) });
+        b.layer("sea", { tint: warm(0.8) });
+        b.layer("glitter", { fx: Fx.Shimmer, p1: 2.2, p2: 0.62, a: 0.85 });
+        for (const [i, [x, y]] of ([[628, 303], [492, 308]] as const).entries()) b.sprite(`sail${i}`, x + Math.sin(t * 0.05 + i * 3) * 24, y + Math.round(Math.sin(t * 1.1 + i)));
 
-        baked(b, "far", {}, { par: 0.8 });
-        if (near) b.sprite("train", tx, 303 + (Math.sin(t * 9) > 0.7 ? 1 : 0), { flipX: lap % 2 === 1 }, 0.82);
+        baked(b, "far", {});
+        if (near) b.sprite("train", tx, 303 + (Math.sin(t * 9) > 0.7 ? 1 : 0), { flipX: lap % 2 === 1 });
         b.layer("main");
 
         // level crossing: the bars come down before the train and the lamps take turns
@@ -80,11 +80,11 @@ const scene: SceneModule = {
         const nap = `nap${breath + tail}`;
         b.sprite(nap, 507 + b.meta.frames[nap][4], 321 + b.meta.frames[nap][5]);
 
-        b.layer("wires", 1.02);
+        b.layer("wires");
         for (let i = 0; i < Math.min(8, timer.done); i++) {
           const x = SWALLOWS[i];
           const look = rand(Math.floor(t / 3.1 + i * 0.37), 7 + i) > 0.5 ? 0 : 1;
-          b.sprite(`swallow${look}`, x - 5, wire(x) - 10 - (rand(Math.floor(t * 2 + i), 19) > 0.95 ? 1 : 0), {}, 1.02);
+          b.sprite(`swallow${look}`, x - 5, wire(x) - 10 - (rand(Math.floor(t * 2 + i), 19) > 0.95 ? 1 : 0));
         }
 
         // gulls ride the wind over the bay
@@ -93,18 +93,10 @@ const scene: SceneModule = {
           const x = 520 + Math.cos(a) * (110 + i * 16);
           const y = 226 + Math.sin(a * 1.3) * 30 + i * 6;
           const beat = Math.sin(t * 0.6 + i * 2) > 0.2 ? Math.floor(t * 6 + i) % 4 : 1;
-          b.sprite(`gull${beat}`, x, y, { flipX: Math.sin(a) > 0 }, 0.4);
+          b.sprite(`gull${beat}`, x, y, { flipX: Math.sin(a) > 0 });
         }
 
-        clock(b, c, 400, 104, { gap: -5, par: 0.08, tint: warm(0.5) });
-        for (let i = 0; i < 6; i++) {
-          const k = (t / 7 + i / 6) % 1;
-          const s = Math.floor(t / 7 + i / 6) * 11 + i;
-          b.sprite(`bit${Math.min(3, Math.floor(k * 4))}`, 330 + rand(s, 3) * 140 + k * 30, 110 + rand(s, 4) * 52 - k * 6, { a: Math.sin(Math.PI * k) * 0.9 }, 0.08);
-        }
-        b.sprite(phaseMark(c), 340, 178, {}, 0.08);
-
-        b.layer("branch", 1.25, { fx: Fx.Sway, p1: 4 + rest * 2, p2: -1, tint: warm(0.7) });
+        b.layer("branch", { fx: Fx.Sway, p1: 4 + rest * 2, p2: -1, tint: warm(0.7) });
         drift(b, c, { n: 9, colors: [[0.42, 0.68, 0.32], [0.6, 0.78, 0.36], [1, 0.72, 0.84]], fall: 12, wind: 150, size: 2, seed: 71, flutter: 22 });
       },
       grade({ arc, t }) {

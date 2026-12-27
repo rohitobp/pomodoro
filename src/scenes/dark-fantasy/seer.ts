@@ -1,7 +1,7 @@
 import type { Batch } from "@/engine/batch";
-import { baked, clamp01, clock, flame, halos, mixN, motes, phaseMark, rand, steam } from "@/engine/effects";
+import { baked, clamp01, flame, halos, mixN, motes, rand, steam } from "@/engine/effects";
 import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
-import meta from "@/scenes/data/dark-fantasy/wizards.json";
+import meta from "@/scenes/data/dark-fantasy/seer.json";
 
 /**
  * Three wizards smoke in the library of their tower. The smoke gathers in the window and becomes the
@@ -18,7 +18,7 @@ const HUE = 6;
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  clock: { x: 318, y: 108, w: 164, h: 58 },
+  keep: { x: 318, y: 108, w: 164, h: 58 },
   look: { x: 400, y: 262 },
   lookTall: { x: 400, y: 268 },
   create(b: Batch): LiveScene {
@@ -31,14 +31,14 @@ const scene: SceneModule = {
     return {
       draw(c) {
         const { t, timer, rest, arc } = c;
-        b.layer("sky", 0.04);
-        b.layer("stars", 0.05, { add: true, fx: Fx.Twinkle, p1: 1.4 });
+        b.layer("sky");
+        b.layer("stars", { add: true, fx: Fx.Twinkle, p1: 1.4 });
         const mx = mixN(312, 488, arc);
         const my = 236 - Math.sin(arc * Math.PI) * 14;
-        b.sprite("moonGlow", mx - 80, my - 80, { add: true }, 0.06);
-        b.sprite("moon", mx - 26, my - 26, {}, 0.06);
-        b.loop("clouds", 178, t * 2, 0.08, { a: 0.7 });
-        b.layer("hills", 0.12);
+        b.sprite("moonGlow", mx - 80, my - 80, { add: true });
+        b.sprite("moon", mx - 26, my - 26);
+        b.loop("clouds", 178, t * 2, { a: 0.7 });
+        b.layer("hills");
 
         const n = POTIONS.length;
         const awake = arc * n;
@@ -112,8 +112,6 @@ const scene: SceneModule = {
 
         // the time
         const a = timer.state === "paused" ? 0.7 : 0.97;
-        clock(b, c, 400, 105 + Math.sin(t * 0.6) * 1.2, { gap: -3, a });
-        b.sprite(phaseMark(c), 350, 172, { a: 0.95 });
 
         motes(b, c, { n: Math.round(mixN(14, 30, rest)), color: [1, 0.78, 0.46], box: [130, 120, 540, 300], seed: 15, a: 0.6, speed: 0.4 });
         motes(b, c, { n: Math.round(8 + 14 * arc), color: [0.8, 0.62, 1], box: [340, 230, 120, 90], seed: 16, a: 0.7 * g.orb, rise: 8, speed: 0.6 });

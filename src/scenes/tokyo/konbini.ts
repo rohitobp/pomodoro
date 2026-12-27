@@ -1,6 +1,6 @@
 import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import type { Batch } from "@/engine/batch";
-import { baked, clock, flame, halos, neonFlicker, passing, phaseMark, rain, rand, ramp, splashes, steam } from "@/engine/effects";
+import { baked, flame, halos, neonFlicker, passing, phaseMark, rain, ramp, rand, splashes, steam } from "@/engine/effects";
 import meta from "@/scenes/data/tokyo/konbini.json";
 
 /** Rainy night outside Yoru Mart. The rooftop sign is the timer; the street light follows the phase. */
@@ -8,7 +8,7 @@ const SIGN = { x: 218, y: 168, w: 160, h: 74 };
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  clock: SIGN,
+  keep: SIGN,
   look: { x: 398, y: 292 },
   lookTall: { x: 318, y: 262 },
   create(b: Batch): LiveScene {
@@ -18,11 +18,11 @@ const scene: SceneModule = {
         // a downpour that eases off as the session goes on
         const heavy = 1 - 0.62 * ramp(0.1, 1, arc);
 
-        b.layer("sky", 0.05);
-        b.loop("cloudsFar", 10, t * 1.6, 0.08);
-        b.loop("cloudsNear", 44, t * 3.4, 0.12);
-        b.layer("city", 0.35);
-        b.layer("beacons", 0.35, { a: 0.25 + 0.75 * ramp(0.2, 0.9, Math.sin(t * 1.5) * 0.5 + 0.5), add: true });
+        b.layer("sky");
+        b.loop("cloudsFar", 10, t * 1.6);
+        b.loop("cloudsNear", 44, t * 3.4);
+        b.layer("city");
+        b.layer("beacons", { a: 0.25 + 0.75 * ramp(0.2, 0.9, Math.sin(t * 1.5) * 0.5 + 0.5), add: true });
         rain(b, c, { n: 190, heavy, color: [0.5, 0.6, 0.85], a: 0.2, len: 7, speed: 190, seed: 3 });
 
         const go = timer.phase === "focus" ? 0 : 1;
@@ -40,7 +40,7 @@ const scene: SceneModule = {
 
         // far side of the road first: people on the pavement are behind the traffic
         baked(b, "main", g);
-        clock(b, c, SIGN.x + SIGN.w / 2, SIGN.y + 13, { gap: 3 });
+        b.sprite("ad", SIGN.x + 6, SIGN.y + 12);
         b.sprite(phaseMark(c), SIGN.x + 4, SIGN.y + SIGN.h - 20);
 
         steam(b, c, { x: 760, y: 288, n: 7, rise: 46, life: 5, a: 0.24, drift: 10 });
@@ -73,7 +73,7 @@ const scene: SceneModule = {
           b.sprite("lampRed", (flip ? p.x + 201 : p.x + 5) - 17, y + 76, { add: true, a: 0.4, fx: Fx.Ripple, p1: 2, p2: 400 });
         }
 
-        b.layer("wires", 1.25);
+        b.layer("wires");
         splashes(b, c, { n: 70, top: 374, bottom: 512, a: 0.5, heavy });
         rain(b, c, { n: 130, heavy, color: [0.66, 0.76, 0.98], a: 0.32, len: 15, speed: 330, seed: 9 });
         rain(b, c, { n: 34, heavy, color: [0.8, 0.88, 1], a: 0.4, len: 30, speed: 520, seed: 14 });

@@ -39,7 +39,7 @@ export async function accounts(page: Page, inside: boolean) {
     const put = route.request().method() !== "GET";
     const json = (body: unknown, status = 200) => route.fulfill({ status, json: body });
     if (path === "/api/me") return json({ accounts: true, google: false, mail: false, user: inside ? { email: "ana@example.com", password: true } : null, access: { account: inside, plus: false, only: [] } });
-    if (/sign-(in|up)\/email$/.test(path)) return (inside = true), json({});
+    if (/sign-(in|up)\/email$/.test(path)) return (inside = true), json({ token: "signed-in" });
     if (path.endsWith("/sign-out")) return (inside = false), json({ success: true });
     if (!inside) return json({ error: "signed-out" }, 401);
     if (path.endsWith("/settings")) return json(put ? { at: Date.now() } : null);

@@ -14,7 +14,7 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const ENTRY = `
 import { Stage } from "@/engine/stage";
 import { loaders } from "@/scenes/registry";
-let stage, canvas, timer = { text: "25:00", phase: "focus", state: "running", progress: 0.3, done: 2 };
+let stage, canvas, timer = { phase: "focus", state: "running", progress: 0.3, done: 2 };
 window.lab = {
   async open(id, w, h, whole) {
     stage?.dispose(); canvas?.remove();
@@ -34,7 +34,7 @@ window.lab = {
 };`;
 const TYPES: Record<string, string> = { ".webp": "image/webp", ".js": "text/javascript", ".html": "text/html" };
 
-export type ShotTimer = Partial<{ text: string; phase: Phase; state: RunState; progress: number; done: number }>;
+export type ShotTimer = Partial<{ phase: Phase; state: RunState; progress: number; done: number }>;
 
 export async function openLab() {
   const out = await build({ stdin: { contents: ENTRY, resolveDir: ROOT, loader: "ts" }, bundle: true, write: false, format: "esm", alias: { "@": join(ROOT, "src") }, logLevel: "error" });

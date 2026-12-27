@@ -45,8 +45,8 @@ function boot(place: typeof frame, world: string | null, all: Record<string, Ent
 export function posterScript(world: World, only = false) {
   const mine = SCENES.filter((s) => s.world === world).slice(0, only ? 1 : undefined);
   const all = Object.fromEntries(mine.map(({ id }) => {
-    const { size, clock, look, tall } = stills[id];
-    return [id, { size, clock, look, tall, poster: art(id, "poster.webp"), atlas: art(id, "atlas.webp") }];
+    const { size, rows, keep, look, tall } = stills[id];
+    return [id, { size, rows, keep, look, tall, poster: art(id, "poster.webp"), atlas: art(id, "atlas.webp") }];
   }));
   return `(${boot.toString()})(${frame.toString()},${JSON.stringify(only ? null : world)},${JSON.stringify(all)},${JSON.stringify(mine[0].id)})`.replaceAll("</", "<\\/");
 }

@@ -1,5 +1,5 @@
 import type { Batch } from "@/engine/batch";
-import { baked, clamp01, clock, drift, mixN, motes, passing, phaseMark, rand, ramp } from "@/engine/effects";
+import { baked, clamp01, drift, mixN, motes, passing, phaseMark, ramp, rand, word } from "@/engine/effects";
 import type { LiveScene, SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/anime/classroom.json";
 
@@ -13,7 +13,7 @@ const DOODLE_AT = [[592, 186], [628, 190], [664, 184], [590, 220], [628, 224], [
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  clock: { x: 418, y: 190, w: 164, h: 62 },
+  keep: { x: 418, y: 190, w: 164, h: 62 },
   look: { x: 424, y: 262 },
   lookTall: { x: 442, y: 270 },
   create(b: Batch): LiveScene {
@@ -23,14 +23,14 @@ const scene: SceneModule = {
         // white afternoon light turns to gold
         const gold = ramp(0.25, 1, arc);
         const cloud = 0.93 + 0.07 * Math.sin(t * 0.23) * Math.sin(t * 0.11 + 2);
-        b.layer("viewDay", 0.2);
-        b.layer("viewGold", 0.2, { a: gold });
+        b.layer("viewDay");
+        b.layer("viewGold", { a: gold });
         const sun = { day: (1 - gold) * cloud, gold: gold * cloud };
         baked(b, "main", sun, { wet: { p1: 0, p2: H } });
 
         // blackboard
         b.sprite("duty", 388, 186, { a: 0.8 });
-        clock(b, c, BOARD, 192, { gap: 4, a: 0.96 });
+        word(b, c, BOARD, 204, { a: 0.96 });
         b.sprite(phaseMark(c), BOARD - 62, 240, { a: 0.95 });
         const full = clamp01(arc) * DOODLE_AT.length;
         DOODLE_AT.forEach(([x, y], i) => b.sprite(`doodle${i}`, x, y, { a: 0.92 * clamp01((full - i) * 3) }));
@@ -54,11 +54,11 @@ const scene: SceneModule = {
         // paper planes, only on breaks
         if (rest > 0.4) {
           const p = passing(t, { every: 7, speed: 150, from: 60, to: 860, seed: 70, delay: 1 });
-          if (p) b.sprite(`plane${Math.floor(p.local * 5) % 4}`, p.x, 205 + Math.sin(p.local * 1.5) * 26 + p.local * 6 + (p.slot % 3) * 20, { a: rest }, 1.1);
+          if (p) b.sprite(`plane${Math.floor(p.local * 5) % 4}`, p.x, 205 + Math.sin(p.local * 1.5) * 26 + p.local * 6 + (p.slot % 3) * 20, { a: rest });
         }
         const shade: [number, number, number] = [1, mixN(1, 0.86, gold), mixN(1, 0.7, gold)];
-        b.sprite(`curtain${Math.floor(t * 5) % 8}`, 92, 92, { tint: shade }, 1.12);
-        b.sprite(`curtain${Math.floor(t * 5 + 3) % 8}`, -20, 60, { tint: shade }, 1.2);
+        b.sprite(`curtain${Math.floor(t * 5) % 8}`, 92, 92, { tint: shade });
+        b.sprite(`curtain${Math.floor(t * 5 + 3) % 8}`, -20, 60, { tint: shade });
         drift(b, c, { n: Math.round(mixN(9, 20, rest)), colors: [[1, 0.78, 0.87], [1, 0.88, 0.93], [0.98, 0.66, 0.78]], fall: 20, wind: 150, size: 2, seed: 33, flutter: 16, a: 0.95 });
       },
       grade({ arc }) {

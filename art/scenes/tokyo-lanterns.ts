@@ -1,10 +1,10 @@
-import { SceneArt, addBaked, addDigits } from "../lib/atlas";
+import { SceneArt, addBaked } from "../lib/atlas";
 import { bake } from "../lib/bake";
 import { puffs, spark } from "../lib/bits";
 import { mast, skyline } from "../lib/city";
 import { type RGB, hex, mix, mul, ramp } from "../lib/color";
 import { rooftiles, stonework, sunlight } from "../lib/daylight";
-import { neonNumerals } from "../lib/digits";
+import { neonText } from "../lib/neon";
 import { cook, diner, guest, smallCat } from "../lib/diners";
 import { text, textWidth } from "../lib/font";
 import { BOWL, HOT_SPRING, boards, corrugated, kitchenWall, potted, railing, tubes, vine } from "../lib/house";
@@ -33,7 +33,7 @@ const RY = 4.52;
 const FY = -3.2;
 const XL = px(236);
 const XR = px(524);
-/** The numerals sit left of a neon bowl; the phase is written in a gap of the frame under them. */
+/** The name sits left of a neon bowl; the phase is written in a gap of the frame under them. */
 export const SIGN = { x: 314, y: 207, w: 172, h: 59, mid: 70, gap: 76 };
 
 const PINK = hex("#ff4f9c");
@@ -291,9 +291,8 @@ export async function compose(q: Quality): Promise<SceneArt> {
   art.add("cityMid", mid.img, { x: 0, y: 222, trim: false }).add("cityMid+", mid.lights, { x: 0, y: 222, trim: false });
   art.add("cityLow", low.img, { x: 0, y: 262, trim: false }).add("cityLow+", low.lights, { x: 0, y: 262 });
 
-  const tube = neonNumerals(36, 24, 5, ramp("#ff4f9c", "#ff8fc6", "#fff0f8"), { pad: 9, reach: 4, back: hex("#12091a") });
-  addDigits(art, tube.tube);
-  addDigits(art, tube.halo, "g");
+  const tube = neonText("らーめん", [PINK, hex("#ffe4f2")], hex("#12091a"));
+  art.add("name", tube.tube, { trim: false }).add("nameGlow", tube.halo, { trim: false });
   const mark = (name: string, jp: string, en: string, c: RGB) => {
     const p = new Px(SIGN.gap - 4, 11);
     const jw = textWidth("s10", jp, 2);

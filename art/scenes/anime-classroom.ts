@@ -1,10 +1,9 @@
 import { sittingCat } from "../lib/actors";
-import { SceneArt, addBaked, addDigits } from "../lib/atlas";
+import { SceneArt, addBaked } from "../lib/atlas";
 import { bake } from "../lib/bake";
 import { type RGB, bayer4, clamp, hex, mix, mul, ramp, smooth } from "../lib/color";
 import { sunlight } from "../lib/daylight";
-import { numerals } from "../lib/digits";
-import { text } from "../lib/font";
+import { bigText, text } from "../lib/font";
 import { house } from "../lib/furniture";
 import * as N from "../lib/nature";
 import { fbm, hash2, rng } from "../lib/noise";
@@ -211,7 +210,8 @@ export async function compose(q: Quality): Promise<SceneArt> {
 
   // chalk
   const white = hex("#fbfbf0");
-  addDigits(art, numerals(42, 6, (x, y) => (hash2(x, y, 9) > 0.88 ? hex("#b8ccc0") : hash2(x >> 1, y, 4) > 0.9 ? hex("#d8e4da") : white), { width: 29 }));
+  const chalked = (s: string) => bigText("s12", s, (x, y) => (hash2(x, y, 9) > 0.88 ? hex("#b8ccc0") : hash2(x >> 1, y, 4) > 0.9 ? hex("#d8e4da") : white), { gap: 1 });
+  art.add("wordFocus", chalked("がんばろう"), { trim: false }).add("wordShort", chalked("ひとやすみ"), { trim: false }).add("wordLong", chalked("おつかれさま"), { trim: false });
   const mark = (jp: string, en: string, c: RGB) => { const p = new Px(124, 14); const f = (x: number, y: number) => mul(c, 0.84 + hash2(x, y, 6) * 0.16); text(p, "s12", jp, 36, 1, f, { align: "center", gap: 3 }); text(p, "s12", en, 86, 1, f, { align: "center", gap: 2 }); return p; };
   art.add("phaseFocus", mark("集中", "FOCUS", hex("#ffe08a")), { trim: false }).add("phaseShort", mark("休憩", "BREAK", hex("#9ae0ff")), { trim: false }).add("phaseLong", mark("休息", "REST", hex("#ffb0c4")), { trim: false });
   const cols = ramp("#ffe08a", "#ffa8bc", "#ffffff", "#9ad8ff", "#ffffff", "#ffe08a", "#ff9ab0", "#c8f0d0");

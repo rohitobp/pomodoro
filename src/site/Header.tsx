@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SITE_NAME } from "@/content/site";
 import { type Locale, appText, href } from "@/i18n";
 import type { SiteText } from "@/i18n/site";
+import { LanguageSelect } from "@/ui/LanguageSelect";
 import { Tomato } from "@/ui/Tomato";
 import { Running } from "./Running";
 import { Who } from "./Who";
@@ -9,7 +10,6 @@ import s from "./chrome.module.css";
 
 /** Top of every page except the worlds, which have their own bar. */
 export function Header({ locale, site, path = "/" }: { locale: Locale; site: SiteText; path?: `/${string}` }) {
-  const other: Locale = locale === "en" ? "es" : "en";
   const home = href(locale);
   return (
     <header className={s.header}>
@@ -24,10 +24,7 @@ export function Header({ locale, site, path = "/" }: { locale: Locale; site: Sit
         <a href={`${home}#method`}>{site.nav.method}</a>
         <a href={`${home}#questions`}>{site.nav.questions}</a>
         <Who locale={locale} text={site.nav} />
-        {/* a full page load: each language is its own document */}
-        <a href={href(other, path)} hrefLang={other} lang={other} className={s.language}>
-          {site.footer.language}
-        </a>
+        <LanguageSelect locale={locale} path={path} label={site.nav.language} className={s.language} />
       </nav>
     </header>
   );

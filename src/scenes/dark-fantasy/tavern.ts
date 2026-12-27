@@ -1,5 +1,5 @@
 import type { Batch } from "@/engine/batch";
-import { baked, clock, flame, halos, mixN, motes, phaseMark, rand, ramp, steam } from "@/engine/effects";
+import { baked, flame, halos, mixN, motes, rand, ramp, steam } from "@/engine/effects";
 import type { LiveScene, SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/dark-fantasy/tavern.json";
 
@@ -13,7 +13,7 @@ const FIRE = { x: 131, y: 353 };
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  clock: { x: 330, y: 100, w: 140, h: 54 },
+  keep: { x: 330, y: 100, w: 140, h: 54 },
   look: { x: 400, y: 262 },
   lookTall: { x: 400, y: 268 },
   create(b: Batch): LiveScene {
@@ -25,10 +25,10 @@ const scene: SceneModule = {
     return {
       draw(c) {
         const { t, timer, rest, arc } = c;
-        b.layer("night", 0.8);
+        b.layer("night");
         for (let i = 0; i < 26; i++) {
           const v = 9 + rand(i, 3) * 12;
-          b.rect(476 + ((rand(i, 4) * 76 + Math.sin(t * 0.7 + i) * 5 + 76) % 76), 182 + ((t * v + rand(i, 5) * 84) % 84), 1, 1, 0.9, 0.95, 1, 0.9, false, 0.8);
+          b.rect(476 + ((rand(i, 4) * 76 + Math.sin(t * 0.7 + i) * 5 + 76) % 76), 182 + ((t * v + rand(i, 5) * 84) % 84), 1, 1, 0.9, 0.95, 1, 0.9);
         }
         const blaze = flame(t, 3, 0.4) * mixN(mixN(1, 0.8, arc), 1.1, rest);
         const g = { fire: blaze, candle: flame(t, 9, 0.18), sign: (timer.state === "paused" ? 0.45 : 1) * flame(t, 14, 0.2) };
@@ -59,9 +59,6 @@ const scene: SceneModule = {
         const live = timer.state === "paused" ? 0.55 : 1;
         const heat = (0.86 + 0.14 * flame(t, 22, 0.7)) * live;
         const cx = SIGN.x + SIGN.w / 2;
-        clock(b, c, cx, 98, { gap: -3, a: 0.5 + 0.5 * live });
-        clock(b, c, cx, 98, { prefix: "g", gap: -3, add: true, a: heat });
-        b.sprite(phaseMark(c), cx - 50, 156);
         // the lower edge of the sign burns along with the session
         const len = (SIGN.w - 72) * timer.progress;
         b.rect(SIGN.x + 36, 173, SIGN.w - 72, 2, 0.16, 0.07, 0.05, 0.9);

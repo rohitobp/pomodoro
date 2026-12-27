@@ -2,7 +2,8 @@
 import Link from "next/link";
 import { useStore } from "@/state/persisted";
 import { setSound, sound } from "@/state/sound";
-import { type Locale, href } from "@/i18n";
+import { href } from "@/i18n";
+import { LanguageSelect } from "@/ui/LanguageSelect";
 import { Icon, type IconName } from "@/ui/icons";
 import { IconButton } from "@/ui/kit";
 import { Tomato } from "@/ui/Tomato";
@@ -12,14 +13,13 @@ import { useBlocked, useFullscreen } from "./hooks";
 import s from "./topbar.module.css";
 import kit from "@/ui/kit.module.css";
 
-export type PanelName = "worlds" | "scenes" | "sound" | "settings" | "profile" | "level" | "account";
+export type PanelName = "worlds" | "scenes" | "sound" | "stats" | "settings" | "profile" | "level" | "account";
 
 export function TopBar({ open, quiet, onOpen }: { open: PanelName | null; /** No news for now. */ quiet: boolean; onOpen: (p: PanelName) => void }) {
   const { world, locale, text } = useHere();
   const muted = useStore(sound, (v) => v.muted);
   const blocked = useBlocked();
   const full = useFullscreen();
-  const other: Locale = locale === "en" ? "es" : "en";
   const tab = (name: PanelName, icon: IconName, label: string) => (
     <button type="button" className={`${kit.button} ${s.tab}`} aria-expanded={open === name} aria-label={label} title={label} onClick={() => onOpen(name)} data-panel={name}>
       <Icon name={icon} />
@@ -40,19 +40,18 @@ export function TopBar({ open, quiet, onOpen }: { open: PanelName | null; /** No
       <nav className={s.group} aria-label={text.bar.settings}>
         {tab("scenes", "picture", text.bar.scenes)}
         <span className={s.soundTab}>
-          {tab("sound", muted ? "mute" : "sound", text.bar.sound)}
+          <IconButton icon={muted ? "mute" : "sound"} label={muted ? text.bar.unmute : text.bar.mute} data-mute="" aria-pressed={muted} onClick={() => setSound({ muted: !muted })} />
           {blocked && !muted && (
             <button type="button" className={s.blocked} onClick={() => setSound({ muted: false })}>
               {text.bar.soundBlocked}
             </button>
           )}
         </span>
+        {tab("sound", "note", text.bar.sound)}
+        {tab("stats", "chart", text.bar.stats)}
         {tab("settings", "gear", text.bar.settings)}
         {full.possible && <IconButton icon={full.on ? "shrink" : "expand"} label={full.on ? text.bar.exitFullscreen : text.bar.fullscreen} className={s.full} onClick={full.toggle} />}
-        {/* a full page load: each language is its own document */}
-        <a href={href(other, `/${world}`)} hrefLang={other} lang={other} className={`${kit.button} ${s.language}`}>
-          {text.bar.language}
-        </a>
+        <LanguageSelect locale={locale} path={`/${world}`} label={text.bar.language} className={s.language} />
         {/* the level and the account are reached from the profile */}
         <ProfileButton open={open === "profile" || open === "level" || open === "account"} quiet={quiet} onOpen={() => onOpen("profile")} />
       </nav>

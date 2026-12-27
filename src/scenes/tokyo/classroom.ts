@@ -1,5 +1,5 @@
 import type { Batch } from "@/engine/batch";
-import { baked, clamp01, clock, halos, mixN, neonFlicker, passing, phaseMark, rand, ramp, wobble } from "@/engine/effects";
+import { baked, clamp01, halos, mixN, neonFlicker, passing, phaseMark, ramp, rand, wobble, word } from "@/engine/effects";
 import type { LiveScene, SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/tokyo/classroom.json";
 
@@ -15,7 +15,7 @@ const BARS = [[1, 0.35, 0.62], [1, 0.66, 0.3], [1, 0.9, 0.4], [0.4, 0.95, 0.7], 
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  clock: { x: SCREEN.x, y: SCREEN.y, w: SCREEN.w, h: SCREEN.h },
+  keep: { x: SCREEN.x, y: SCREEN.y, w: SCREEN.w, h: SCREEN.h },
   look: { x: 428, y: 268 },
   lookTall: { x: 350, y: 270 },
   create(b: Batch): LiveScene {
@@ -24,20 +24,20 @@ const scene: SceneModule = {
         const { t, timer, rest, arc } = c;
         const night = ramp(0, 0.7, arc);
         const tone = PHASE[timer.phase];
-        b.layer("dusk", 0.05);
-        b.layer("night", 0.05, { a: night });
-        b.sprite("moonGlow", 632 - 46, 150 - 46, { add: true, a: night }, 0.05);
-        b.sprite("moon", 632 - 12, 150 - 12, { a: 0.35 + 0.65 * night }, 0.05);
-        b.loop("clouds", 142, t * 1.6, 0.08, { a: 0.75 - 0.35 * night });
-        b.layer("city", 0.14);
-        for (let i = 0; i < 4; i++) b.layer(`lit${i}`, 0.14, { a: ramp(i * 0.2 - 0.12, i * 0.2 + 0.12, arc) * (0.94 + 0.06 * wobble(t * 2, i)) });
-        b.layer("signs", 0.14, { a: 0.9 + 0.1 * neonFlicker(t, 5, 13) });
+        b.layer("dusk");
+        b.layer("night", { a: night });
+        b.sprite("moonGlow", 632 - 46, 150 - 46, { add: true, a: night });
+        b.sprite("moon", 632 - 12, 150 - 12, { a: 0.35 + 0.65 * night });
+        b.loop("clouds", 142, t * 1.6, { a: 0.75 - 0.35 * night });
+        b.layer("city");
+        for (let i = 0; i < 4; i++) b.layer(`lit${i}`, { a: ramp(i * 0.2 - 0.12, i * 0.2 + 0.12, arc) * (0.94 + 0.06 * wobble(t * 2, i)) });
+        b.layer("signs", { a: 0.9 + 0.1 * neonFlicker(t, 5, 13) });
         // a red lamp blinks on the towers
-        if (t % 2.2 < 1.1) for (const [x, y] of [[154, 158], [648, 174], [774, 150], [587, 134]] as const) b.rect(x, y - 1, 2, 2, 1, 0.3, 0.26, 1, false, 0.14);
+        if (t % 2.2 < 1.1) for (const [x, y] of [[154, 158], [648, 174], [774, 150], [587, 134]] as const) b.rect(x, y - 1, 2, 2, 1, 0.3, 0.26);
         const tr = passing(t, { every: 23, speed: 90, from: -230, to: 820, seed: 12, delay: 4 });
-        if (tr) b.sprite("train", tr.x, 300, {}, 0.14);
+        if (tr) b.sprite("train", tr.x, 300);
         const plane = passing(t, { every: 41, speed: 17, from: 820, to: -20, seed: 15, delay: 20 });
-        if (plane && t % 1.4 < 0.8) b.rect(plane.x, 124 + (plane.slot % 4) * 5, 2, 1, 1, 0.6, 0.5, 1, false, 0.05);
+        if (plane && t % 1.4 < 0.8) b.rect(plane.x, 124 + (plane.slot % 4) * 5, 2, 1, 1, 0.6, 0.5);
 
         // break: the tower turns into an equaliser
         if (rest > 0.02) for (let i = 0; i < SHOW.cols; i++) {
@@ -46,19 +46,19 @@ const scene: SceneModule = {
             const on = SHOW.rows - j <= level;
             const k = on ? 1 : 0.12;
             const q = BARS[Math.floor((j / SHOW.rows) * BARS.length)];
-            b.rect(SHOW.x + i * SHOW.dx, SHOW.y + j * SHOW.dy, 5, 5, q[0] * k, q[1] * k, q[2] * k, rest, false, 0.14);
+            b.rect(SHOW.x + i * SHOW.dx, SHOW.y + j * SHOW.dy, 5, 5, q[0] * k, q[1] * k, q[2] * k, rest);
           }
         }
 
         // the screen
         const live = timer.state === "paused" ? 0.72 : 1;
-        b.sprite(phaseMark(c), SCREEN.x, SCREEN.y, { a: live }, 0.14);
-        clock(b, c, SCREEN.x + SCREEN.w / 2, SCREEN.y + 9, { gap: 2, par: 0.14 });
+        b.sprite(phaseMark(c), SCREEN.x, SCREEN.y, { a: live });
+        word(b, c, SCREEN.x + SCREEN.w / 2, SCREEN.y + 20);
         const len = SCREEN.w - 12;
-        b.rect(SCREEN.x + 6, SCREEN.y + 59, len, 1, 1, 1, 1, 0.3, false, 0.14);
-        b.rect(SCREEN.x + 6, SCREEN.y + 58, Math.round(len * clamp01(timer.progress)), 3, 1, 1, 1, 0.95, false, 0.14);
-        b.sprite("bloom", SCREEN.x + SCREEN.w / 2 - 120, SCREEN.y + SCREEN.h / 2 - 120, { add: true, a: 0.6 * live, tint: tone }, 0.14);
-        b.layer("glass", 1, { add: true });
+        b.rect(SCREEN.x + 6, SCREEN.y + 59, len, 1, 1, 1, 1, 0.3);
+        b.rect(SCREEN.x + 6, SCREEN.y + 58, Math.round(len * clamp01(timer.progress)), 3, 1, 1, 1, 0.95);
+        b.sprite("bloom", SCREEN.x + SCREEN.w / 2 - 120, SCREEN.y + SCREEN.h / 2 - 120, { add: true, a: 0.6 * live, tint: tone });
+        b.layer("glass", { add: true });
 
         const lights = { screen: (0.9 + 0.1 * wobble(t * 6, 3)) * live, neon: neonFlicker(t, 7, 11), desk: 1, tank: 0.92 + 0.08 * Math.sin(t * 1.3) };
         const tint = { screen: tone };

@@ -30,11 +30,11 @@ async function photograph(lab: Awaited<ReturnType<typeof openLab>>, id: SceneId)
   await mkdir(dir, { recursive: true });
   const [W, H] = f.size;
   const [idle, busy, rest] = await lab.shoot(id, W, H, [
-    { t: 14, timer: { text: "25:00", phase: "focus", state: "idle", progress: 0, done: 0 } },
-    { t: 41, timer: { text: "15:30", phase: "focus", state: "running", progress: 0.38, done: 2 } },
-    { t: 23.4, timer: { text: "03:20", phase: "short", state: "running", progress: 0.33, done: 3 } },
+    { t: 14, timer: { phase: "focus", state: "idle", progress: 0, done: 0 } },
+    { t: 41, timer: { phase: "focus", state: "running", progress: 0.38, done: 2 } },
+    { t: 23.4, timer: { phase: "short", state: "running", progress: 0.33, done: 3 } },
   ], true);
-  const [social] = await lab.shoot(id, 1200, 630, [{ t: 41, timer: { text: "25:00", phase: "focus", state: "running", progress: 0.02, done: 0 } }]);
+  const [social] = await lab.shoot(id, 1200, 630, [{ t: 41, timer: { phase: "focus", state: "running", progress: 0.02, done: 0 } }]);
   const p = frame(f, 1280, 800);
   // a picture of the part that a wide screen shows, without the empty edges
   const crop = { left: Math.min(W - 480, Math.max(0, Math.round(p.x + p.w / 2 - 240))), top: Math.min(H - 300, Math.max(0, Math.round(p.y + p.h / 2 - 150))), width: 480, height: 300 };
@@ -47,7 +47,7 @@ async function photograph(lab: Awaited<ReturnType<typeof openLab>>, id: SceneId)
     webp(sharp(busy).extract(crop), join(dir, "thumb.webp")),
     sharp(social).jpeg({ quality: 88, mozjpeg: true }).toFile(join(dir, "social.jpg")),
   ]);
-  index[id] = { v: hash(atlas), ink: `#${[dominant.r, dominant.g, dominant.b].map((v) => v.toString(16).padStart(2, "0")).join("")}`, size: f.size, clock: f.clock, look: f.look, tall: f.tall };
+  index[id] = { v: hash(atlas), ink: `#${[dominant.r, dominant.g, dominant.b].map((v) => v.toString(16).padStart(2, "0")).join("")}`, size: f.size, rows: f.rows, keep: f.keep, look: f.look, tall: f.tall };
   console.log(id, index[id].v, index[id].ink);
 }
 

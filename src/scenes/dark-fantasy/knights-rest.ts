@@ -1,5 +1,5 @@
 import type { Batch } from "@/engine/batch";
-import { TAU, clock, drift, flame, mixN, motes, passing, rand, ramp, steam } from "@/engine/effects";
+import { TAU, drift, flame, mixN, motes, passing, rand, ramp, steam } from "@/engine/effects";
 import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/dark-fantasy/knights-rest.json";
 
@@ -10,7 +10,7 @@ const RING = 36;
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  clock: { x: MOON.x - 60, y: MOON.y - 26, w: 120, h: 52 },
+  keep: { x: MOON.x - 60, y: MOON.y - 26, w: 120, h: 52 },
   look: { x: 412, y: 302 },
   lookTall: { x: 428, y: 330 },
   create(b: Batch): LiveScene {
@@ -21,57 +21,56 @@ const scene: SceneModule = {
         const strength = mixN(mixN(1, 0.76, arc), 0.55, rest);
         const fire = flame(t, 3, 0.34) * strength;
 
-        b.layer("sky", 0.04);
-        b.layer("stars", 0.06, { add: true });
-        b.layer("twinkle", 0.06, { add: true, fx: Fx.Twinkle, p1: 1.6 });
+        b.layer("sky");
+        b.layer("stars", { add: true });
+        b.layer("twinkle", { add: true, fx: Fx.Twinkle, p1: 1.6 });
         const star = passing(t, { every: 23, speed: 330, from: 620, to: 60, seed: 9, chance: 0.55 });
-        if (star) for (let i = 0; i < 16; i++) b.rect(star.x + i * 3, 60 + star.slot % 5 * 18 + (620 - star.x) * 0.34 - i * 1.02, 3, 1, 1, 0.9, 0.7, (1 - i / 16) * ramp(0, 0.25, star.local), true, 0.06);
+        if (star) for (let i = 0; i < 16; i++) b.rect(star.x + i * 3, 60 + star.slot % 5 * 18 + (620 - star.x) * 0.34 - i * 1.02, 3, 1, 1, 0.9, 0.7, (1 - i / 16) * ramp(0, 0.25, star.local), true);
 
-        b.layer("moonGlow", 0.09, { add: true, a: 0.9 + 0.1 * Math.sin(t * 0.7) });
-        b.layer("moon", 0.09);
-        clock(b, c, MOON.x, MOON.y - 19, { gap: 3, par: 0.09 });
+        b.layer("moonGlow", { add: true, a: 0.9 + 0.1 * Math.sin(t * 0.7) });
+        b.layer("moon");
         const lit = timer.progress * RING;
         for (let i = 0; i < RING; i++) {
           const a = (i / RING) * TAU - TAU / 4;
           const on = Math.min(1, Math.max(0, lit - i));
           const x = MOON.x + Math.cos(a) * (MOON.r + 15);
           const y = MOON.y + Math.sin(a) * (MOON.r + 15);
-          b.rect(x, y, 1, 1, 0.62, 0.68, 0.86, 0.55, false, 0.09);
+          b.rect(x, y, 1, 1, 0.62, 0.68, 0.86, 0.55);
           if (!on) continue;
           const beat = 0.75 + 0.25 * Math.sin(t * 1.8 + i);
-          b.sprite("spark", x - 7, y - 7, { add: true, a: on * beat * 0.75, tint: [1.5, 1.05, 0.5] }, 0.09);
-          b.rect(x - 1, y, 3, 1, 1, 0.86, 0.5, on, false, 0.09);
-          b.rect(x, y - 1, 1, 3, 1, 0.86, 0.5, on, false, 0.09);
+          b.sprite("spark", x - 7, y - 7, { add: true, a: on * beat * 0.75, tint: [1.5, 1.05, 0.5] });
+          b.rect(x - 1, y, 3, 1, 1, 0.86, 0.5, on);
+          b.rect(x, y - 1, 1, 3, 1, 0.86, 0.5, on);
         }
 
-        b.loop("clouds", 232, t * 2.1, 0.12, { a: 0.85 });
-        b.layer("far", 0.18);
-        b.loop("mistFar", 330, -t * 2.6, 0.24, { a: 0.6 });
-        b.layer("castle", 0.24);
-        b.loop("mistFar", 344, t * 3.4 + 300, 0.3, { a: 0.7 });
-        b.layer("near", 0.36);
+        b.loop("clouds", 232, t * 2.1, { a: 0.85 });
+        b.layer("far");
+        b.loop("mistFar", 330, -t * 2.6, { a: 0.6 });
+        b.layer("castle");
+        b.loop("mistFar", 344, t * 3.4 + 300, { a: 0.7 });
+        b.layer("near");
         // bats circle the towers
         for (let i = 0; i < 5; i++) {
           const a = t * (0.32 + i * 0.05) + i * 1.9;
           const x = 262 + Math.cos(a) * (56 + i * 9);
           const y = 246 + Math.sin(a * 1.7) * 13 + i * 5;
           const up = Math.floor(t * 9 + i * 2) % 2;
-          b.rect(x, y, 1, 1, 0.03, 0.05, 0.12, 1, false, 0.24);
-          b.rect(x - 2, y - up, 2, 1, 0.03, 0.05, 0.12, 1, false, 0.24);
-          b.rect(x + 1, y - up, 2, 1, 0.03, 0.05, 0.12, 1, false, 0.24);
+          b.rect(x, y, 1, 1, 0.03, 0.05, 0.12);
+          b.rect(x - 2, y - up, 2, 1, 0.03, 0.05, 0.12);
+          b.rect(x + 1, y - up, 2, 1, 0.03, 0.05, 0.12);
         }
-        b.layer("woods", 0.6);
-        b.loop("mistNear", 362, t * 5.2, 0.7, { a: 0.55 });
+        b.layer("woods");
+        b.loop("mistNear", 362, t * 5.2, { a: 0.55 });
 
         // breathing: the chest lifts for a moment every few seconds
         const pose = (t * 0.23) % 1 > 0.56 ? "chest1" : "chest0";
         b.layer("fore");
         b.layer(pose);
-        b.layer("fore+fire", 1, { add: true, a: fire });
-        b.layer(`${pose}+fire`, 1, { add: true, a: fire });
+        b.layer("fore+fire", { add: true, a: fire });
+        b.layer(`${pose}+fire`, { add: true, a: fire });
         const rune = 0.55 + 0.45 * Math.sin(t * 1.4);
-        b.layer("fore+rune", 1, { add: true, a: rune });
-        b.layer("glow+rune", 1, { add: true, a: rune });
+        b.layer("fore+rune", { add: true, a: rune });
+        b.layer("glow+rune", { add: true, a: rune });
 
         const f = Math.floor(t * 11) % 12;
         const h = 0.62 + 0.38 * strength;
@@ -90,7 +89,7 @@ const scene: SceneModule = {
         }
         // fireflies come out when the fire dies down
         motes(b, c, { n: Math.round(mixN(12, 34, rest)), color: [0.85, 1, 0.42], box: [90, 350, 620, 130], seed: 5, glow: "spark", a: 0.85, speed: 0.8 });
-        b.layer("grass", 1.3, { fx: Fx.Sway, p1: 3.2, p2: 1 });
+        b.layer("grass", { fx: Fx.Sway, p1: 3.2, p2: 1 });
         drift(b, c, { n: 9, colors: [[0.24, 0.4, 0.34], [0.19, 0.32, 0.3], [0.42, 0.36, 0.22]], fall: 13, wind: -70, size: 2, seed: 33, flutter: 16 });
       },
       grade({ t, rest }) {

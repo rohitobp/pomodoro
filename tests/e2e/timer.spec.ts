@@ -11,8 +11,9 @@ for (const world of WORLDS) {
     await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
     await expect(page).toHaveTitle(/^24:5\d/);
 
-    // the clock in the picture is a button too
-    await page.getByRole("button", { name: "Pause the timer" }).click();
+    // the time is small, beside the button
+    await expect(page.locator("[data-dock] [data-time]")).toHaveText(/^24:5\d$/);
+    await page.getByRole("button", { name: "Pause", exact: true }).click();
     await expect(view).toHaveAttribute("data-run", "paused");
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(view).toHaveAttribute("data-run", "running");
@@ -87,9 +88,9 @@ test("other lengths change the clock and stay changed", async ({ page }) => {
   await page.getByRole("button", { name: "Settings" }).click();
   await page.getByRole("dialog", { name: "Settings" }).getByText("50 / 10").click();
   await expect(page).toHaveTitle(/^(?!25:00)/);
-  await expect(page.getByText("50 min", { exact: true })).toBeVisible();
+  await expect(page.locator("[data-dock] [data-time]")).toHaveText("50:00");
   await open(page, "/anime");
-  await expect(page.getByText("50 min", { exact: true })).toBeVisible();
+  await expect(page.locator("[data-dock] [data-time]")).toHaveText("50:00");
 });
 
 test.describe("the level", () => {
@@ -239,7 +240,7 @@ test.describe("the timer controls", () => {
         expect(b.x, where).toBeGreaterThanOrEqual(0);
         expect(b.x + b.width, where).toBeLessThanOrEqual(width);
         expect(b.y, where).toBeGreaterThanOrEqual(56);
-        expect(b.y + b.height, where).toBeLessThanOrEqual(Math.max(420, height)); // a world is never lower than that
+        expect(b.y + b.height, where).toBeLessThanOrEqual(height);
       }
   });
 });
@@ -331,3 +332,63 @@ for (const [panel, count] of [["sound", 3], ["settings", 4]] as const)
       await expect(page.locator('[data-panel="sound"]')).toBeInViewport();
     }
   });
+
+test.describe("the clock", () => {
+  test("waits small in a corner while the controls are hidden", async ({ page }) => {
+    await open(page, "/dark-fantasy");
+    await page.keyboard.press("Space");
+    const view = page.locator("[data-run]");
+    await expect(view).toHaveAttribute("data-hidden", /.*/, { timeout: 12_000 });
+    const mini = view.locator("> [data-time]");
+    await expect(mini).toHaveText(/^24:\d\d$/);
+    await expect(mini).toHaveCSS("opacity", "0.72");
+    const b = (await mini.boundingBox())!;
+    expect(b.height).toBeLessThan(26);
+    expect(b.x < 40 && b.y > 660).toBe(true);
+    await page.mouse.move(400, 300);
+    await expect(view).not.toHaveAttribute("data-hidden", /.*/);
+  });
+
+  test("can be shown without seconds, or not at all", async ({ page }) => {
+    await open(page, "/tokyo");
+    await page.locator('[data-panel="settings"]').click();
+    const settings = page.getByRole("dialog", { name: "Settings" });
+    await settings.getByText("Only minutes").click();
+    await expect(page.locator("[data-dock] [data-time]")).toHaveText("25 min");
+    await settings.getByText("Hidden", { exact: true }).click();
+    await expect(page.locator("[data-time]")).toHaveCount(0);
+    await page.getByRole("button", { name: "Start", exact: true }).click();
+    await expect(page).toHaveTitle("Focus");
+  });
+});
+
+test("one click mutes everything, and one more brings it back", async ({ page }) => {
+  await open(page, "/tokyo");
+  await page.getByRole("button", { name: "Mute", exact: true }).click();
+  expect((await saved<{ muted: boolean }>(page, "sound")).muted).toBe(true);
+  await page.getByRole("button", { name: "Turn the sound back on" }).click();
+  expect((await saved<{ muted: boolean }>(page, "sound")).muted).toBe(false);
+  await page.keyboard.press("m");
+  await expect(page.getByRole("button", { name: "Turn the sound back on" })).toBeVisible();
+});
+
+test("the statistics add up what was worked today, this week, this month and this year", async ({ page }) => {
+  await page.clock.install({ time: new Date(2026, 5, 17, 15, 30) });
+  await page.addInitScript(() => {
+    const s = (id: string, day: number, hour: number, month = 5) => ({ id, phase: "focus", scene: "tokyo/konbini", startedAt: new Date(2026, month, day, hour, 5).getTime(), endedAt: new Date(2026, month, day, hour, 30).getTime(), minutes: 25, complete: true });
+    localStorage.setItem("pomodoro:log", JSON.stringify([s("d", 10, 9, 1), s("c", 3, 9), s("b", 16, 11), s("a", 17, 9), s("e", 17, 10)]));
+  });
+  await open(page, "/tokyo");
+  await page.getByRole("button", { name: "Statistics" }).click();
+  const panel = page.getByRole("dialog", { name: "Your focus" });
+  for (const [range, total, rows] of [["Today", "50 min", 2], ["Week", "1 h 15 min", 2], ["Month", "1 h 40 min", 3], ["Year", "2 h 5 min", 2]] as const) {
+    await panel.getByText(range, { exact: true }).click();
+    await expect(panel.locator("strong").first()).toHaveText(total);
+    await expect(panel.locator("tbody tr")).toHaveCount(rows);
+  }
+  const chart = panel.getByRole("group", { name: /Focus time, Year/ });
+  await chart.focus();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("ArrowRight");
+  await expect(panel.getByRole("status")).toHaveText(/25 min, 1 finished session.*February 2026/);
+});
