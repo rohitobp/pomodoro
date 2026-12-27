@@ -314,3 +314,20 @@ test.describe("with and without an account", () => {
     await expect(page.getByText("With a free account")).toHaveCount(0);
   });
 });
+
+for (const [panel, count] of [["sound", 3], ["settings", 4]] as const)
+  test(`the switches of the ${panel} panel leave the scene where it is`, async ({ page }) => {
+    await open(page, "/tokyo");
+    await page.locator(`[data-panel="${panel}"]`).click();
+    const rows = page.getByRole("dialog").locator("label").filter({ has: page.getByRole("switch") });
+    expect(await rows.count()).toBeGreaterThanOrEqual(count);
+    for (const row of await rows.all()) {
+      // with the mouse alone: the click of Playwright may scroll the page by itself
+      await row.evaluate((e) => e.scrollIntoView({ block: "nearest" }));
+      const box = (await row.boundingBox())!;
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(row.getByRole("switch")).toBeFocused();
+      expect(await page.locator("[data-world]").first().evaluate((e) => e.scrollTop)).toBe(0);
+      await expect(page.locator('[data-panel="sound"]')).toBeInViewport();
+    }
+  });

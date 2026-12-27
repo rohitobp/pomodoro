@@ -4,6 +4,8 @@
   height: 100svh;
   min-height: 420px;
   overflow: hidden;
+  /* unlike hidden, it cannot be scrolled by focusing something inside */
+  overflow: clip;
   background: #070a10;
   font-family: var(--text);
   isolation: isolate;

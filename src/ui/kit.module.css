@@ -73,6 +73,8 @@
 }
 
 .switch {
+  /* holds the hidden checkbox, or focusing it would scroll whatever is around */
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
