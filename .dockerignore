@@ -9,6 +9,8 @@ references
 tests
 datos
 dist
+build
+.mail
 test-results
 playwright-report
 *.tsbuildinfo

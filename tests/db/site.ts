@@ -1,24 +1,31 @@
-import { createServer } from "node:net";
 import { inject, vi } from "vitest";
+import { mailServer } from "./mail";
 
-/** The routes of the site called directly, by someone with their own cookies. */
+/** The address of the site as people see it. The backend itself listens on a free port, and the visitors talk to it as Next does. */
 export const HOME = "http://127.0.0.1:3000";
-const all = import.meta.glob<Record<string, (req: Request) => Promise<Response>>>("../../src/app/api/**/route.ts");
+let base = "";
+export async function openBackend() {
+  const { createApp } = await import("../../server/app");
+  const server = createApp().listen(0, "127.0.0.1");
+  await new Promise((r) => server.once("listening", r));
+  base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  return () => new Promise((r) => (server.close(r), server.closeAllConnections()));
+}
+/** The real one, for the tests that put another in its place. */
+const ask = globalThis.fetch;
 
+type Post = Awaited<ReturnType<typeof mailbox>>;
+/** Someone with their own cookies. */
 export class Visitor {
+  /** Where everyone calls from, unless a test says otherwise. */
+  static ip = "203.0.113.1";
+  /** Where the letters arrive. */
+  static mail: Post;
   jar = new Map<string, string>();
 
-  async ask(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
-    const url = new URL(path, HOME);
-    const file = url.pathname.startsWith("/api/auth/") ? "/api/auth/[...all]" : url.pathname;
-    const route = await all[`../../src/app${file}/route.ts`]();
-    const res = await route[method](
-      new Request(url, {
-        method,
-        headers: { origin: HOME, "sec-fetch-site": "same-origin", "x-forwarded-for": "203.0.113.7", "user-agent": "tests", cookie: [...this.jar].map(([k, v]) => `${k}=${v}`).join("; "), ...(body !== undefined && { "content-type": "application/json" }), ...headers },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      }),
-    );
+  async ask(method: string, path: string, body?: unknown, headers: Record<string, string | undefined> = {}) {
+    const all = { origin: HOME, "x-forwarded-for": Visitor.ip, "user-agent": "tests", cookie: [...this.jar].map(([k, v]) => `${k}=${v}`).join("; "), ...(body !== undefined && { "content-type": "application/json" }), ...headers };
+    const res = await ask(base + path, { method, redirect: "manual", headers: Object.entries(all).filter((h): h is [string, string] => !!h[1]), body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body) });
     for (const c of res.headers.getSetCookie()) {
       const [, k, v] = /^([^=]+)=([^;]*)/.exec(c)!;
       if (!v || /max-age=0/i.test(c)) this.jar.delete(k);
@@ -28,55 +35,35 @@ export class Visitor {
     return { status: res.status, headers: res.headers, json: text.startsWith("{") || text.startsWith("[") || text === "null" ? JSON.parse(text) : text };
   }
   get = (path: string) => this.ask("GET", path);
-  post = (path: string, body: unknown = {}, headers?: Record<string, string>) => this.ask("POST", path, body, headers);
-  put = (path: string, body: unknown, headers?: Record<string, string>) => this.ask("PUT", path, body, headers);
-  join = (email: string, password = "correct horse battery") => this.post("/api/auth/sign-up/email", { email, password, name: "" });
+  post = (path: string, body: unknown = {}, headers?: Record<string, string | undefined>) => this.ask("POST", path, body, headers);
+  put = (path: string, body: unknown, headers?: Record<string, string | undefined>) => this.ask("PUT", path, body, headers);
+  signUp = (email: string, password = "correct horse battery", headers?: Record<string, string | undefined>) => this.post("/api/auth/sign-up/email", { email, password, name: "", callbackURL: "/tokyo?account=in" }, headers);
   enter = (email: string, password = "correct horse battery") => this.post("/api/auth/sign-in/email", { email, password });
+  /** Opens the link of a letter. */
+  follow = (link: string) => this.get(link.replace(HOME, ""));
+  /** Creates an account and confirms the address, which also signs in. */
+  async join(email: string, password?: string) {
+    const r = await this.signUp(email, password);
+    if (r.status === 200) await this.follow(linkIn(await Visitor.mail.to(email, /Confirm my address/)));
+    return r;
+  }
 }
+export const linkIn = (letter: string) => /http:\/\/127\S+/.exec(letter)![0];
 
-/** A mail server that keeps what it is given. */
+/** The mail of everybody. */
 export async function mailbox() {
-  const letters: string[] = [];
-  const server = createServer((s) => {
-    let data = "";
-    let writing = false;
-    s.write("220 test\r\n");
-    s.on("data", (chunk) => {
-      data += chunk;
-      for (;;) {
-        if (writing) {
-          const end = data.indexOf("\r\n.\r\n");
-          if (end < 0) return;
-          letters.push(data.slice(0, end));
-          data = data.slice(end + 5);
-          writing = false;
-          s.write("250 kept\r\n");
-          continue;
-        }
-        const end = data.indexOf("\r\n");
-        if (end < 0) return;
-        const line = data.slice(0, end).toUpperCase();
-        data = data.slice(end + 2);
-        if (line === "DATA") {
-          writing = true;
-          s.write("354 go on\r\n");
-        } else if (line === "QUIT") s.end("221 bye\r\n");
-        else s.write("250 ok\r\n");
-      }
-    });
-    s.on("error", () => {});
-  });
-  await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
-  const { port } = server.address() as { port: number };
-  /** The text of the newest letter, decoded. */
-  const newest = () => {
-    const raw = letters.at(-1) ?? "";
-    return raw.replace(/=\r\n/g, "").replace(/(?:=[0-9A-F]{2})+/g, (m) => Buffer.from(m.replaceAll("=", ""), "hex").toString("utf8"));
-  };
-  return { url: `smtp://127.0.0.1:${port}`, letters, newest, close: () => server.close() };
+  const server = await mailServer();
+  /** The newest letter to somebody that says something. It waits for it to arrive. */
+  const to = (email: string, what: RegExp) =>
+    vi.waitFor(() => {
+      const found = server.letters.findLast((l) => l.toLowerCase().includes(`to: ${email.toLowerCase()}`) && what.test(l));
+      if (!found) throw new Error(`no letter to ${email} that says ${what}`);
+      return found;
+    }, 4000);
+  return { ...server, to };
 }
 
 export function switchOn(more: Record<string, string> = {}) {
-  const env = { SITE_URL: HOME, ACCOUNTS: "on", APP_SECRET: "a-secret-only-for-tests-0123456789", DATABASE_URL: inject("database"), ...more };
+  const env = { SITE_URL: HOME, ACCOUNTS: "on", APP_SECRET: "a-secret-only-for-tests-0123456789", DATABASE_URL: inject("database"), TRUST_PROXY: "1", ...more };
   for (const [k, v] of Object.entries(env)) vi.stubEnv(k, v);
 }

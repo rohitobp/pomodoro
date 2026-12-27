@@ -11,5 +11,5 @@ export default defineConfig([
       "@typescript-eslint/no-unused-vars": ["warn", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", ignoreRestSiblings: true }],
     },
   },
-  globalIgnores([".next/**", "next-env.d.ts", "public/**", "drizzle/**", "art/tmp/**", "dist/**", "datos/**", "references/**", "playwright-report/**", "test-results/**"]),
+  globalIgnores([".next/**", "next-env.d.ts", "public/**", "drizzle/**", "art/tmp/**", "dist/**", "build/**", "datos/**", "references/**", "playwright-report/**", "test-results/**"]),
 ]);

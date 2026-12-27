@@ -12,8 +12,14 @@ declare module "vitest" {
 
 const docker = (...args: string[]) => execFileSync("docker", args, { encoding: "utf8" }).trim();
 
-/** An empty database in memory, with the tables made by the same files that the site uses. */
 export default async function setup(project: TestProject) {
+  const { url, stop } = await freshDatabase();
+  project.provide("database", url);
+  return stop;
+}
+
+/** An empty database in memory, with the tables made by the same files that the site uses. */
+export async function freshDatabase() {
   const name = `pomodoro-test-${process.pid}`;
   docker("run", "--rm", "-d", "--name", name, "-p", "127.0.0.1::5432", "--tmpfs", "/var/lib/postgresql/data", "-e", "POSTGRES_PASSWORD=test", "postgres:17", "-c", "fsync=off");
   const stop = () => void docker("rm", "-f", name);
@@ -25,12 +31,11 @@ export default async function setup(project: TestProject) {
     // a second time changes nothing
     await migrate(drizzle(client), { migrationsFolder: "drizzle" });
     await client.end();
-    project.provide("database", url);
+    return { url, stop };
   } catch (e) {
     stop();
     throw e;
   }
-  return stop;
 }
 
 async function connect(connectionString: string) {

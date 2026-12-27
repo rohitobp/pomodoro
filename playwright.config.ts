@@ -17,10 +17,10 @@ export default defineConfig({
   webServer: running
     ? undefined
     : {
-        command: `npx next build && npx next start -H 127.0.0.1 -p ${PORT}`,
+        command: `npx next build && npx tsx scripts/bundle.ts api && npx tsx scripts/serve.ts -p ${PORT}`,
         url,
         timeout: 240_000,
         // the timer has to work with nothing else switched on
-        env: { SITE_URL: url, ACCOUNTS: "off", GOOGLE_CLIENT_ID: "" },
+        env: { SITE_URL: url, ACCOUNTS: "off", API_PORT: "4311", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", SMTP_URL: "", MAIL_FROM: "" },
       },
 });

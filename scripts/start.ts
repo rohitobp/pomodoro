@@ -1,8 +1,9 @@
-/** Opens the site on a server. With accounts, it brings the database up to date first. */
-if (process.env.ACCOUNTS === "on") await import("./migrate");
-if (process.exitCode) process.exit();
-// made by the build, next to this file
-const server = "./server.js";
-await import(server);
+/** Opens the site on a server, next to the files that the build made. With accounts, it brings the database up to date first. */
+import { run } from "./together";
 
-export {};
+if (process.env.ACCOUNTS?.trim() === "on") await import("./migrate");
+if (!process.exitCode)
+  run([
+    { name: "backend", args: ["api.mjs"], env: { NODE_ENV: "production" } },
+    { name: "site", args: ["server.js"], env: { NODE_ENV: "production" } },
+  ]);

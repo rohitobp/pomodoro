@@ -2,8 +2,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
-// "server-only" refuses to load outside Next, which is the point of it
-const resolve = { alias: { "@": at("./src"), "server-only": at("./tests/stubs/empty.ts") } };
+const resolve = { alias: { "@": at("./src") } };
 
 export default defineConfig({
   test: {

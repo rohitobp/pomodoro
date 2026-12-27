@@ -5,13 +5,13 @@ import { askForFaces } from "@/fonts/faces";
 import { type Locale, fill } from "@/i18n";
 import { pagesText } from "@/i18n/pages";
 import { siteText } from "@/i18n/site";
-import { ACCOUNTS, CONTACT_EMAIL } from "@/server/settings";
+import { ACCOUNTS, CONTACT_EMAIL } from "./env";
 import { Forget } from "./Forget";
 import { Footer, Header } from "./Header";
 import s from "./page.module.css";
 
 /** Change this when the text changes. */
-const UPDATED = "2026-12-27";
+const UPDATED = "2026-12-28";
 
 export function Privacy({ locale }: { locale: Locale }) {
   askForFaces("text");

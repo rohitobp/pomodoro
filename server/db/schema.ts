@@ -29,7 +29,7 @@ export const session = pgTable("sessions", {
   userId: owner(),
   token: text("token").notNull().unique(),
   expiresAt: when("expires_at").notNull(),
-  // asked for by Better Auth but never filled in: src/server/auth.ts drops them before saving
+  // asked for by Better Auth but never filled in: server/auth.ts drops them before saving
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
   createdAt,

@@ -1,4 +1,3 @@
-import "server-only";
 import { and, asc, eq, gt, inArray, isNull, lt, or } from "drizzle-orm";
 import { z } from "zod";
 import type { Access } from "@/content/access";

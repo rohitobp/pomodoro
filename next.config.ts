@@ -3,6 +3,30 @@ import type { NextConfig } from "next";
 const year = "public, max-age=31536000, immutable";
 const month = "public, max-age=2592000, stale-while-revalidate=86400";
 
+const dev = process.env.NODE_ENV === "development";
+const https = (process.env.SITE_URL ?? "").startsWith("https://");
+/** The backend (server/), which only listens on this computer. The address is fixed when the site is built. */
+const api = `http://127.0.0.1:${process.env.API_PORT?.trim() || 4310}`;
+
+/**
+ * What a page may load: only what comes from here. The pages are made beforehand, so the small scripts that
+ * Next writes into them cannot carry a different password each time, and they have to be allowed as they are.
+ */
+const policy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "media-src 'self' data: blob:",
+  "worker-src 'self' blob:",
+  `connect-src 'self'${dev ? " ws:" : ""}`,
+  "object-src 'none'",
+  "base-uri 'none'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  ...(https ? ["upgrade-insecure-requests"] : []),
+].join("; ");
+
 const config: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
@@ -14,15 +38,23 @@ const config: NextConfig = {
     // the site has one root layout per language, so the 404 page is its own document
     globalNotFound: true,
   },
+  // everything under /api is answered by Express
+  async rewrites() {
+    return [{ source: "/api/:path*", destination: `${api}/api/:path*` }];
+  },
   async headers() {
     return [
       {
-        source: "/(.*)",
+        // the backend has its own
+        source: "/((?!api/).*)",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), browsing-topics=()" },
+          { key: "Content-Security-Policy", value: policy },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+          ...(https ? [{ key: "Strict-Transport-Security", value: "max-age=63072000" }] : []),
         ],
       },
       // scene files carry a content hash in their query string

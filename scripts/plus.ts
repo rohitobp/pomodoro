@@ -9,7 +9,7 @@ import { parseArgs } from "node:util";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Client } from "pg";
-import { grant, user } from "../src/server/db/schema";
+import { grant, user } from "../server/db/schema";
 import { need } from "./env";
 
 const usage = (): never => {

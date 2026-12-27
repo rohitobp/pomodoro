@@ -15,6 +15,7 @@ services:
       - "127.0.0.1:5433:5432"
     volumes:
       - data:/var/lib/postgresql/data
+    security_opt: ["no-new-privileges:true"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U pomodoro -d pomodoro"]
       interval: 2s
@@ -39,10 +40,20 @@ services:
       CONTACT_EMAIL: ${CONTACT_EMAIL:-}
       SMTP_URL: ${SMTP_URL:-}
       MAIL_FROM: ${MAIL_FROM:-}
+      TRUST_PROXY: ${TRUST_PROXY:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     ports:
       - "127.0.0.1:3000:3000"
+    # nothing inside can write to the site, become someone else or eat the whole machine
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /app/.next/cache:uid=1000,gid=1000
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 200
+    mem_limit: 1g
 
 volumes:
   data:

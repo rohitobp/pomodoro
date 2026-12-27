@@ -1,22 +1,28 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { HOME, Visitor, mailbox, switchOn } from "./site";
+import { HOME, Visitor, linkIn, mailbox, openBackend, switchOn } from "./site";
 
-// outside Next there is no "after the answer", so it runs at once, and nothing is built beforehand
-vi.mock("next/server", async (real) => ({ ...(await real<object>()), after: (fn: () => unknown) => fn(), connection: async () => {} }));
-
+let close: () => Promise<unknown>;
 let mail: Awaited<ReturnType<typeof mailbox>>;
-let db: Awaited<typeof import("@/server/db")>;
-let tables: typeof import("@/server/db/schema");
-let account: typeof import("@/server/account");
+let db: Awaited<typeof import("../../server/db")>;
+let tables: typeof import("../../server/db/schema");
+let account: typeof import("../../server/account");
 
 beforeAll(async () => {
-  mail = await mailbox();
+  mail = Visitor.mail = await mailbox();
   switchOn({ SMTP_URL: mail.url, MAIL_FROM: "Pomodoro <hello@example.com>", GOOGLE_CLIENT_ID: "google-id", GOOGLE_CLIENT_SECRET: "google-secret" });
-  [db, tables, account] = await Promise.all([import("@/server/db"), import("@/server/db/schema"), import("@/server/account")]);
+  [db, tables, account] = await Promise.all([import("../../server/db"), import("../../server/db/schema"), import("../../server/account")]);
+  close = await openBackend();
 });
-afterAll(() => mail.close());
+afterAll(async () => {
+  await close();
+  await db.closeDb();
+  mail.close();
+});
+let turn = 0;
 beforeEach(async () => {
+  // the counters in memory go by address
+  Visitor.ip = `203.0.113.${++turn}`;
   await db.db().delete(tables.user);
   await db.db().delete(tables.rateLimit);
 });
@@ -39,11 +45,16 @@ describe("joining and signing in", () => {
     expect(a.password).not.toContain("horse");
   });
 
-  it("refuses short passwords, a second account with the same address and a wrong password", async () => {
+  it("refuses short passwords, easy ones and wrong ones", async () => {
     const v = new Visitor();
     expect((await v.join("bo@example.com", "short")).json.code).toBe("PASSWORD_TOO_SHORT");
     await v.join("bo@example.com");
-    expect((await new Visitor().join("BO@example.com")).json.code).toMatch(/^USER_ALREADY_EXISTS/);
+    for (const [i, easy] of ["password12345", "1234567890", "qwertyuiop", "aaaaaaaaaaaa", "Contraseña2026!", "P4ssw0rd2026", "bo2@example.com"].entries()) {
+      // each from another place, or the limit of new accounts answers first
+      Visitor.ip = `198.51.100.${i}`;
+      expect([easy, (await new Visitor().signUp("bo2@example.com", easy)).json.code]).toEqual([easy, "PASSWORD_GUESSABLE"]);
+    }
+    await db.db().delete(tables.rateLimit);
     const wrong = await new Visitor().enter("bo@example.com", "not the password");
     expect([wrong.status, wrong.json.code]).toEqual([401, "INVALID_EMAIL_OR_PASSWORD"]);
     // the same answer when the address is unknown
@@ -84,10 +95,12 @@ describe("a forgotten password", () => {
     await v.join("fe@example.com");
     const ask = (email: string) => new Visitor().post("/api/auth/request-password-reset", { email, redirectTo: "/es/tokyo?account=reset" });
     expect((await ask("fe@example.com")).status).toBe(200);
-    await vi.waitFor(() => expect(mail.letters).toHaveLength(1));
-    expect(mail.newest()).toContain("Alguien ha pedido una contraseña nueva");
-    const link = new URL(/http:\/\/127\S+/.exec(mail.newest())![0]);
-    const back = await new Visitor().get(link.pathname + link.search);
+    const letter = await mail.to("fe@example.com", /Alguien ha pedido una contraseña nueva/);
+    // whoever reads the database does not find a link that works
+    const stored = JSON.stringify(await db.db().select().from(tables.verification));
+    const link = new URL(linkIn(letter));
+    expect(stored).not.toContain(link.pathname.split("/").at(-1));
+    const back = await new Visitor().follow(link.href);
     const to = new URL(back.headers.get("location")!, HOME);
     expect([to.pathname, to.searchParams.get("account")]).toEqual(["/es/tokyo", "reset"]);
     const token = to.searchParams.get("token");
@@ -206,7 +219,10 @@ describe("settings and sessions on every device", () => {
     expect((await v.get("/api/me/export")).status).toBe(401);
     await v.join("mo@example.com");
     for (const bad of [{ sessions: Array.from({ length: 501 }, (_, i) => done(i)) }, { sessions: 1 }, {}, null]) expect((await v.post("/api/me/sessions", bad)).status).toBe(400);
-    for (const bad of [{ prefs: 1, lengths: {}, sound: {} }, { prefs: { a: "x".repeat(70_000) }, lengths: {}, sound: {} }, []]) expect((await v.put("/api/me/settings", bad)).status).toBe(400);
+    for (const bad of [{ prefs: 1, lengths: {}, sound: {} }, []]) expect((await v.put("/api/me/settings", bad)).status).toBe(400);
+    expect((await v.put("/api/me/settings", { prefs: { a: "x".repeat(70_000) }, lengths: {}, sound: {} })).status).toBe(413);
+    expect((await v.put("/api/me/settings", "{broken")).status).toBe(400);
+    expect((await v.put("/api/me/settings", JSON.stringify(box(1)), { "content-type": "text/plain" })).status).toBe(400);
     expect((await v.get("/api/me/sessions?after=abc")).status).toBe(400);
     // a broken session is left out and the rest are kept
     await v.post("/api/me/sessions", { sessions: [done(1, { endedAt: T0 - 1 }), done(2, { phase: "nap" }), done(3), done(4, { task: "x".repeat(200) }), null] });
@@ -281,5 +297,136 @@ describe("leaving", () => {
     await account.sweep(Date.now() + 3_700_000 * 2);
     expect((await left())[0]).not.toContain(true);
     expect((await left())[1]).not.toContain("old");
+  });
+});
+
+describe("the letters", () => {
+  it("have to be answered before anyone gets in, in their own language", async () => {
+    const v = new Visitor();
+    const r = await v.signUp("rae@example.com", undefined, { referer: `${HOME}/es/anime` });
+    expect([r.status, r.json.token, v.jar.size]).toEqual([200, null, 0]);
+    const letter = await mail.to("rae@example.com", /Confirm my address/);
+    const early = await v.enter("rae@example.com");
+    expect([early.status, early.json.code]).toEqual([403, "EMAIL_NOT_VERIFIED"]);
+    // a link that somebody has changed does nothing
+    const bad = await v.follow(linkIn(letter).replace(/token=[^&]{8}/, "token=AAAAAAAA"));
+    expect(bad.headers.get("location")).toMatch(/error=/);
+    expect((await v.get("/api/me")).json.user).toBeNull();
+    const back = await v.follow(linkIn(letter));
+    expect(new URL(back.headers.get("location")!, HOME).pathname).toBe("/tokyo");
+    expect((await v.get("/api/me")).json.user.email).toBe("rae@example.com");
+  });
+
+  it("do not let a stranger find out who has an account, and tell its owner", async () => {
+    await new Visitor().join("sam@example.com");
+    const again = await new Visitor().signUp("SAM@example.com", "another good password");
+    const fresh = await new Visitor().signUp("tea@example.com", "another good password");
+    expect(again.status).toBe(200);
+    expect(Object.keys(again.json.user).sort()).toEqual(Object.keys(fresh.json.user).sort());
+    expect(again.json.token).toBeNull();
+    await mail.to("sam@example.com", /you already have one/);
+    expect((await new Visitor().enter("sam@example.com", "another good password")).status).toBe(401);
+  });
+
+  it("say that the password has changed, and the other devices are out", async () => {
+    const [here, there] = [new Visitor(), new Visitor()];
+    await here.join("uma@example.com");
+    await there.enter("uma@example.com");
+    const change = (currentPassword: string, newPassword: string) => here.post("/api/auth/change-password", { currentPassword, newPassword, revokeOtherSessions: true });
+    expect((await change("not my password", "a brand new password")).json.code).toBe("INVALID_PASSWORD");
+    expect((await change("correct horse battery", "password12345")).json.code).toBe("PASSWORD_GUESSABLE");
+    expect((await change("correct horse battery", "a brand new password")).status).toBe(200);
+    await mail.to("uma@example.com", /has just been changed/);
+    expect((await here.get("/api/me")).json.user.email).toBe("uma@example.com");
+    expect((await there.get("/api/me")).json.user).toBeNull();
+    // signing out the others without changing anything
+    await there.enter("uma@example.com", "a brand new password");
+    expect((await here.post("/api/auth/revoke-other-sessions")).status).toBe(200);
+    expect((await there.get("/api/me")).json.user).toBeNull();
+    expect((await here.get("/api/me")).json.user).not.toBeNull();
+  });
+
+  it("say goodbye", async () => {
+    const v = new Visitor();
+    await v.join("vic@example.com");
+    await v.post("/api/auth/delete-user", { password: "correct horse battery" });
+    await mail.to("vic@example.com", /are gone, as you asked/);
+  });
+});
+
+describe("the doors", () => {
+  it("shut for an address after ten wrong passwords, wherever they come from, and open with a new password", async () => {
+    await new Visitor().join("wes@example.com");
+    const seen = [];
+    for (let i = 0; i < 12; i++) {
+      Visitor.ip = `198.51.100.${i}`;
+      seen.push((await new Visitor().enter("wes@example.com", `guess number ${i}`)).status);
+    }
+    expect(seen).toEqual([...Array(10).fill(401), 429, 429]);
+    Visitor.ip = "198.51.100.200";
+    expect((await new Visitor().enter("wes@example.com")).status).toBe(429);
+    // the address is not written down
+    expect(JSON.stringify(await db.db().select().from(tables.rateLimit))).not.toContain("wes@");
+    await new Visitor().post("/api/auth/request-password-reset", { email: "wes@example.com", redirectTo: "/tokyo?account=reset" });
+    const back = await new Visitor().follow(linkIn(await mail.to("wes@example.com", /asked for a new password/)));
+    const token = new URL(back.headers.get("location")!, HOME).searchParams.get("token");
+    await new Visitor().post("/api/auth/reset-password", { token, newPassword: "a brand new password" });
+    expect((await new Visitor().enter("wes@example.com", "a brand new password")).status).toBe(200);
+  });
+
+  it("count by the address that the server in front wrote down, not by the one that is claimed", async () => {
+    const codes = [];
+    for (let i = 0; i < 10; i++) codes.push((await new Visitor().post("/api/auth/sign-in/email", { email: `x${i}@example.com`, password: "guess" }, { "x-forwarded-for": `10.0.0.${i}, 192.0.2.9`, "x-pomodoro-caller": `10.0.0.${i}` })).status);
+    expect(codes).toEqual([...Array(8).fill(401), 429, 429]);
+  });
+
+  it("only take orders from a browser that says where it is", async () => {
+    const v = new Visitor();
+    await v.join("xen@example.com");
+    for (const from of [{ origin: undefined }, { origin: "null" }, { origin: "https://127.0.0.1.evil.example" }, { origin: HOME, "sec-fetch-site": "same-site" }]) expect([from, (await v.put("/api/me/settings", box(1), from)).status, (await v.post("/api/auth/sign-out", {}, from)).status]).toEqual([from, 403, 403]);
+    expect((await v.put("/api/me/settings", box(1), { origin: "http://localhost:3000" })).status).toBe(200);
+  });
+
+  it("do not send anybody to another site", async () => {
+    const r = await new Visitor().post("/api/auth/request-password-reset", { email: "xen@example.com", redirectTo: "https://evil.example/steal" });
+    expect(r.status).toBe(403);
+    const s = await new Visitor().post("/api/auth/sign-in/social", { provider: "google", callbackURL: "https://evil.example" });
+    expect(s.status).toBe(403);
+  });
+
+  it("say little, and let nothing be kept, framed or run", async () => {
+    const v = new Visitor();
+    for (const path of ["/api/me", "/api/health", "/api/nothing", "/api/auth/get-session"]) {
+      const { headers } = await v.get(path);
+      expect(headers.get("x-powered-by"), path).toBeNull();
+      expect(headers.get("cache-control"), path).toContain("no-store");
+      expect(headers.get("content-security-policy"), path).toContain("default-src 'none'");
+      expect(headers.get("x-content-type-options"), path).toBe("nosniff");
+    }
+    expect((await v.get("/api/health")).json).toEqual({ ok: true });
+    expect((await v.get("/api/nothing")).status).toBe(404);
+    expect((await v.post("/api/auth/sign-in/email", { email: "a@example.com", password: "x".repeat(20_000) })).status).toBe(413);
+    for (const path of ["/api/auth/update-user", "/api/auth/change-email", "/api/auth/list-sessions"]) expect([404, 405]).toContain((await v.post(path)).status);
+  });
+
+  it("do not tell what went wrong inside", async () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const v = new Visitor();
+    await v.join("yan@example.com");
+    const broken = vi.spyOn(db.db(), "insert").mockImplementation(() => { throw new Error("relation secret_table is on fire"); });
+    const r = await v.put("/api/me/settings", box(1));
+    broken.mockRestore();
+    expect([r.status, r.json]).toEqual([500, { error: "broken" }]);
+    expect(quiet).toHaveBeenCalled();
+    quiet.mockRestore();
+  });
+
+  it("give cookies that scripts and other sites cannot use", async () => {
+    await new Visitor().join("zoe@example.com");
+    const { headers } = await new Visitor().enter("zoe@example.com");
+    const [cookie] = headers.getSetCookie().filter((c) => c.includes("session_token"));
+    expect(cookie).toMatch(/HttpOnly/i);
+    expect(cookie).toMatch(/SameSite=Lax/i);
+    expect(cookie).toMatch(/Max-Age=2592000/i);
   });
 });
