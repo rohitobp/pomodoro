@@ -39,7 +39,7 @@ const pages = {
     server: { title: "What the server sees", text: "To send you a page, the server has to know your IP address, as on any website. The company that hosts the site may keep it in technical logs for security." },
     account: {
       title: "If you create an account",
-      text: "We store your email address, a scrambled form of your password that nobody can read back, the sessions you finish with their task names, the days you visit, and your settings and sound mixes, so that you have them on every device. If you sign in with Google, your email address is the only thing we keep of what they tell us. One cookie keeps you signed in until 60 days after your last visit. In the settings you can download everything or delete the account, and with it all of this, at any time.",
+      text: "We store your email address, a scrambled form of your password that nobody can read back, the sessions you finish with their task names, the days you visit, and your settings and sound mixes, so that you have them on every device. If you sign in with Google, your email address is the only thing we keep of what they tell us. One cookie keeps you signed in until 60 days after your last visit. In your profile you can download everything or delete the account, and with it all of this, at any time.",
     },
     contact: { title: "Contact", text: "Write to {email} with any question about your data." },
     updated: "Last updated on {date}.",

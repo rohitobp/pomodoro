@@ -2,11 +2,11 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { player } from "@/audio/player";
-import { canUse } from "@/content/access";
+import { FREE, canUse } from "@/content/access";
 import { sceneById, scenesOf } from "@/content/scenes";
 import type { World } from "@/content/worlds";
 import { type AppText, type Locale, fill } from "@/i18n";
-import { signed, useAccess } from "@/state/me";
+import { askMe, signed, useAccess } from "@/state/me";
 import { useStore } from "@/state/persisted";
 import { DOCK, pickScene, prefs } from "@/state/prefs";
 import { setSound, sound } from "@/state/sound";
@@ -14,13 +14,14 @@ import { clockText, remaining } from "@/timer/core";
 import type { SceneId } from "@/scenes/registry";
 import { actions, onFinish, runClock, signal, timer, where } from "@/timer/service";
 import { useVisits } from "@/level/visit";
-import type { Return } from "./Account";
+import { AccountPanel, type Return, type Tab } from "./Account";
 import { Backdrop } from "./Backdrop";
 import { Provide } from "./context";
 import { Dock } from "./Dock";
 import { useCalm, useFullscreen, useHotkeys, useIdle, useSound, useWakeLock } from "./hooks";
 import { LevelPanel } from "./LevelPanel";
 import { Movable } from "./Movable";
+import { ProfilePanel } from "./ProfilePanel";
 import { ScenesPanel, WorldsPanel } from "./ScenesPanel";
 import { SettingsPanel } from "./SettingsPanel";
 import { type Part, SoundPanel } from "./SoundPanel";
@@ -43,6 +44,9 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
   /** The settings were opened from the handle of the controls. */
   const [moving, setMoving] = useState(false);
   const [back, setBack] = useState<Return | null>(null);
+  const [tab, setTab] = useState<Tab>("join");
+  /** A scene that someone without an account asked for. It opens when they come in. */
+  const [want, setWant] = useState<SceneId | null>(null);
   const [turn, setTurn] = useState<TurnEvent | null>(null);
   /** The step of the tour on screen. */
   const [tour, setTour] = useState<number | null>(null);
@@ -62,17 +66,30 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
     // links such as /tokyo?scene=konbini open that scene
     const wanted = sceneById(`${world}/${query.get("scene")}`);
     if (wanted) pickScene(wanted.id);
+    if (wanted?.tier === "account")
+      void askMe().then((m) => {
+        if (!m?.accounts || canUse(wanted, m.user ? m.access : FREE)) return;
+        setWant(wanted.id);
+        setTab("join");
+        setPanel("account");
+      });
     // back from signing in elsewhere, or from the link in an email
     const kind = query.get("account");
     if (kind) {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- only the browser knows the whole address
       setBack({ kind, token: query.get("token"), error: query.get("error") });
-      setPanel("settings");
+      setPanel(kind === "in" || kind === "profile" ? "profile" : "account");
       history.replaceState(null, "", location.pathname);
     }
-    if (kind === "in") void import("@/state/sync").then((m) => m.arrive());
+    if (kind === "in") void import("@/state/sync").then((m) => m.arrive()).then(() => wanted && pickScene(wanted.id));
     else if (signed.get()) void import("@/state/sync").then((m) => m.begin());
   }, [world]);
+
+  // a scene that is not open any more gives way to the one on screen, so that it is not the first picture next time
+  const lost = access !== null && !open(p.scenes[world]);
+  useEffect(() => {
+    if (lost) pickScene(scene);
+  }, [lost, scene]);
 
   useEffect(() => {
     if (toured.get()) return;
@@ -98,7 +115,24 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
     }
     setBack(null);
     setMoving(false);
-    setPanel((now) => (now === name ? null : name));
+    setWant(null);
+    // the profile button closes whatever was opened from it
+    setPanel((now) => (now === name || (name === "profile" && (now === "level" || now === "account")) ? null : name));
+  };
+  const go = (name: PanelName) => {
+    setBack(null);
+    setMoving(false);
+    setPanel(name);
+  };
+  const toAccount = (to: Tab, id: SceneId | null = null) => {
+    setTab(to);
+    setWant(id);
+    go("account");
+  };
+  const inside = () => {
+    if (want) pickScene(want);
+    setWant(null);
+    go("profile");
   };
   const arrange = () => {
     setBack(null);
@@ -127,9 +161,11 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
         {panel && (
           <div className={s.side} key={panel}>
             {panel === "sound" && <SoundPanel scene={scene} part={part} onPart={setPart} onClose={close} />}
-            {panel === "scenes" && <ScenesPanel current={scene} access={access} onClose={close} />}
-            {panel === "level" && <LevelPanel onClose={close} />}
-            {panel === "settings" && <SettingsPanel back={back} moving={moving} onTour={() => { setPanel(null); setTour(0); }} onClose={close} />}
+            {panel === "scenes" && <ScenesPanel current={scene} access={access} onJoin={(id) => toAccount("join", id)} onClose={close} />}
+            {panel === "level" && <LevelPanel onBack={() => go("profile")} onClose={close} />}
+            {panel === "profile" && <ProfilePanel onGo={go} onAccount={toAccount} onClose={close} />}
+            {panel === "account" && <AccountPanel tab={tab} back={back} scene={want && want.split("/")[1]} onIn={inside} onBack={() => go("profile")} onClose={close} />}
+            {panel === "settings" && <SettingsPanel moving={moving} onTour={() => { setPanel(null); setTour(0); }} onClose={close} />}
             {panel === "worlds" && <WorldsPanel onClose={close} />}
           </div>
         )}

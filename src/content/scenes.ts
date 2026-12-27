@@ -12,10 +12,10 @@ export type Mixes = { focus: Mix; rest: Mix };
 export type MusicId = `gen:${StyleId}` | `rec:${string}` | "none";
 
 /**
- * "free" scenes are open to everyone. "plus" is ready for the future subscription:
+ * "free" scenes are open to everyone and "account" ones to whoever signs in, which is free too. "plus" is ready for the future subscription:
  * change the tier here and `canUse` in src/content/access.ts does the rest.
  */
-export type Tier = "free" | "plus";
+export type Tier = "free" | "account" | "plus";
 
 export type SceneInfo = {
   id: SceneId;
@@ -42,20 +42,20 @@ export const SCENES: readonly SceneInfo[] = [
   scene("tokyo/last-train", { music: "gen:before-dawn", volume: 0.55, ambience: { train: 0.5 } }, { music: "gen:kissaten", volume: 0.5, ambience: { crowd: 0.2 } }),
   scene("tokyo/lantern-house", { music: "gen:last-loop", volume: 0.5, ambience: { street: 0.3, cafe: 0.35 } }, { music: "gen:kissaten", volume: 0.5, ambience: { cafe: 0.55, chimes: 0.2 } }),
   scene("tokyo/temple", { music: "gen:garden", volume: 0.5, ambience: { night: 0.35, chimes: 0.2 } }, { music: "gen:last-loop", volume: 0.45, ambience: { crowd: 0.35, chimes: 0.35 } }),
-  scene("tokyo/kissaten", { music: "gen:kissaten", volume: 0.55, ambience: { rain: 0.35, cafe: 0.3 } }, { music: "gen:last-loop", volume: 0.55, ambience: { cafe: 0.45, rain: 0.15 } }),
-  scene("tokyo/classroom", { music: "gen:before-dawn", volume: 0.55, ambience: { keyboard: 0.15, street: 0.2 } }, { music: "gen:tokyo-night", volume: 0.55, ambience: { street: 0.3 } }),
+  scene("tokyo/kissaten", { music: "gen:kissaten", volume: 0.55, ambience: { rain: 0.35, cafe: 0.3 } }, { music: "gen:last-loop", volume: 0.55, ambience: { cafe: 0.45, rain: 0.15 } }, "account"),
+  scene("tokyo/classroom", { music: "gen:before-dawn", volume: 0.55, ambience: { keyboard: 0.15, street: 0.2 } }, { music: "gen:tokyo-night", volume: 0.55, ambience: { street: 0.3 } }, "account"),
   scene("dark-fantasy/knights-rest", { music: "gen:hearth", volume: 0.55, ambience: { fire: 0.6, wind: 0.25 } }, { music: "gen:wanderer", volume: 0.45, ambience: { fire: 0.4, night: 0.45 } }),
   scene("dark-fantasy/cathedral", { music: "gen:cathedral", volume: 0.6, ambience: { wind: 0.35 } }, { music: "gen:wanderer", volume: 0.45, ambience: { bells: 0.45, wind: 0.2 } }),
   scene("dark-fantasy/chapel", { music: "gen:wanderer", volume: 0.5, ambience: { wind: 0.5 } }, { music: "gen:hearth", volume: 0.5, ambience: { bells: 0.3, wind: 0.25 } }),
   scene("dark-fantasy/wizards", { music: "gen:music-box", volume: 0.5, ambience: { fire: 0.4, library: 0.25 } }, { music: "gen:hearth", volume: 0.5, ambience: { fire: 0.45, night: 0.2 } }),
-  scene("dark-fantasy/tavern", { music: "gen:hearth", volume: 0.5, ambience: { fire: 0.5, cafe: 0.3 } }, { music: "gen:wanderer", volume: 0.55, ambience: { cafe: 0.55, fire: 0.35 } }),
-  scene("dark-fantasy/meadow", { music: "gen:wanderer", volume: 0.5, ambience: { night: 0.5, wind: 0.25 } }, { music: "gen:music-box", volume: 0.45, ambience: { night: 0.45, wind: 0.4 } }),
+  scene("dark-fantasy/tavern", { music: "gen:hearth", volume: 0.5, ambience: { fire: 0.5, cafe: 0.3 } }, { music: "gen:wanderer", volume: 0.55, ambience: { cafe: 0.55, fire: 0.35 } }, "account"),
+  scene("dark-fantasy/meadow", { music: "gen:wanderer", volume: 0.5, ambience: { night: 0.5, wind: 0.25 } }, { music: "gen:music-box", volume: 0.45, ambience: { night: 0.45, wind: 0.4 } }, "account"),
   scene("anime/sunset-rooftop", { music: "gen:sunset", volume: 0.6, ambience: { cicadas: 0.35, wind: 0.15 } }, { music: "gen:dream", volume: 0.55, ambience: { night: 0.4, chimes: 0.35 } }),
   scene("anime/koi-pond", { music: "gen:garden", volume: 0.55, ambience: { stream: 0.5, cicadas: 0.12 } }, { music: "gen:dream", volume: 0.5, ambience: { stream: 0.35, night: 0.35 } }),
   scene("anime/seaside", { music: "gen:piano", volume: 0.55, ambience: { waves: 0.45, cicadas: 0.25 } }, { music: "gen:sunset", volume: 0.5, ambience: { waves: 0.45, chimes: 0.3 } }),
   scene("anime/classroom", { music: "gen:piano", volume: 0.55, ambience: { cicadas: 0.2, wind: 0.15 } }, { music: "gen:sunset", volume: 0.5, ambience: { chimes: 0.3, wind: 0.2 } }),
-  scene("anime/cafe", { music: "gen:dream", volume: 0.5, ambience: { cafe: 0.35, street: 0.12 } }, { music: "gen:piano", volume: 0.5, ambience: { cafe: 0.4, chimes: 0.2 } }),
-  scene("anime/temple", { music: "gen:garden", volume: 0.55, ambience: { wind: 0.3, chimes: 0.2 } }, { music: "gen:dream", volume: 0.5, ambience: { wind: 0.4, bells: 0.2 } }),
+  scene("anime/cafe", { music: "gen:dream", volume: 0.5, ambience: { cafe: 0.35, street: 0.12 } }, { music: "gen:piano", volume: 0.5, ambience: { cafe: 0.4, chimes: 0.2 } }, "account"),
+  scene("anime/temple", { music: "gen:garden", volume: 0.55, ambience: { wind: 0.3, chimes: 0.2 } }, { music: "gen:dream", volume: 0.5, ambience: { wind: 0.4, bells: 0.2 } }, "account"),
 ];
 
 export const scenesOf = (w: World) => SCENES.filter((s) => s.world === w);

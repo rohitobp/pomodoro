@@ -15,7 +15,7 @@ class Server {
     this.calls.push(`${method} ${url.pathname.replace("/api/", "")}`);
     if (this.down) throw new TypeError("no network");
     const body = init?.body ? JSON.parse(String(init.body)) : null;
-    if (url.pathname === "/api/me") return Response.json({ accounts: true, google: false, mail: false, user: this.inside ? { email: "a@b.c", password: true } : null, access: { plus: this.inside, only: [] } });
+    if (url.pathname === "/api/me") return Response.json({ accounts: true, google: false, mail: false, user: this.inside ? { email: "a@b.c", password: true } : null, access: { account: this.inside, plus: this.inside, only: [] } });
     if (!this.inside) return Response.json({ error: "signed-out" }, { status: 401 });
     if (url.pathname === "/api/auth/sign-out") {
       this.inside = false;

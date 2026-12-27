@@ -5,7 +5,7 @@ import { useHere } from "./context";
 import s from "./panel.module.css";
 
 /** Side panel on wide screens, bottom sheet on phones. The scene and the timer stay usable behind it. */
-export function Panel({ name, title, onClose, children }: { name: string; title: string; onClose: () => void; children: ReactNode }) {
+export function Panel({ name, title, onBack, onClose, children }: { /** The button of the bar that opens it. */ name: string; title: string; onBack?: () => void; onClose: () => void; children: ReactNode }) {
   const { text } = useHere();
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -21,6 +21,7 @@ export function Panel({ name, title, onClose, children }: { name: string; title:
   return (
     <div ref={ref} className={s.panel} role="dialog" aria-label={title} tabIndex={-1}>
       <header className={s.head}>
+        {onBack && <IconButton icon="left" label={text.account.back} onClick={onBack} />}
         <h2>{title}</h2>
         <IconButton icon="close" label={text.bar.close} onClick={onClose} />
       </header>

@@ -1,10 +1,10 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { type Access, FREE } from "@/content/access";
+import { type Access, FREE, NO_ACCOUNTS } from "@/content/access";
 import { persisted, useStore } from "./persisted";
 
 export type Me = { accounts: false } | { accounts: true; google: boolean; mail: boolean; user: { email: string; password: boolean } | null; access: Access };
 
-/** Whether someone signed in on this browser. Only then do the pages ask the server who it is. */
+/** Whether someone signed in on this browser. It is known at once, before the server answers. */
 export const signed = persisted<boolean>("signed", false, (raw) => raw === true);
 
 let me: Me | null = null;
@@ -36,12 +36,19 @@ export function useMe(): Me | null {
   return useSyncExternalStore(subscribe, now, none);
 }
 
-/** What is open to the person on this browser, or null while someone is signed in and the answer is on its way. */
+/** What is open to the person on this browser, or null while that is not known. */
 export function useAccess(): Access | null {
   const inside = useStore(signed);
-  useEffect(() => {
-    if (inside) void askMe();
-  }, [inside]);
-  const m = useSyncExternalStore(subscribe, now, none);
-  return m?.accounts && m.user ? m.access : inside && !m ? null : FREE;
+  const m = useMe();
+  if (!m) return null;
+  if (!m.accounts) return NO_ACCOUNTS;
+  return m.user ? m.access : inside ? null : FREE;
+}
+
+/** Whether the person on this browser has signed in. "off": this site has no accounts. Null while it is not known. */
+export function useWho(): "in" | "out" | "off" | null {
+  const inside = useStore(signed);
+  const m = useMe();
+  if (m && !m.accounts) return "off";
+  return m?.user || inside ? "in" : m ? "out" : null;
 }

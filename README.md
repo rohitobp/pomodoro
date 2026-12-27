@@ -22,7 +22,8 @@ Con esto funciona todo menos las cuentas. No hace falta ninguna base de datos.
 
 ### Con cuentas
 
-Las cuentas son opcionales: guardan los ajustes y las sesiones terminadas para usarlos en varios dispositivos.
+Las cuentas añaden los niveles, las dos últimas escenas de cada mundo y los ajustes y sesiones en todos los dispositivos.
+Si están apagadas, todas las escenas quedan abiertas y no hay niveles.
 Necesitan PostgreSQL. Con [Docker](https://www.docker.com/products/docker-desktop/) abierto, una sola orden lo prepara todo:
 
 ```bash
@@ -85,7 +86,8 @@ Con cuentas, pon la web detrás de un proxy (nginx, Caddy, Cloudflare…) que us
 
 La web está preparada para una suscripción, pero **aún no cobra**: falta conectar un servicio de pagos.
 
-- En [src/content/scenes.ts](src/content/scenes.ts), poner `"plus"` como último dato de una escena la cierra para quien no tenga acceso.
+- En [src/content/scenes.ts](src/content/scenes.ts), el último dato de una escena dice quién la abre: sin nada, cualquiera; `"account"`, quien tenga cuenta.
+  Poner `"plus"` la cierra para quien no tenga acceso.
 - [src/content/access.ts](src/content/access.ts) es el único sitio que decide qué puede usar cada persona.
 - La tabla `grants` guarda los accesos y su caducidad. Un servicio de pagos solo tendría que escribir ahí, como hace `npm run plus`.
 
@@ -102,7 +104,8 @@ Un minuto de concentración es un punto. También suman la primera visita y la p
 los logros. Al subir de nivel se desbloquean títulos, distintos en cada mundo, y cada logro es un apodo que se puede llevar.
 
 - Las reglas y las cantidades están en [src/level/level.ts](src/level/level.ts), y los nombres en `src/i18n`.
-- El nivel no se guarda: se calcula a partir de las sesiones y los días de visita. Por eso funciona sin cuenta y coincide en todos los dispositivos.
+- El nivel no se guarda: se calcula a partir de las sesiones y los días de visita. Por eso coincide en todos los dispositivos.
+- Solo se ve con cuenta, pero lo hecho antes de crearla en el mismo navegador también cuenta.
 - Las novedades solo salen en los descansos o con el reloj parado, y se pueden ocultar en los ajustes.
 
 ## Licencias

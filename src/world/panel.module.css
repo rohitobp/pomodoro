@@ -28,6 +28,7 @@
   padding: 0 2px 10px 6px;
 }
 .head h2 {
+  flex: 1;
   font-family: var(--display);
   font-weight: var(--display-weight);
   font-size: 24px;
@@ -97,6 +98,18 @@
   line-height: 1.35;
 }
 
+/* the way to an account */
+.or {
+  color: var(--muted);
+  font-size: 15px;
+  text-align: center;
+}
+.secret {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+}
+
 /* scenes */
 .scenes {
   display: grid;
@@ -123,6 +136,9 @@
 .scene:hover:enabled,
 a.scene:hover {
   border-image: var(--f-chip-on);
+}
+.scene[data-locked] img {
+  filter: grayscale(0.55) brightness(0.62);
 }
 .scene:disabled {
   cursor: default;

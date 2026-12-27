@@ -29,7 +29,7 @@ const idOf = async (email: string) => (await db.db().select().from(tables.user).
 describe("joining and signing in", () => {
   it("makes an account, says who it is and keeps no IP address, browser or readable password", async () => {
     const ana = new Visitor();
-    expect((await ana.get("/api/me")).json).toMatchObject({ accounts: true, google: true, mail: true, user: null, access: { plus: false, only: [] } });
+    expect((await ana.get("/api/me")).json).toMatchObject({ accounts: true, google: true, mail: true, user: null, access: { account: false, plus: false, only: [] } });
     expect((await ana.join("Ana@Example.com")).status).toBe(200);
     expect((await ana.get("/api/me")).json.user).toEqual({ email: "ana@example.com", password: true });
     const [s] = await db.db().select().from(tables.session);
@@ -230,7 +230,7 @@ describe("what is open to whom", () => {
     }
     await db.db().delete(tables.subscription);
     await db.db().insert(tables.grant).values([{ userId, what: "tokyo/konbini" }, { userId, what: "anime/seaside", until: inDays(-1) }]);
-    expect(await account.accessOf(userId, now)).toEqual({ plus: false, only: ["tokyo/konbini"] });
+    expect(await account.accessOf(userId, now)).toEqual({ account: true, plus: false, only: ["tokyo/konbini"] });
     await db.db().insert(tables.grant).values({ userId, what: "plus", until: inDays(1) });
     expect(await plus()).toBe(true);
   });

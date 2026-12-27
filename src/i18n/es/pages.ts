@@ -40,7 +40,7 @@ const pages: PagesText = {
     server: { title: "Lo que ve el servidor", text: "Para enviarte una página, el servidor necesita conocer tu dirección IP, como en cualquier web. La empresa que aloja la web puede guardarla en registros técnicos por seguridad." },
     account: {
       title: "Si creas una cuenta",
-      text: "Guardamos tu correo, una forma cifrada de tu contraseña que nadie puede volver a leer, las sesiones que terminas con el nombre de su tarea, los días que vienes, y tus ajustes y mezclas de sonido, para que los tengas en todos tus dispositivos. Si entras con Google, de lo que nos cuentan solo guardamos tu correo. Una cookie mantiene tu sesión abierta hasta 60 días después de tu última visita. En los ajustes puedes descargarlo todo o borrar la cuenta, y con ella todo lo anterior, cuando quieras.",
+      text: "Guardamos tu correo, una forma cifrada de tu contraseña que nadie puede volver a leer, las sesiones que terminas con el nombre de su tarea, los días que vienes, y tus ajustes y mezclas de sonido, para que los tengas en todos tus dispositivos. Si entras con Google, de lo que nos cuentan solo guardamos tu correo. Una cookie mantiene tu sesión abierta hasta 60 días después de tu última visita. En tu perfil puedes descargarlo todo o borrar la cuenta, y con ella todo lo anterior, cuando quieras.",
     },
     contact: { title: "Contacto", text: "Escribe a {email} si tienes cualquier pregunta sobre tus datos." },
     updated: "Última actualización: {date}.",

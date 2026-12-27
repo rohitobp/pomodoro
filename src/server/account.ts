@@ -5,7 +5,7 @@ import type { Access } from "@/content/access";
 import { db } from "./db";
 import { account, focusSession, grant, rateLimit, session, settings, subscription, verification, visit } from "./db/schema";
 
-/** What a person may use beyond the free scenes: "plus", or single scenes and recordings. */
+/** What a person may use beyond the scenes that every account has: "plus", or single scenes and recordings. */
 export async function accessOf(userId: string, now = new Date()): Promise<Access> {
   const [paid, given] = await Promise.all([
     db().select({ plan: subscription.plan }).from(subscription).where(and(eq(subscription.userId, userId), or(
@@ -16,7 +16,7 @@ export async function accessOf(userId: string, now = new Date()): Promise<Access
     db().select({ what: grant.what }).from(grant).where(and(eq(grant.userId, userId), or(isNull(grant.until), gt(grant.until, now)))),
   ]);
   const all = [...paid.map((p) => p.plan), ...given.map((g) => g.what)];
-  return { plus: all.includes("plus"), only: all.filter((w) => w !== "plus") };
+  return { account: true, plus: all.includes("plus"), only: all.filter((w) => w !== "plus") };
 }
 
 export const hasPassword = async (userId: string) => (await db().select({ id: account.id }).from(account).where(and(eq(account.userId, userId), eq(account.providerId, "credential"))).limit(1)).length > 0;
@@ -89,7 +89,7 @@ export async function addVisits(userId: string, days: readonly string[]) {
   if (days.length) await db().insert(visit).values(days.map((day) => ({ userId, day }))).onConflictDoNothing();
 }
 
-/** Everything kept about a person, for the download in the settings. */
+/** Everything kept about a person, for the download in the profile. */
 export async function everythingOf(userId: string) {
   const [set, visits, sessions] = await Promise.all([readSettings(userId), readVisits(userId), db().select().from(focusSession).where(eq(focusSession.userId, userId)).orderBy(asc(focusSession.startedAt))]);
   return { settings: set, visits, sessions: sessions.map(({ userId: _, key: __, ...s }) => s) };

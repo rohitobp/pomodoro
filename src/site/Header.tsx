@@ -4,6 +4,7 @@ import { type Locale, appText, href } from "@/i18n";
 import type { SiteText } from "@/i18n/site";
 import { Tomato } from "@/ui/Tomato";
 import { Running } from "./Running";
+import { Who } from "./Who";
 import s from "./chrome.module.css";
 
 /** Top of every page except the worlds, which have their own bar. */
@@ -22,6 +23,7 @@ export function Header({ locale, site, path = "/" }: { locale: Locale; site: Sit
         <a href={`${home}#sound`}>{site.nav.sound}</a>
         <a href={`${home}#method`}>{site.nav.method}</a>
         <a href={`${home}#questions`}>{site.nav.questions}</a>
+        <Who locale={locale} text={site.nav} />
         {/* a full page load: each language is its own document */}
         <a href={href(other, path)} hrefLang={other} lang={other} className={s.language}>
           {site.footer.language}

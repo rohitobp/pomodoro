@@ -29,3 +29,21 @@ export async function open(page: Page, path: string, state: "ready" | "failed" =
 
 /** The timer as the page has saved it. */
 export const saved = <T,>(page: Page, key: string) => page.evaluate((k) => JSON.parse(localStorage.getItem(`pomodoro:${k}`) ?? "null") as T, key);
+
+/** Answers like a site with accounts, for one person who is inside or not yet. The real server has its own tests. */
+export async function accounts(page: Page, inside: boolean) {
+  const days: string[] = [];
+  if (inside) await page.addInitScript(() => localStorage.setItem("pomodoro:signed", "true"));
+  await page.route(/\/api\/(me|auth)\b/, async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const put = route.request().method() !== "GET";
+    const json = (body: unknown, status = 200) => route.fulfill({ status, json: body });
+    if (path === "/api/me") return json({ accounts: true, google: false, mail: false, user: inside ? { email: "ana@example.com", password: true } : null, access: { account: inside, plus: false, only: [] } });
+    if (/sign-(in|up)\/email$/.test(path)) return (inside = true), json({});
+    if (path.endsWith("/sign-out")) return (inside = false), json({ success: true });
+    if (!inside) return json({ error: "signed-out" }, 401);
+    if (path.endsWith("/settings")) return json(put ? { at: Date.now() } : null);
+    if (path.endsWith("/visits")) return days.push(...route.request().postDataJSON().days), json({ days: [...new Set(days)].sort() });
+    return json(put ? { ok: true } : { sessions: [], after: 0, more: false });
+  });
+}

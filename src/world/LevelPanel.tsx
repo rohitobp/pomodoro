@@ -16,7 +16,7 @@ import p from "./panel.module.css";
 
 const DAY = 86_400_000;
 
-export function LevelPanel({ onClose }: { onClose: () => void }) {
+export function LevelPanel({ onBack, onClose }: { onBack: () => void; onClose: () => void }) {
   const { world, locale, text } = useHere();
   const t = text.level;
   const j = useJourney();
@@ -34,7 +34,7 @@ export function LevelPanel({ onClose }: { onClose: () => void }) {
   const long = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" });
 
   return (
-    <Panel name="level" title={t.title} onClose={onClose}>
+    <Panel name="profile" title={t.title} onBack={onBack} onClose={onClose}>
       <section className={s.top}>
         <p className={s.level}>
           <span className="sr-only">{fill(t.short, { n: j.level })}</span>

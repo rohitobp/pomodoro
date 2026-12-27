@@ -7,12 +7,12 @@ import { Icon, type IconName } from "@/ui/icons";
 import { IconButton } from "@/ui/kit";
 import { Tomato } from "@/ui/Tomato";
 import { useHere } from "./context";
-import { LevelBadge } from "./LevelBadge";
+import { ProfileButton } from "./ProfileButton";
 import { useBlocked, useFullscreen } from "./hooks";
 import s from "./topbar.module.css";
 import kit from "@/ui/kit.module.css";
 
-export type PanelName = "worlds" | "level" | "scenes" | "sound" | "settings";
+export type PanelName = "worlds" | "scenes" | "sound" | "settings" | "profile" | "level" | "account";
 
 export function TopBar({ open, quiet, onOpen }: { open: PanelName | null; /** No news for now. */ quiet: boolean; onOpen: (p: PanelName) => void }) {
   const { world, locale, text } = useHere();
@@ -36,7 +36,6 @@ export function TopBar({ open, quiet, onOpen }: { open: PanelName | null; /** No
           {text.worlds[world]}
           <Icon name="down" />
         </button>
-        <LevelBadge open={open === "level"} quiet={quiet} onOpen={() => onOpen("level")} />
       </div>
       <nav className={s.group} aria-label={text.bar.settings}>
         {tab("scenes", "picture", text.bar.scenes)}
@@ -54,6 +53,8 @@ export function TopBar({ open, quiet, onOpen }: { open: PanelName | null; /** No
         <a href={href(other, `/${world}`)} hrefLang={other} lang={other} className={`${kit.button} ${s.language}`}>
           {text.bar.language}
         </a>
+        {/* the level and the account are reached from the profile */}
+        <ProfileButton open={open === "profile" || open === "level" || open === "account"} quiet={quiet} onOpen={() => onOpen("profile")} />
       </nav>
     </header>
   );

@@ -24,7 +24,7 @@ const site: SiteText = {
     missing: { title: "Página no encontrada" },
     socialAlt: "{scene}: una escena en pixel art con un temporizador pomodoro",
   },
-  nav: { label: "Web", worlds: "Mundos", sound: "Sonido", method: "Método", questions: "Preguntas", back: "Quedan {time}. Volver a {world}", paused: "En pausa a {time}. Volver a {world}" },
+  nav: { signIn: "Entrar", profile: "Mi perfil", label: "Web", worlds: "Mundos", sound: "Sonido", method: "Método", questions: "Preguntas", back: "Quedan {time}. Volver a {world}", paused: "En pausa a {time}. Volver a {world}" },
   hero: {
     title: "Un temporizador pomodoro en tres mundos animados",
     text: "El reloj forma parte de la escena, y la escena cambia mientras trabajas. Es gratis y no necesitas una cuenta.",
@@ -80,12 +80,12 @@ const site: SiteText = {
   faq: {
     title: "Preguntas",
     items: [
-      { q: "¿Es gratis?", a: "Sí. Puedes usar todas las escenas, la música y el temporizador sin pagar y sin crear una cuenta." },
+      { q: "¿Es gratis?", a: "Sí. El temporizador, todo el sonido y cuatro escenas de cada mundo funcionan sin cuenta. La cuenta también es gratis, y añade los niveles y las otras dos escenas de cada mundo." },
       { q: "¿Y si cierro la pestaña?", a: "Tu sesión conserva su sitio. El tiempo se mide con el reloj de tu dispositivo, así que al volver ves lo que queda de verdad. Las campanas solo pueden sonar con la página abierta." },
       { q: "¿Puedo cambiar la duración de las sesiones?", a: "Sí, de 1 minuto a 3 horas. Hay ritmos preparados de 25/5, 50/10 y 90/15 minutos, y tú eliges cuántas sesiones hay antes de un descanso largo." },
       { q: "¿Hará que mi ordenador vaya lento?", a: "No debería. Las escenas se dibujan en pequeño y se amplían, 30 veces por segundo, y se detienen cuando cambias de pestaña. En los ajustes también puedes dejar la imagen quieta." },
       { q: "¿Funciona en el móvil?", a: "Sí, en cualquier navegador reciente. Cada escena se encuadra de nuevo para pantallas verticales, de modo que el reloj siempre se ve." },
-      { q: "¿Para qué sirven los niveles?", a: "Para divertirse. Cada minuto de concentración da un punto, volver cada día da unos pocos más, y los niveles y logros traen títulos que puedes llevar. Las novedades esperan al descanso, si un día no vienes no pierdes nada, y puedes ocultarlo todo en los ajustes." },
+      { q: "¿Para qué sirven los niveles?", a: "Para divertirse, y vienen con la cuenta gratis. Cada minuto de concentración da un punto, volver cada día da unos pocos más, y los niveles y logros traen títulos que puedes llevar. Las novedades esperan al descanso, si un día no vienes no pierdes nada, y puedes ocultarlo todo en los ajustes." },
       { q: "¿Dónde se guardan mis tareas y ajustes?", a: "En tu navegador, en tu dispositivo. Sin una cuenta, esa es la única copia: si borras los datos de esta web, desaparecen." },
     ],
   },
@@ -94,6 +94,7 @@ const site: SiteText = {
   about: {
     scenes: "Escenas de este mundo",
     open: "Abrir esta escena",
+    needs: "Se abre con una cuenta gratis",
     sound: "Qué se oye",
     soundText: "Escrita para este mundo: {styles}. Puedes mezclarla con {sounds}, o con cualquier otro sonido de la web.",
     questions: "Preguntas",

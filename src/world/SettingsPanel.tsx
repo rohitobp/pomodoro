@@ -1,27 +1,23 @@
 "use client";
-import dynamic from "next/dynamic";
 import { useState } from "react";
-import { useMe } from "@/state/me";
+import { useWho } from "@/state/me";
 import { useStore } from "@/state/persisted";
 import { prefs, setPrefs } from "@/state/prefs";
 import { LIMITS, PRESETS } from "@/timer/core";
 import { actions, lengths, timer } from "@/timer/service";
 import { Button, Segments, Stepper, Switch } from "@/ui/kit";
-import type { Return } from "./Account";
 import { useHere } from "./context";
 import { DockSettings } from "./DockSettings";
 import { Panel } from "./Panel";
 import s from "./panel.module.css";
 
-const Account = dynamic(() => import("./Account").then((m) => m.Account));
-
-export function SettingsPanel({ back, moving, onTour, onClose }: { back: Return | null; moving: boolean; onTour: () => void; onClose: () => void }) {
+export function SettingsPanel({ moving, onTour, onClose }: { moving: boolean; onTour: () => void; onClose: () => void }) {
   const { text } = useHere();
   const t = text.settings;
   const len = useStore(lengths);
   const p = useStore(prefs);
   const busy = useStore(timer, (v) => v.startedAt !== null);
-  const me = useMe();
+  const who = useWho();
   const [denied, setDenied] = useState(false);
   const preset = PRESETS.find((x) => x.focus === len.focus && x.short === len.short && x.long === len.long)?.id ?? "";
 
@@ -34,8 +30,6 @@ export function SettingsPanel({ back, moving, onTour, onClose }: { back: Return 
 
   return (
     <Panel name="settings" title={t.title} onClose={onClose}>
-      {/* someone who has just come back to it finds it at the top */}
-      {back && me?.accounts && <Account me={me} back={back} />}
       <section className={s.section}>
         <h3>{t.preset}</h3>
         <Segments label={t.preset} value={preset} onChange={(id) => { const { focus, short, long } = PRESETS.find((x) => x.id === id)!; actions.lengths({ focus, short, long }); }} options={PRESETS.map((x) => ({ id: x.id as string, text: t[x.id] }))} />
@@ -56,7 +50,7 @@ export function SettingsPanel({ back, moving, onTour, onClose }: { back: Return 
         <Switch checked={p.notify} onChange={(v) => void notify(v)} hint={denied ? t.notifyDenied : t.notifyHint}>{t.notify}</Switch>
         <Switch checked={p.hide} onChange={(hide) => setPrefs({ hide })} hint={t.hideHint}>{t.hide}</Switch>
         <Switch checked={p.awake} onChange={(awake) => setPrefs({ awake })}>{t.awake}</Switch>
-        <Switch checked={p.level} onChange={(level) => setPrefs({ level })} hint={text.level.showHint}>{text.level.show}</Switch>
+        {who === "in" && <Switch checked={p.level} onChange={(level) => setPrefs({ level })} hint={text.level.showHint}>{text.level.show}</Switch>}
       </section>
 
       <DockSettings wanted={moving} />
@@ -81,7 +75,6 @@ export function SettingsPanel({ back, moving, onTour, onClose }: { back: Return 
         )}
       </section>
       <Button icon="compass" onClick={onTour}>{text.tour.again}</Button>
-      {!back && me?.accounts && <Account me={me} back={null} />}
     </Panel>
   );
 }

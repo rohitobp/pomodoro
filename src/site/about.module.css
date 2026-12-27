@@ -85,6 +85,11 @@
   line-height: 1.15;
   margin-bottom: 16px;
 }
+.needs {
+  margin: -8px 0 12px;
+  color: var(--phase-text);
+  font-weight: 700;
+}
 .scene li {
   padding: 7px 0 7px 26px;
   position: relative;

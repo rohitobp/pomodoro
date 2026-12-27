@@ -1,4 +1,4 @@
-import { WORLDS, expect, open, saved, test } from "./page";
+import { WORLDS, accounts, expect, open, saved, test } from "./page";
 
 for (const world of WORLDS) {
   test(`${world}: the scene plays and the timer runs`, async ({ page }) => {
@@ -99,15 +99,16 @@ test.describe("the level", () => {
   };
 
   test("grows with a finished session and tells it on the break, not before", async ({ page }) => {
+    await accounts(page, true);
     await page.clock.install();
     await open(page, "/anime");
-    const badge = page.locator('[data-panel="level"]');
-    await expect(badge).toHaveAccessibleName("Level 1, New in class");
+    const badge = page.locator('[data-panel="profile"]');
+    await expect(badge).toHaveAccessibleName("Your profile. Level 1, New in class");
     await page.getByRole("button", { name: "Start", exact: true }).click();
     await page.clock.fastForward("24:58");
     await expect(page.getByText("Level 2", { exact: true })).toHaveCount(0);
     await page.clock.runFor(4000);
-    await expect(badge).toHaveAccessibleName(/^Level 2/);
+    await expect(badge).toHaveAccessibleName(/Level 2/);
     await page.clock.runFor(6000);
     await expect(page.getByText("Level 2", { exact: true })).toBeVisible();
     await page.clock.runFor(8000);
@@ -117,6 +118,7 @@ test.describe("the level", () => {
   });
 
   test("counts the days in a row, lets you choose a title and can be hidden", async ({ page }) => {
+    await accounts(page, true);
     await page.addInitScript(
       ([days, yesterday]) => {
         if (localStorage.getItem("pomodoro:visits")) return;
@@ -127,20 +129,21 @@ test.describe("the level", () => {
     );
     await open(page, "/dark-fantasy");
     await expect(page.getByText("+35 points, 6 days in a row")).toBeVisible();
-    await page.locator('[data-panel="level"]').click();
+    await page.locator('[data-panel="profile"]').click();
+    await page.getByRole("button", { name: "Level, titles and achievements" }).click();
     const panel = page.getByRole("dialog", { name: "Your journey" });
     await expect(panel.getByText("Opening the site, 6 days in a row")).toBeVisible();
     await panel.getByRole("button", { name: /^Warming up/ }).click();
-    await expect(page.locator('[data-panel="level"]')).toHaveAccessibleName(/Warming up$/);
+    await expect(page.locator('[data-panel="profile"]')).toHaveAccessibleName(/Warming up$/);
     // what has not been earned is there to be seen, not to be picked
     await expect(panel.getByRole("button", { name: /Night owl/ })).toHaveCount(0);
     await expect(panel.getByText("Night owl")).toBeVisible();
 
     await open(page, "/tokyo");
-    await expect(page.locator('[data-panel="level"]')).toHaveAccessibleName(/Warming up$/);
+    await expect(page.locator('[data-panel="profile"]')).toHaveAccessibleName(/Warming up$/);
     await page.getByRole("button", { name: "Settings" }).click();
     await page.getByText("Show my level").click();
-    await expect(page.locator('[data-panel="level"]')).toHaveCount(0);
+    await expect(page.locator('[data-panel="profile"]')).toHaveAccessibleName("Your profile");
   });
 });
 
@@ -244,6 +247,7 @@ test.describe("the timer controls", () => {
 test.describe("the tour", () => {
   test("comes once, explains six things and can be seen again", async ({ page }) => {
     await page.addInitScript(() => sessionStorage.setItem("newcomer", "1") ?? (sessionStorage.getItem("cleared") || (localStorage.removeItem("pomodoro:toured"), sessionStorage.setItem("cleared", "1"))));
+    await accounts(page, false);
     await open(page, "/es/tokyo");
     const tour = page.getByRole("dialog", { name: "Cómo funciona" });
     await expect(tour).toBeVisible();
@@ -266,5 +270,47 @@ test.describe("the tour", () => {
     await expect(tour.getByText("Paso 1 de 6")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(tour).toHaveCount(0);
+  });
+});
+
+test.describe("with and without an account", () => {
+  test("a guest has no level, and joining opens the scene they wanted", async ({ page }) => {
+    await accounts(page, false);
+    await open(page, "/tokyo");
+    await page.getByRole("button", { name: "Settings" }).click();
+    await expect(page.getByText("Show my level")).toHaveCount(0);
+    await page.getByRole("button", { name: "Scenes" }).click();
+    const scenes = page.getByRole("dialog", { name: "Scenes" });
+    await expect(scenes.getByText("With a free account")).toHaveCount(2);
+    await scenes.getByRole("button", { name: /Temple of the Great Lantern/ }).click();
+    await expect.poll(async () => (await saved<{ scenes: Record<string, string> }>(page, "prefs")).scenes.tokyo).toBe("tokyo/temple");
+    await scenes.getByRole("button", { name: /Classroom after Dark/ }).click();
+    const account = page.getByRole("dialog", { name: "Account" });
+    await expect(account.getByText("This scene opens with an account")).toBeVisible();
+    await account.getByLabel("Email").fill("ana@example.com");
+    await account.getByLabel("Password").fill("correct horse battery");
+    await account.getByRole("button", { name: "Create account" }).click();
+    await expect(page.getByRole("dialog", { name: "Your profile" }).getByText("ana@example.com")).toBeVisible();
+    await expect.poll(async () => (await saved<{ scenes: Record<string, string> }>(page, "prefs")).scenes.tokyo).toBe("tokyo/classroom");
+    await expect(page.locator('[data-panel="profile"]')).toHaveAccessibleName(/Level 1/);
+
+    // and leaving closes it again
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page.getByText("You are a guest")).toBeVisible();
+    await expect.poll(async () => (await saved<{ scenes: Record<string, string> }>(page, "prefs")).scenes.tokyo).toBe("tokyo/konbini");
+  });
+
+  test("a link to a scene that needs an account says so", async ({ page }) => {
+    await accounts(page, false);
+    await open(page, "/es/anime?scene=cafe");
+    await expect(page.getByRole("dialog", { name: "Cuenta" }).getByText("Esta escena se abre con una cuenta")).toBeVisible();
+    await expect(page.locator("[data-state] > img").first()).toHaveAttribute("src", /sunset-rooftop/);
+  });
+
+  test("a site without accounts keeps everything open", async ({ page }) => {
+    await open(page, "/tokyo");
+    await expect(page.locator('[data-panel="profile"]')).toHaveCount(0);
+    await page.getByRole("button", { name: "Scenes" }).click();
+    await expect(page.getByText("With a free account")).toHaveCount(0);
   });
 });

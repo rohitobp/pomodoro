@@ -14,14 +14,17 @@ import s from "./panel.module.css";
 
 /* eslint-disable @next/next/no-img-element -- small pictures made at the exact size they are shown */
 
-export function ScenesPanel({ current, access, onClose }: { current: SceneId; access: Access | null; onClose: () => void }) {
+export function ScenesPanel({ current, access, onJoin, onClose }: { current: SceneId; access: Access | null; /** Someone wants a scene that needs an account. */ onJoin: (id: SceneId) => void; onClose: () => void }) {
   const { world, text } = useHere();
   return (
     <Panel name="scenes" title={text.picker.title} onClose={onClose}>
       <ul className={s.scenes}>
-        {scenesOf(world).map(({ id, tier }) => (
+        {scenesOf(world).map(({ id, tier }) => {
+          const shut = !canUse({ id, tier }, access);
+          const joins = shut && tier === "account";
+          return (
           <li key={id}>
-            <button type="button" className={s.scene} aria-current={id === current || undefined} disabled={!canUse({ id, tier }, access)} onClick={() => pickScene(id)}>
+            <button type="button" className={s.scene} aria-current={id === current || undefined} data-locked={joins || undefined} disabled={shut && !joins} onClick={() => (joins ? onJoin(id) : pickScene(id))}>
               <img src={art(id, "thumb.webp")} alt="" width={480} height={300} loading="lazy" />
               <span>
                 <b>{text.scenes[id].name}</b>
@@ -32,11 +35,17 @@ export function ScenesPanel({ current, access, onClose }: { current: SceneId; ac
                     {text.picker.current}
                   </em>
                 )}
-                {!canUse({ id, tier }, access) && <em>{text.picker.plus}</em>}
+                {shut && (
+                  <em>
+                    <Icon name="lock" size={12} />
+                    {joins ? text.picker.account : text.picker.plus}
+                  </em>
+                )}
               </span>
             </button>
           </li>
-        ))}
+          );
+        })}
       </ul>
       <OtherWorlds />
     </Panel>

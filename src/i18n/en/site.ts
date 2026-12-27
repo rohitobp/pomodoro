@@ -23,7 +23,7 @@ const site = {
     missing: { title: "Page not found" },
     socialAlt: "{scene}: a pixel art scene with a pomodoro timer in it",
   },
-  nav: { label: "Site", worlds: "Worlds", sound: "Sound", method: "Method", questions: "Questions", back: "{time} left. Back to {world}", paused: "Paused at {time}. Back to {world}" },
+  nav: { signIn: "Sign in", profile: "My profile", label: "Site", worlds: "Worlds", sound: "Sound", method: "Method", questions: "Questions", back: "{time} left. Back to {world}", paused: "Paused at {time}. Back to {world}" },
   hero: {
     title: "A pomodoro timer in three animated worlds",
     text: "The clock is part of the scene, and the scene changes while you work. It is free and you do not need an account.",
@@ -79,12 +79,12 @@ const site = {
   faq: {
     title: "Questions",
     items: [
-      { q: "Is it free?", a: "Yes. You can use every scene, the music and the timer without paying and without an account." },
+      { q: "Is it free?", a: "Yes. The timer, all the sound and four scenes in each world work without an account. An account is free as well, and adds levels and the other two scenes of each world." },
       { q: "What if I close the tab?", a: "Your session keeps its place. The time is measured against the clock of your device, so when you come back you see what is really left. The bell can only ring while the page is open." },
       { q: "Can I change how long a session lasts?", a: "Yes, from 1 minute to 3 hours. There are ready-made rhythms of 25/5, 50/10 and 90/15 minutes, and you choose how many sessions come before a long break." },
       { q: "Will it slow my computer down?", a: "It should not. The scenes are drawn small and enlarged, 30 times a second, and they stop when you switch to another tab. In the settings you can also keep the picture still." },
       { q: "Does it work on a phone?", a: "Yes, in any recent browser. Each scene is framed again for tall screens so that the clock is always in view." },
-      { q: "What are the levels for?", a: "For fun. Every minute of focus gives a point, coming back each day gives a few more, and levels and achievements bring titles to wear. News of them waits for the break, missing a day costs nothing, and you can hide it all in the settings." },
+      { q: "What are the levels for?", a: "For fun, and they come with a free account. Every minute of focus gives a point, coming back each day gives a few more, and levels and achievements bring titles to wear. News of them waits for the break, missing a day costs nothing, and you can hide it all in the settings." },
       { q: "Where are my tasks and settings stored?", a: "In your browser, on your device. Without an account that is the only copy, so if you clear the data of this site, they are gone." },
     ],
   },
@@ -93,6 +93,7 @@ const site = {
   about: {
     scenes: "Scenes in this world",
     open: "Open this scene",
+    needs: "Opens with a free account",
     sound: "What you hear",
     soundText: "Written for this world: {styles}. You can mix them with {sounds}, or with any other sound on the site.",
     questions: "Questions",

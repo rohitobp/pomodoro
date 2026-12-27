@@ -1,8 +1,8 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { fill } from "@/i18n";
+import { useWho } from "@/state/me";
 import { persisted, useStore } from "@/state/persisted";
-import { prefs } from "@/state/prefs";
 import { lengths } from "@/timer/service";
 import { Button } from "@/ui/kit";
 import { useHere } from "./context";
@@ -17,8 +17,8 @@ const STEPS = [
   { id: "dock", at: "[data-dock], [data-tab]" },
   { id: "scenes", at: '[data-panel="scenes"]' },
   { id: "sound", at: '[data-panel="sound"]' },
-  { id: "level", at: '[data-panel="level"]' },
   { id: "settings", at: '[data-panel="settings"]' },
+  { id: "profile", at: '[data-panel="profile"]' },
 ] as const;
 
 type Box = { left: number; top: number; right: number; bottom: number };
@@ -45,10 +45,11 @@ export function Tour({ step, onStep, onEnd }: { step: number; onStep: (n: number
   const ring = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const len = useStore(lengths);
-  // the level can be hidden, and then there is nothing to point at
-  const level = useStore(prefs, (p) => p.level);
-  const steps = STEPS.filter((x) => x.id !== "level" || level);
-  const { id, at } = steps[step];
+  // a site without accounts has no profile
+  const who = useWho();
+  const steps = STEPS.filter((x) => x.id !== "profile" || who === "in" || who === "out");
+  const words = (id: (typeof STEPS)[number]["id"]) => (id === "profile" && who === "in" ? t.steps.member : t.steps[id]);
+  const { id, at } = steps[Math.min(step, steps.length - 1)];
 
   useEffect(() => {
     // the controls can be dragged and the window resized meanwhile, so it keeps looking
@@ -75,15 +76,15 @@ export function Tour({ step, onStep, onEnd }: { step: number; onStep: (n: number
     return () => cancelAnimationFrame(frame);
   }, [at]);
 
-  const last = step === steps.length - 1;
+  const last = step >= steps.length - 1;
   return (
     <>
       <div ref={ring} className={s.ring} aria-hidden="true" />
       <div ref={card} className={s.card} role="dialog" aria-label={t.title}>
         <div aria-live="polite">
           <p className={s.count}>{fill(t.count, { n: step + 1, total: steps.length })}</p>
-          <h2>{t.steps[id].title}</h2>
-          <p>{fill(t.steps[id].text, { focus: len.focus, short: len.short })}</p>
+          <h2>{words(id).title}</h2>
+          <p>{fill(words(id).text, { focus: len.focus, short: len.short })}</p>
         </div>
         <div className={s.buttons}>
           {!last && (

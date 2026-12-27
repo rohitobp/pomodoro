@@ -1,10 +1,11 @@
 "use client";
 import { type FormEvent, type ReactNode, useEffect, useId, useState } from "react";
 import { fill, href } from "@/i18n";
-import type { Me } from "@/state/me";
-import { arrive, erase, leave, post } from "@/state/sync";
-import { Button, Field } from "@/ui/kit";
+import { type Me, useMe } from "@/state/me";
+import { arrive, erase, post } from "@/state/sync";
+import { Button, Field, Segments } from "@/ui/kit";
 import { useHere } from "./context";
+import { Panel } from "./Panel";
 import kit from "@/ui/kit.module.css";
 import s from "./panel.module.css";
 
@@ -28,13 +29,16 @@ const WHY = {
   account_not_linked: "linked",
 } as const;
 
-export function Account({ me, back }: { me: Extract<Me, { accounts: true }>; back: Return | null }) {
+export type Tab = "in" | "join";
+
+/** Signing in and joining, and for someone who is already inside, what can be done with the account. */
+export function AccountPanel({ tab, back, scene, onIn, onBack, onClose }: { tab: Tab; back: Return | null; /** The scene that brought them here. */ scene: string | null; onIn: () => void; onBack: () => void; onClose: () => void }) {
   const { text } = useHere();
+  const me = useMe();
   return (
-    <section className={s.section} id="account">
-      <h3>{text.account.title}</h3>
-      {me.user ? <Inside user={me.user} /> : <Outside me={me} back={back} />}
-    </section>
+    <Panel name="profile" title={text.account.title} onBack={onBack} onClose={onClose}>
+      {me?.accounts && <section className={s.section}>{me.user ? <Inside user={me.user} /> : <Outside me={me} tab={tab} back={back} scene={scene} onIn={onIn} />}</section>}
+    </Panel>
   );
 }
 
@@ -59,14 +63,15 @@ const Wrong = ({ children }: { children: ReactNode }) => (
   </p>
 );
 
-function Outside({ me, back }: { me: Extract<Me, { accounts: true }>; back: Return | null }) {
+function Outside({ me, tab, back, scene, onIn }: { me: Extract<Me, { accounts: true }>; tab: Tab; back: Return | null; scene: string | null; onIn: () => void }) {
   const { world, locale, text } = useHere();
   const t = text.account;
   const id = useId();
   // where someone whose link has expired can ask for another
   const again: View = me.mail ? "forgot" : "in";
-  const [view, setView] = useState<View>(back?.kind !== "reset" ? "in" : back.token ? "new" : again);
+  const [view, setView] = useState<View>(back?.kind !== "reset" ? (back ? "in" : tab) : back.token ? "new" : again);
   const [changed, setChanged] = useState(false);
+  const [seen, setSeen] = useState(false);
   const { busy, wrong, explain, run } = useTask();
   const home = href(locale, `/${world}`);
   const go = (v: View) => {
@@ -101,12 +106,13 @@ function Outside({ me, back }: { me: Extract<Me, { accounts: true }>; back: Retu
       const r = await post(view === "join" ? "sign-up/email" : "sign-in/email", { email, password, ...(view === "join" && { name: "" }) });
       if (!r.ok) return r.code;
       await arrive();
+      onIn();
       return null;
     });
   };
   const by = () =>
     void run(async () => {
-      const r = await post("sign-in/social", { provider: "google", callbackURL: `${home}?account=in`, errorCallbackURL: `${home}?account=failed` });
+      const r = await post("sign-in/social", { provider: "google", callbackURL: `${home}?account=in${scene ? `&scene=${scene}` : ""}`, errorCallbackURL: `${home}?account=failed` });
       if (!r.ok || !r.body.url) return r.ok ? "OTHER" : r.code;
       location.assign(r.body.url);
       return null;
@@ -120,11 +126,22 @@ function Outside({ me, back }: { me: Extract<Me, { accounts: true }>; back: Retu
       </>
     );
   const asksPassword = view !== "forgot";
+  const door = view === "in" || view === "join";
   return (
     <>
+      {scene && door && !changed && <p className={s.notice}>{t.forScene}</p>}
+      {door && <Segments label={t.title} value={view} onChange={go} options={[{ id: "in", text: t.signIn }, { id: "join", text: t.join }]} />}
       <p className={changed ? s.notice : s.hint} role={changed ? "status" : undefined}>
-        {changed ? t.changed : view === "new" ? t.choose : view === "forgot" ? t.forgotHint : t.lead}
+        {changed ? t.changed : view === "new" ? t.choose : view === "forgot" ? t.forgotHint : view === "join" ? t.lead : t.welcome}
       </p>
+      {door && me.google && (
+        <>
+          <Button disabled={busy} onClick={by}>
+            {fill(t.with, { service: "Google" })}
+          </Button>
+          <p className={s.or}>{t.or}</p>
+        </>
+      )}
       <form className={s.stack} onSubmit={submit}>
         {view !== "new" && (
           <>
@@ -135,7 +152,12 @@ function Outside({ me, back }: { me: Extract<Me, { accounts: true }>; back: Retu
         {asksPassword && (
           <>
             <label htmlFor={`${id}-password`}>{view === "new" ? t.newPassword : t.password}</label>
-            <Field id={`${id}-password`} name="password" type="password" autoComplete={view === "in" ? "current-password" : "new-password"} required minLength={view === "in" ? undefined : 10} maxLength={200} aria-describedby={view === "in" ? undefined : `${id}-long`} />
+            <div className={s.secret}>
+              <Field id={`${id}-password`} name="password" type={seen ? "text" : "password"} autoComplete={view === "in" ? "current-password" : "new-password"} required minLength={view === "in" ? undefined : 10} maxLength={200} aria-describedby={view === "in" ? undefined : `${id}-long`} />
+              <Button aria-pressed={seen} onClick={() => setSeen(!seen)}>
+                {seen ? t.hide : t.show}
+              </Button>
+            </div>
             {view !== "in" && (
               <p className={s.hint} id={`${id}-long`}>
                 {t.long}
@@ -148,13 +170,8 @@ function Outside({ me, back }: { me: Extract<Me, { accounts: true }>; back: Retu
           {view === "in" ? t.signIn : view === "join" ? t.join : view === "forgot" ? t.send : t.save}
         </Button>
       </form>
-      {view !== "new" && (
-        <div className={s.stack}>
-          <Button onClick={() => go(view === "in" ? "join" : "in")}>{view === "in" ? t.toJoin : view === "join" ? t.toSignIn : t.back}</Button>
-          {view === "in" && me.mail && <Button onClick={() => go("forgot")}>{t.forgot}</Button>}
-          {view !== "forgot" && me.google && <Button disabled={busy} onClick={() => by()}>{fill(t.with, { service: "Google" })}</Button>}
-        </div>
-      )}
+      {view === "in" && me.mail && <Button onClick={() => go("forgot")}>{t.forgot}</Button>}
+      {view === "forgot" && <Button onClick={() => go("in")}>{t.back}</Button>}
     </>
   );
 }
@@ -170,9 +187,6 @@ function Inside({ user }: { user: { email: string; password: boolean } }) {
       <p style={{ overflowWrap: "anywhere" }}>{fill(t.as, { email: user.email })}</p>
       <p className={s.hint}>{t.kept}</p>
       <div className={s.stack}>
-        <Button disabled={busy} onClick={() => void run(leave)}>
-          {t.signOut}
-        </Button>
         <a className={kit.button} href="/api/me/export" download="pomodoro.json">
           {t.copy}
         </a>

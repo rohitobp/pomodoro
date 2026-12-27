@@ -11,6 +11,7 @@ import { WorldApp } from "@/world/WorldApp";
 import { posterScript } from "@/world/poster-script";
 import { Footer } from "./Header";
 import { JsonLd } from "./JsonLd";
+import { Needs } from "./Needs";
 import { Still } from "./Still";
 import { faqLd, worldLd } from "./structured";
 import s from "./about.module.css";
@@ -43,6 +44,7 @@ export function WorldPage({ world, locale }: { world: World; locale: Locale }) {
                 </a>
                 <div>
                   <h3>{text.scenes[x.id].name}</h3>
+                  {x.tier !== "free" && <Needs id={x.id} text={site.about.needs} />}
                   <ul>
                     {site.facts[x.id].map((f) => (
                       <li key={f}>{f}</li>
