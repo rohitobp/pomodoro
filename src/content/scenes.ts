@@ -26,9 +26,14 @@ export type SceneInfo = {
   mix: Mixes;
 };
 
+/**
+ * Background sounds start low, under the music, and whoever wants more turns them up. The numbers in the
+ * list below say how much of each one there is next to the others; this decides how loud they are.
+ */
+const low = (mix: Mix): Mix => ({ ...mix, ambience: Object.fromEntries(Object.entries(mix.ambience).map(([id, v]) => [id, Math.max(0.08, Math.round(v * 40) / 100)])) });
 const scene = (id: SceneId, focus: Mix, rest: Mix, tier: Tier = "free"): SceneInfo => {
   const [world, slug] = id.split("/") as [World, string];
-  return { id, world, slug, tier, mix: { focus, rest } };
+  return { id, world, slug, tier, mix: { focus: low(focus), rest: low(rest) } };
 };
 
 /** The first scene of each world is the one people see first. */

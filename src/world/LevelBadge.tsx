@@ -24,16 +24,16 @@ function say(n: News, text: AppText, world: keyof AppText["level"]["ranks"]) {
 }
 
 /** A small number beside the name of the world. It opens the panel and, never while someone is focusing, says what is new. */
-export function LevelBadge({ open, onOpen }: { open: boolean; onOpen: () => void }) {
+export function LevelBadge({ open, quiet, onOpen }: { open: boolean; quiet: boolean; onOpen: () => void }) {
   const show = useStore(prefs, (p) => p.level);
-  return show ? <Badge open={open} onOpen={onOpen} /> : null;
+  return show ? <Badge open={open} quiet={quiet} onOpen={onOpen} /> : null;
 }
 
-function Badge({ open, onOpen }: { open: boolean; onOpen: () => void }) {
+function Badge({ open, quiet, onOpen }: { open: boolean; quiet: boolean; onOpen: () => void }) {
   const { world, text } = useHere();
   const j = useJourney();
   const chosen = useStore(prefs, (p) => p.title);
-  const free = useStore(timer, (t) => t.phase !== "focus" || t.run !== "running");
+  const free = useStore(timer, (t) => t.phase !== "focus" || t.run !== "running") && !quiet;
   const news = useNews(free);
   const title = titleName(wearing(chosen, j, world), text);
   const label = fill(text.level.badge, { n: j.level, title });

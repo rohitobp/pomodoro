@@ -11,7 +11,7 @@ import s from "./mixer.module.css";
 
 const FADERS = ["rain", "train", "cafe", "fire", "wind", "night", "waves", "chimes"] as const satisfies readonly AmbienceId[];
 const MUSIC = ["tokyo-night", "kissaten", "hearth", "cathedral", "sunset", "garden"] as const satisfies readonly StyleId[];
-const START: Mix = { music: "gen:tokyo-night", volume: 0.6, ambience: { rain: 0.6, cafe: 0.25 } };
+const START: Mix = { music: "gen:tokyo-night", volume: 0.6, ambience: { rain: 0.24, cafe: 0.1 } };
 
 type Props = { title: string; text: string; on: string; off: string; music: string; sounds: string; none: string; styles: Record<StyleId, string>; ambience: Record<AmbienceId, string> };
 

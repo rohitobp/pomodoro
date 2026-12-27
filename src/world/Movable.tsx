@@ -109,7 +109,7 @@ export function Movable({ box, onSettings, children }: { box: RefObject<HTMLDivE
     // a script puts it in its place before React runs
     <div ref={box} className={s.place} data-dock={shape} style={style(x, y)} suppressHydrationWarning onPointerDown={down}>
       {children}
-      <div className={s.tab}>
+      <div className={s.tab} data-tab="">
         <button type="button" className={s.grip} data-grip="" title={text.dock.move} aria-label={text.dock.move} onClick={click} onKeyDown={arrows}>
           <Icon name="grip" />
         </button>

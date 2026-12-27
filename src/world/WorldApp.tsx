@@ -25,6 +25,7 @@ import { ScenesPanel, WorldsPanel } from "./ScenesPanel";
 import { SettingsPanel } from "./SettingsPanel";
 import { type Part, SoundPanel } from "./SoundPanel";
 import { type PanelName, TopBar } from "./TopBar";
+import { Tour, toured } from "./Tour";
 import type { TurnEvent } from "./Turn";
 import s from "./world.module.css";
 
@@ -43,10 +44,12 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
   const [moving, setMoving] = useState(false);
   const [back, setBack] = useState<Return | null>(null);
   const [turn, setTurn] = useState<TurnEvent | null>(null);
+  /** The step of the tour on screen. */
+  const [tour, setTour] = useState<number | null>(null);
   const view = useRef<HTMLDivElement>(null);
   const foot = useRef<HTMLDivElement>(null);
   const running = run === "running";
-  const idle = useIdle(running && p.hide && !panel);
+  const idle = useIdle(running && p.hide && !panel && tour === null);
   const calm = useCalm();
   const full = useFullscreen();
   const here = useMemo(() => ({ world, locale, text }), [world, locale, text]);
@@ -71,6 +74,17 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
     else if (signed.get()) void import("@/state/sync").then((m) => m.begin());
   }, [world]);
 
+  useEffect(() => {
+    if (toured.get()) return;
+    // once, when the scene has had time to appear, and never in the middle of something
+    const wait = setTimeout(() => {
+      if (timer.get().run !== "idle" || location.search.includes("account=") || document.querySelector('[role="dialog"]') || scrollY > 80) return;
+      toured.set(true);
+      setTour(0);
+    }, 1200);
+    return () => clearTimeout(wait);
+  }, []);
+
   useSound(scene, world, panel === "sound" ? part : null);
   useWakeLock(running && p.awake);
   useTitle(text, locale);
@@ -91,7 +105,10 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
     setMoving(true);
     setPanel("settings");
   };
-  const close = () => setPanel(null);
+  const close = () => {
+    if (!panel) setTour(null);
+    setPanel(null);
+  };
   useHotkeys({ " ": actions.toggle, r: actions.reset, s: actions.skip, m: () => setSound({ muted: !sound.get().muted }), f: full.toggle, Escape: close }, p.keys);
 
   return (
@@ -102,7 +119,7 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
         <div className={s.shadeBottom} />
         {turn && <Turn key={turn.at} turn={turn} calm={calm} dock={foot} onDone={() => setTurn(null)} />}
         <div className={s.top}>
-          <TopBar open={panel} onOpen={show} />
+          <TopBar open={panel} quiet={tour !== null} onOpen={show} />
         </div>
         <Movable box={foot} onSettings={arrange}>
           <Dock />
@@ -112,10 +129,12 @@ export function WorldApp({ world, locale, text, script, about }: { world: World;
             {panel === "sound" && <SoundPanel scene={scene} part={part} onPart={setPart} onClose={close} />}
             {panel === "scenes" && <ScenesPanel current={scene} access={access} onClose={close} />}
             {panel === "level" && <LevelPanel onClose={close} />}
-            {panel === "settings" && <SettingsPanel back={back} moving={moving} onClose={close} />}
+            {panel === "settings" && <SettingsPanel back={back} moving={moving} onTour={() => { setPanel(null); setTour(0); }} onClose={close} />}
             {panel === "worlds" && <WorldsPanel onClose={close} />}
           </div>
         )}
+        {/* it steps aside while a panel is open and goes on afterwards */}
+        {tour !== null && !panel && <Tour step={tour} onStep={setTour} onEnd={() => setTour(null)} />}
         <a href="#about" className={s.about} hidden={p.dock !== DOCK && (p.dock.x !== DOCK.x || p.dock.y !== DOCK.y)}>
           {about}
         </a>

@@ -240,3 +240,31 @@ test.describe("the timer controls", () => {
       }
   });
 });
+
+test.describe("the tour", () => {
+  test("comes once, explains six things and can be seen again", async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem("newcomer", "1") ?? (sessionStorage.getItem("cleared") || (localStorage.removeItem("pomodoro:toured"), sessionStorage.setItem("cleared", "1"))));
+    await open(page, "/es/tokyo");
+    const tour = page.getByRole("dialog", { name: "Cómo funciona" });
+    await expect(tour).toBeVisible();
+    // what it points at works meanwhile, and a panel only makes it wait
+    await page.getByRole("button", { name: "Sonido", exact: true }).click();
+    await expect(tour).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    for (let n = 1; n <= 6; n++) {
+      await expect(tour.getByText(`Paso ${n} de 6`)).toBeVisible();
+      const b = (await tour.boundingBox())!;
+      expect(b.x >= 0 && b.y >= 0 && b.x + b.width <= 1280 && b.y + b.height <= 720, `step ${n}`).toBe(true);
+      await tour.getByRole("button", { name: n < 6 ? "Siguiente" : "Entendido" }).click();
+    }
+    await expect(tour).toHaveCount(0);
+    await open(page, "/es/anime");
+    await page.waitForTimeout(1800);
+    await expect(tour).toHaveCount(0);
+    await page.getByRole("button", { name: "Ajustes", exact: true }).click();
+    await page.getByRole("button", { name: "Ver otra vez el tutorial" }).click();
+    await expect(tour.getByText("Paso 1 de 6")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(tour).toHaveCount(0);
+  });
+});

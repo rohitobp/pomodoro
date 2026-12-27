@@ -6,7 +6,7 @@ import { useStore } from "@/state/persisted";
 import { prefs, setPrefs } from "@/state/prefs";
 import { LIMITS, PRESETS } from "@/timer/core";
 import { actions, lengths, timer } from "@/timer/service";
-import { Segments, Stepper, Switch } from "@/ui/kit";
+import { Button, Segments, Stepper, Switch } from "@/ui/kit";
 import type { Return } from "./Account";
 import { useHere } from "./context";
 import { DockSettings } from "./DockSettings";
@@ -15,7 +15,7 @@ import s from "./panel.module.css";
 
 const Account = dynamic(() => import("./Account").then((m) => m.Account));
 
-export function SettingsPanel({ back, moving, onClose }: { back: Return | null; moving: boolean; onClose: () => void }) {
+export function SettingsPanel({ back, moving, onTour, onClose }: { back: Return | null; moving: boolean; onTour: () => void; onClose: () => void }) {
   const { text } = useHere();
   const t = text.settings;
   const len = useStore(lengths);
@@ -80,6 +80,7 @@ export function SettingsPanel({ back, moving, onClose }: { back: Return | null; 
           </dl>
         )}
       </section>
+      <Button icon="compass" onClick={onTour}>{text.tour.again}</Button>
       {!back && me?.accounts && <Account me={me} back={null} />}
     </Panel>
   );

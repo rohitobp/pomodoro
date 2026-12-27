@@ -7,6 +7,8 @@ export const WORLDS = ["tokyo", "dark-fantasy", "anime"] as const;
 export const test = base.extend<{ trouble: { list: string[]; allow: RegExp[] } }>({
   trouble: [
     async ({ page }, use) => {
+      // the tour comes by itself the first time; its own tests ask for it
+      await page.addInitScript(() => sessionStorage.getItem("newcomer") ?? localStorage.setItem("pomodoro:toured", "true"));
       const trouble = { list: [] as string[], allow: [] as RegExp[] };
       page.on("pageerror", (e) => trouble.list.push(`error: ${e.message}`));
       page.on("console", (m) => {

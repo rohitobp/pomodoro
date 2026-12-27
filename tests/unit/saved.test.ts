@@ -38,6 +38,12 @@ describe("choices read from the browser", () => {
     for (const id of ["gen:toString", "gen:constructor", "gen:__proto__", "rec:toString"]) expect(isMusic(id), id).toBe(false);
   });
 
+  it("starts every background sound low, under the music", () => {
+    for (const s of SCENES)
+      for (const { volume, ambience } of [s.mix.focus, s.mix.rest])
+        for (const [id, v] of Object.entries(ambience)) expect(v > 0.05 && v <= 0.25 && v < volume, `${s.id} ${id} ${v}`).toBe(true);
+  });
+
   it("only gives scenes music that exists", () => {
     for (const s of SCENES) for (const part of ["focus", "rest"] as const) expect(isMusic(s.mix[part].music), `${s.id} ${part}`).toBe(true);
   });

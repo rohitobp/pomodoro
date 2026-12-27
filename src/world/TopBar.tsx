@@ -14,7 +14,7 @@ import kit from "@/ui/kit.module.css";
 
 export type PanelName = "worlds" | "level" | "scenes" | "sound" | "settings";
 
-export function TopBar({ open, onOpen }: { open: PanelName | null; onOpen: (p: PanelName) => void }) {
+export function TopBar({ open, quiet, onOpen }: { open: PanelName | null; /** No news for now. */ quiet: boolean; onOpen: (p: PanelName) => void }) {
   const { world, locale, text } = useHere();
   const muted = useStore(sound, (v) => v.muted);
   const blocked = useBlocked();
@@ -36,7 +36,7 @@ export function TopBar({ open, onOpen }: { open: PanelName | null; onOpen: (p: P
           {text.worlds[world]}
           <Icon name="down" />
         </button>
-        <LevelBadge open={open === "level"} onOpen={() => onOpen("level")} />
+        <LevelBadge open={open === "level"} quiet={quiet} onOpen={() => onOpen("level")} />
       </div>
       <nav className={s.group} aria-label={text.bar.settings}>
         {tab("scenes", "picture", text.bar.scenes)}

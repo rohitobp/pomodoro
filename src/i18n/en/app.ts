@@ -276,6 +276,23 @@ const app = {
       other: "That did not work. Check your connection and try again.",
     },
   },
+  tour: {
+    title: "How it works",
+    count: "Step {n} of {total}",
+    skip: "Skip",
+    back: "Back",
+    next: "Next",
+    done: "Got it",
+    again: "See the tutorial again",
+    steps: {
+      clock: { title: "The clock is in the scene", text: "It counts the time you have left. Click it to start or pause. You focus for {focus} min, rest for {short}, and the scene changes as you go." },
+      dock: { title: "Your controls", text: "Write what you are working on, start, begin again or skip. Drag the dots to move the controls, and use the icons beside them to make them wide, small or vertical." },
+      scenes: { title: "Change the scene", text: "Each world has six places to work in. To go to another world, use the name in the corner." },
+      sound: { title: "Your sound", text: "Pick the music and mix rain, fire or a café. Background sounds start low: turn up the ones you like. Breaks can sound different." },
+      level: { title: "Your level", text: "It grows with every minute you focus and every day you come back. It brings titles and achievements, and it never interrupts you." },
+      settings: { title: "Make it yours", text: "Change how long sessions and breaks last, the notices and the shortcuts. You can also see this tutorial again from here." },
+    },
+  },
   finish: {
     focus: "Focus session done. Time for a break.",
     rest: "Break over. Ready to focus again?",

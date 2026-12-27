@@ -275,6 +275,23 @@ const app: AppText = {
       other: "No ha funcionado. Comprueba la conexión y vuelve a probar.",
     },
   },
+  tour: {
+    title: "Cómo funciona",
+    count: "Paso {n} de {total}",
+    skip: "Saltar",
+    back: "Atrás",
+    next: "Siguiente",
+    done: "Entendido",
+    again: "Ver otra vez el tutorial",
+    steps: {
+      clock: { title: "El reloj está en la escena", text: "Cuenta el tiempo que te queda. Haz clic en él para empezar o pausar. Te concentras {focus} min, descansas {short}, y la escena cambia mientras avanzas." },
+      dock: { title: "Tus controles", text: "Escribe en qué trabajas, empieza, vuelve a empezar o salta. Arrastra los puntos para mover los controles, y usa los iconos de al lado para ponerlos anchos, pequeños o en vertical." },
+      scenes: { title: "Cambia de escena", text: "Cada mundo tiene seis lugares donde trabajar. Para ir a otro mundo, usa el nombre de la esquina." },
+      sound: { title: "Tu sonido", text: "Elige la música y mezcla lluvia, fuego o una cafetería. Los sonidos de fondo empiezan bajitos: sube los que te gusten. Los descansos pueden sonar distinto." },
+      level: { title: "Tu nivel", text: "Crece con cada minuto de concentración y cada día que vuelves. Trae títulos y logros, y nunca te interrumpe." },
+      settings: { title: "Hazlo tuyo", text: "Cambia lo que duran las sesiones y los descansos, los avisos y los atajos. Desde aquí también puedes volver a ver este tutorial." },
+    },
+  },
   finish: {
     focus: "Sesión terminada. Toca descansar.",
     rest: "Se acabó el descanso. ¿Volvemos?",
