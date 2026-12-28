@@ -320,20 +320,6 @@ want to stop somebody else from copying it. Ask a lawyer if that is important fo
 - `art/fonts/s12.json`
   SHA-256 `57e1721476e0e0bc19a788e9057c5b2abbf2478a1ec529957f55c292d6d5f745`
 
-### UnifrakturCook
-
-| | |
-| --- | --- |
-| Author | j. ‘mach’ wust and Peter Wiegel |
-| Licence | [SIL Open Font License 1.1](https://openfontlicense.org): free to use on websites, also commercial ones. The font may not be sold on its own. |
-| Source | <https://github.com/unifraktur/unifraktur> |
-| Licence text | [licenses/fonts/unifrakturcook-OFL.txt](../licenses/fonts/unifrakturcook-OFL.txt) |
-| Checked on | 2026-12-25 |
-| Changes | none |
-
-- `art/fonts/UnifrakturCook-Bold.ttf`
-  SHA-256 `ea002fa9c65f1a612af100e00d87ab65f16381f450020ec3d021f3dbf79a6dcd`
-
 ## Software that runs on the site
 
 | Name | Author | Licence |
@@ -345,6 +331,10 @@ want to stop somebody else from copying it. Ask a lawyer if that is important fo
 | [Better Auth](https://github.com/better-auth/better-auth) | Better Auth | MIT |
 | [node-postgres](https://github.com/brianc/node-postgres) | Brian Carlson | MIT |
 | [Zod](https://github.com/colinhacks/zod) | Colin McDonnell | MIT |
+| [Express](https://github.com/expressjs/express) | TJ Holowaychuk and contributors | MIT |
+| [Helmet](https://github.com/helmetjs/helmet) | Adam Baldwin and Evan Hahn | MIT |
+| [express-rate-limit](https://github.com/express-rate-limit/express-rate-limit) | Nathan Friedly | MIT |
+| [Nodemailer](https://github.com/nodemailer/nodemailer) | Andris Reinman | MIT-0 |
 
 GSAP is free for commercial websites. Its licence does not allow building a visual animation editor that competes
 with Webflow, which this site is not.

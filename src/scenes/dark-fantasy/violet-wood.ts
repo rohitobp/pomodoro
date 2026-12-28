@@ -1,106 +1,32 @@
 import type { Batch } from "@/engine/batch";
-import { baked, clamp01, drift, flame, halos, mixN, motes } from "@/engine/effects";
+import { mixN, wobble } from "@/engine/effects";
+import { between, carried, mist, wandering } from "@/engine/painted";
 import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/dark-fantasy/violet-wood.json";
 
-/**
- * Inside a ruined chapel in the snow. The time glows in the great window, candles light up along the
- * nave and a pilgrim walks to the altar. On breaks they kneel and the sky fills with light.
- */
-const HZ = 338;
-const EYE = 1.7;
-const F = 460;
-const CANDLES = Array.from({ length: 12 }, (_, i) => { const row = i >> 1; const z = 8.2 + row * 1.04; return { x: 400 + ((i % 2 ? 1 : -1) * 1.18 * F) / z, y: HZ + (EYE * F) / z, row }; });
-const TALL = [14, 12, 11, 10, 9, 8] as const;
-const SIZES = [124, 106, 90, 77, 66, 57] as const;
-
+/** A swordswoman keeps watch in an old wood. The blue flowers around her begin to glow while you work. */
+const BEDS = [[300, 800, 150], [470, 902, 120], [150, 560, 90], [1290, 760, 130], [1440, 880, 170], [1385, 560, 105], [1620, 690, 120], [1130, 945, 90]] as const;
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: { x: 330, y: 168, w: 140, h: 58 },
-  look: { x: 400, y: 256 },
-  lookTall: { x: 400, y: 266 },
+  keep: { x: 720, y: 126, w: 330, h: 458 },
+  look: { x: 884, y: 480 },
   create(b: Batch): LiveScene {
     return {
       draw(c) {
-        const { t, timer, rest, arc } = c;
-        b.layer("sky");
-        b.layer("stars", { add: true, fx: Fx.Twinkle, p1: 1.3 });
-        const sky = Math.max(rest, 0.22);
-        b.loop("auroraA", 58, t * 5, { add: true, a: sky * (0.86 + 0.14 * Math.sin(t * 0.5)) });
-        b.loop("auroraB", 92, -t * 3.6 + 400, { add: true, a: sky * (0.7 + 0.2 * Math.sin(t * 0.37 + 2)) });
-        const mx = mixN(374, 426, arc);
-        b.sprite("moonGlow", mx - 120, 122 - 120, { add: true, a: 0.92 + 0.08 * Math.sin(t * 0.6) });
-        b.sprite("moon", mx - 34, 122 - 34);
-        b.loop("wisps", 186, t * 2.2, { a: 0.5 });
-        b.layer("peaks");
-        b.layer("woods");
-
-        const lit = arc * CANDLES.length;
-        const third = (i: number) => clamp01((lit - i * 4) / 4) * flame(t, 30 + i, 0.18);
-        const g = { moon: 0.8 + 0.2 * rest, altar: flame(t, 5, 0.2), c0: third(0), c1: third(1), c2: third(2) };
-        baked(b, "main", g);
-        b.sprite("beam", 190, 150, { add: true, a: 0.7 + 0.3 * rest });
-
-        // the time, written in the window
-        const pulse = 0.92 + 0.08 * Math.sin(t * 1.3);
-        const live = timer.state === "paused" ? 0.55 : 1;
-
-        // two candles on the altar, one more for every session of the day
-        for (let i = 0; i < 2 + Math.min(8, timer.done); i++) {
-          const x = i < 2 ? (i ? 422 : 378) : 400 + (i % 2 ? 1 : -1) * (3 + ((i - 2) >> 1) * 5);
-          const f = flame(t, 60 + i, 0.4);
-          b.sprite("candle5", x - 4, 336);
-          b.rect(x, 333, 1, 3, 1, 0.8, 0.4, f);
-          b.sprite("lamp", x - 24, 334 - 24, { add: true, a: f * (i < 2 ? 0.7 : 0.35) });
-        }
-
-        b.sprite(`raven${Math.sin(t * 0.45) + 0.4 * Math.sin(t * 1.3) > 0.2 ? 1 : 0}`, 500, 353);
-
-        // the pilgrim walks up the nave and passes the candles
-        const z = mixN(5.6, 12.6, clamp01(arc));
-        const h = (1.62 * F) / z;
-        const k = SIZES.reduce((best, v, j) => (Math.abs(v - h) < Math.abs(SIZES[best] - h) ? j : best), 0);
-        const s = SIZES[k] / 70;
-        const foot = HZ + (EYE * F) / z;
-        const px = 400 - (0.25 * F) / z;
-        const light = (row: number) => {
-          for (const [i, q] of CANDLES.entries()) {
-            if (q.row !== row) continue;
-            const on = clamp01(lit - i);
-            b.sprite(`candle${row}`, q.x - 4, q.y - TALL[row]);
-            if (!on) continue;
-            const f = flame(t, 80 + i, 0.4) * on;
-            const size = row < 1 ? 2 : 1;
-            b.rect(q.x, q.y - TALL[row] - 2 - size, size, 2 + size, 1, 0.76, 0.34, f);
-            b.rect(q.x, q.y - TALL[row] - 1 - size, 1, 2, 1, 0.97, 0.8, f);
-            const r = row < 1 ? "big" : "lamp";
-            const o = row < 1 ? 70 : 24;
-            b.sprite(r, q.x - o, q.y - TALL[row] - 3 - o, { add: true, a: f * 0.55 });
-          }
-        };
-        const mine = (z - 8.2) / 1.04;
-        for (let row = 5; row >= 0; row--) if (row >= mine) light(row);
-        const kneels = rest > 0.5 || arc > 0.995;
-        const f = kneels ? 4 : timer.state === "running" ? Math.floor(t * 1.8) % 4 : 0;
-        b.sprite(`pilgrim${k}_${f}`, px - 23 * s, foot - 75 * s);
-        if (!kneels) b.sprite("lamp", px + 27 * s - 24, foot - 59 * s - 24, { add: true, a: 0.9 * flame(t, 21, 0.25) });
-        for (let row = 5; row >= 0; row--) if (row < mine) light(row);
-        const tail = Math.floor(t * 4) % 26;
-        b.sprite(`cat${tail < 8 ? tail : 0}`, 538, 392);
-
-        halos(b, g);
-        if (rest > 0.02) motes(b, c, { n: Math.round(rest * 26), color: [0.6, 1, 0.86], box: [260, 180, 280, 230], seed: 12, glow: "spark", rise: 7, a: 0.7, speed: 0.6 });
-        const calm = mixN(1, 0.6, rest);
-        const wind = 14 + 12 * Math.sin(t * 0.17);
-        drift(b, c, { n: Math.round(120 * calm), colors: [[0.82, 0.89, 0.98], [0.7, 0.8, 0.94]], fall: 15, wind, seed: 81, flutter: 12, a: 0.85 });
-        drift(b, c, { n: Math.round(34 * calm), colors: [[0.95, 0.98, 1], [0.86, 0.92, 1]], fall: 26, wind: wind * 1.6, size: 2, seed: 82, flutter: 16, a: 0.95 });
+        const { t, rest, arc } = c, k = arc * (0.93 + 0.07 * wobble(t * 0.8, 3));
+        between(b, "wood-dim", "wood-glow", k);
+        // each patch breathes at its own pace
+        BEDS.forEach(([x, y, s], i) => b.sprite("glow", x - s * 1.7, y - s * 1.35, { w: s * 3.4, h: s * 2.7, add: true, a: k * (0.2 + 0.1 * Math.sin(t * 0.7 + i * 1.9)), tint: [0.22, 0.55, 1] }));
+        mist(b, c, { box: [-60, 700, 1880, 170], n: 9, size: 620, a: 0.13, speed: 9, tint: [mixN(0.62, 0.42, arc), mixN(0.5, 0.6, arc), 0.95], seed: 3, flat: 0.34 });
+        mist(b, c, { box: [420, 90, 900, 330], n: 5, size: 520, a: 0.09, speed: -6, tint: [0.72, 0.56, 0.95], seed: 8, flat: 0.4 });
+        // pollen that takes the light of the flowers, and rises on breaks
+        wandering(b, c, { n: mixN(6 + arc * 26, 74, rest), box: [40, 330, 1680, 600], color: [0.42, 0.78, 1], a: 0.9, size: 12, rise: mixN(7, 24, rest), halo: 2.4, seed: 5 });
+        carried(b, c, { name: "petal", kinds: 2, n: 9, box: [-40, 300, 1840, 640], wind: -20, fall: 17, size: 13, a: 0.9, tint: [mixN(0.75, 1, arc), mixN(0.75, 1.1, arc), 1], seed: 4 });
+        b.layer("near", { fx: Fx.Sway, p1: 10, p2: 1 });
+        b.layer("branches", { fx: Fx.Sway, p1: 9, p2: -1, p3: 2 }, 0, Math.sin(t * 0.4) * 2);
       },
-      grade({ t, rest }) {
-        const k = rest * 0.012 * (1 + Math.sin(t * 0.5));
-        return { vignette: 0.36, flash: [0, k, k * 0.7] };
-      },
+      grade: ({ rest, arc }) => ({ vignette: 0.5, tint: [1, 1 + 0.02 * arc, 1 + 0.05 * rest], saturation: 1.02 }),
     };
   },
 };
-
 export default scene;

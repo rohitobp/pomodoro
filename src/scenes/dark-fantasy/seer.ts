@@ -1,126 +1,57 @@
 import type { Batch } from "@/engine/batch";
-import { baked, clamp01, flame, halos, mixN, motes, rand, steam } from "@/engine/effects";
-import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
+import { TAU, mixN, rand, wobble } from "@/engine/effects";
+import { between, mist, vapour, wandering } from "@/engine/painted";
+import type { LiveScene, SceneCtx, SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/dark-fantasy/seer.json";
 
 /**
- * Three wizards smoke in the library of their tower. The smoke gathers in the window and becomes the
- * time; twelve potions wake up as the session goes on. On breaks they laugh and the smoke takes shapes.
+ * An old wizard looks into a ball of glass. Its light grows while you work, and on breaks it fills the
+ * room with a slow map of stars.
  */
-const POTIONS = [118, 144, 170, 196, 222, 248, 552, 578, 604, 630, 656, 682] as const;
-const POTION_Y = 206;
-const CANDLES = [-3.7, -3.4, -3.1, 3.1, 3.4, 3.7].map((x) => [400 + (x * 460) / 4.3, 262 - (0.9 * 460) / 4.3] as const);
-const BLUE = { x: 146, y: 194 };
-const RED = { x: 510, y: 194 };
-const OLD = { x: 331, y: 166 };
-const ORB = { x: 380, y: 288 };
-const HUE = 6;
+const BALL = { x: 1007, y: 607, r: 116 };
+const TEAL = [0.42, 0.95, 1] as const;
+
+/** Stars on a great globe around the ball. The ones that pass behind are fainter. */
+function stars(b: Batch, { t }: SceneCtx, k: number) {
+  if (k < 0.01) return;
+  for (let i = 0; i < 110; i++) {
+    const up = rand(i, 4) * 1.7 - 0.55, ring = Math.sqrt(Math.max(0.05, 1 - Math.min(1, up * up))), a = rand(i, 5) * TAU + t * 0.035, R = 560 + 330 * rand(i, 6);
+    const x = BALL.x - 60 + Math.cos(a) * ring * R * 1.25, y = BALL.y - 60 - up * R * 0.72, near = 0.5 + 0.5 * Math.sin(a);
+    const z = (9 + 17 * rand(i, 7) ** 3) * (0.7 + 0.5 * near), l = k * (0.3 + 0.7 * near) * (0.65 + 0.35 * Math.sin(t * (0.8 + rand(i, 8)) + i));
+    b.sprite("glow", x - z * 1.6, y - z * 1.6, { w: z * 3.2, h: z * 3.2, add: true, a: l * 0.35, tint: TEAL });
+    b.sprite("spark", x - z / 2, y - z / 2, { w: z, h: z, add: true, a: l, tint: [0.8, 1, 1] });
+  }
+}
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: { x: 318, y: 108, w: 164, h: 58 },
-  look: { x: 400, y: 262 },
-  lookTall: { x: 400, y: 268 },
+  keep: { x: 772, y: 130, w: 356, h: 495 },
+  look: { x: 900, y: 440 },
   create(b: Batch): LiveScene {
-    /** 0,1 breathe, 2 draws, 3 blows, 4,5 laugh. */
-    const pose = (t: number, i: number, rest: number) => {
-      const k = (t / 7.5 + i * 0.37) % 1;
-      if (rest > 0.5 && rand(Math.floor(t / 5), 40 + i) > 0.35) return 4 + (Math.floor(t * 5) % 2);
-      return k < 0.16 ? 2 : k < 0.32 ? 3 : Math.floor(t * 0.7 + i) % 2;
-    };
     return {
       draw(c) {
-        const { t, timer, rest, arc } = c;
-        b.layer("sky");
-        b.layer("stars", { add: true, fx: Fx.Twinkle, p1: 1.4 });
-        const mx = mixN(312, 488, arc);
-        const my = 236 - Math.sin(arc * Math.PI) * 14;
-        b.sprite("moonGlow", mx - 80, my - 80, { add: true });
-        b.sprite("moon", mx - 26, my - 26);
-        b.loop("clouds", 178, t * 2, { a: 0.7 });
-        b.layer("hills");
+        const { t, rest, arc } = c, breath = 0.94 + 0.06 * wobble(t * 0.7, 3);
+        const ball = Math.max(arc, rest) * breath, room = Math.max(arc * 0.82, rest) * breath;
+        between(b, "room-dim", "room-lit", room);
+        mist(b, c, { box: [-40, 40, 1840, 420], n: 6, size: 640, a: 0.07, speed: 6, tint: [mixN(0.8, 0.5, room), mixN(0.62, 0.86, room), 0.92], seed: 6, flat: 0.45 });
+        stars(b, c, rest);
+        vapour(b, c, { x: -296 * 1.875 + 872, y: 570, n: 5, rise: 210, life: 9, a: 0.2, from: 16, to: 84, drift: 26, tint: [0.86, 0.8, 0.86], seed: 4 });
 
-        const n = POTIONS.length;
-        const awake = arc * n;
-        const g = { fire: 0.75 + 0.25 * flame(t, 3, 0.5), moon: 0.9, orb: mixN(0.35, 1, Math.max(arc, rest)) * (0.88 + 0.12 * Math.sin(t * 1.3)), potA: clamp01(awake / 6), potB: clamp01(awake / 6 - 1), candle: flame(t, 9, 0.22) };
-        baked(b, "main", g);
-
-        POTIONS.forEach((x, i) => {
-          const on = clamp01(awake - i);
-          b.sprite(`dim${i}`, x - 11, POTION_Y - 36, { a: 1 - on });
-          if (!on) return;
-          b.sprite(`pot${i}`, x - 11, POTION_Y - 36, { a: on });
-          b.sprite(`hue${i % HUE}`, x - 22, POTION_Y - 32, { add: true, a: on * (0.5 + 0.15 * Math.sin(t * 1.6 + i * 2)) });
-        });
-        CANDLES.forEach(([x, y], i) => {
-          const f = flame(t, 30 + i, 0.35);
-          b.sprite("warm", x - 34, y - 37, { add: true, a: f * 0.55 });
-          b.rect(x - 1, y - 8, 3, 7, 1, 0.66, 0.24, f);
-          b.rect(x, y - 6, 1, 4, 1, 0.96, 0.76, f);
-        });
-        // a candle on the window sill for every session of the day
-        for (let i = 0; i < Math.min(8, timer.done); i++) {
-          const x = (i % 2 ? 474 : 326) + (i % 2 ? 1 : -1) * (i >> 1) * 11;
-          const f = flame(t, 60 + i, 0.4);
-          b.rect(x - 2, 321, 5, 10, 0.93, 0.86, 0.74);
-          b.rect(x + 1, 321, 2, 10, 0.7, 0.6, 0.58);
-          b.rect(x - 1, 315, 2, 5, 1, 0.72, 0.28, f);
-          b.sprite("warm", x - 34, 317 - 34, { add: true, a: f * 0.4 });
+        const { x, y, r } = BALL, halo = r * (2.6 + 1.3 * ball);
+        b.sprite("glow", x - halo, y - halo, { w: halo * 2, h: halo * 2, add: true, a: 0.1 + 0.42 * ball, tint: [0.2, 0.72, 0.8] });
+        between(b, "orb-dim", "orb-lit", ball);
+        // what turns inside the glass never leaves it
+        for (let i = 0; i < 7; i++) {
+          const a = t * (0.16 + 0.05 * (i % 3)) * (i % 2 ? 1 : -1) + i * 0.9, d = r * (0.16 + 0.26 * rand(i, 2)), z = r * (0.75 + 0.4 * rand(i, 3));
+          b.sprite(`puff${i % 3}`, x + Math.cos(a) * d - z / 2, y + Math.sin(a) * d * 0.8 - z / 2, { w: z, h: z, add: true, a: 0.16 + 0.3 * ball, tint: [0.36, 0.86, 0.92] });
         }
-
-        if (rest > 0.02) {
-          const k = (t / 16) % 1;
-          const what = Math.floor(t / 16) % 2 ? "ship" : "dragon";
-          b.sprite(what, mixN(180, 500, k), 186 + Math.sin(k * 9) * 8, { a: rest * 0.72 * Math.sin(Math.PI * k) });
-        }
-        const p = [pose(t, 0, rest), pose(t, 1, rest), pose(t, 2, rest)];
-        b.sprite(`old${p[2]}`, OLD.x, OLD.y);
-        baked(b, "table", g);
-        b.sprite("orbGlow", ORB.x + 20 - 60, ORB.y + 20 - 60, { add: true, a: g.orb * 0.8 });
-        b.sprite("orb", ORB.x, ORB.y);
-        b.sprite(`blue${p[0]}`, BLUE.x, BLUE.y);
-        b.sprite(`red${p[1]}`, RED.x, RED.y, { flipX: true });
-        b.sprite(`owl${t % 6.3 < 0.18 ? 1 : (t * 0.21) % 1 > 0.7 ? 2 : 0}`, 152, 56 + 14);
-        halos(b, g);
-
-        // smoke from both pipes climbs to the window
-        const bowlL = [BLUE.x + 111, BLUE.y + 110] as const;
-        const bowlR = [RED.x + 33, RED.y + 110] as const;
-        const live = timer.state === "paused" ? 0.5 : 1;
-        for (const [s, [x, y]] of [[0, bowlL], [1, bowlR]] as const) {
-          if (p[s] > 3) continue;
-          if (p[s] === 2) b.sprite("warm", x - 34, y - 34, { add: true, a: 0.6 });
-          for (let i = 0; i < 16; i++) {
-            const k = (t / 9 + i / 16) % 1;
-            const side = s ? -1 : 1;
-            const tx = 400 - side * 60;
-            const e = k * k * (3 - 2 * k);
-            const sx = mixN(x, tx, e) + Math.sin(k * 9 + i + t * 0.4) * 7 * k;
-            const sy = mixN(y, 158, 1 - (1 - k) ** 1.5);
-            b.sprite(`puff${k < 0.25 ? 0 : k < 0.6 ? 1 : 2}`, sx - 8, sy - 8, { a: 0.34 * live * Math.sin(Math.PI * Math.min(1, k * 1.02)) });
-          }
-          // a ring now and then
-          const slot = Math.floor(t / 11 + s * 0.5);
-          const q = (t / 11 + s * 0.5) % 1;
-          if (q < 0.55 && rand(slot, 70 + s) > 0.3) {
-            const u = q / 0.55;
-            const f = Math.min(3, Math.floor(u * 4));
-            b.sprite(`ring${f}`, x + (s ? -1 : 1) * (12 + u * 46) - 9 - f * 4, y - 26 - u * 92, { a: 0.8 * (1 - u) });
-          }
-        }
-        steam(b, c, { x: 400, y: 172, n: 7, rise: 30, life: 9, a: 0.2, drift: 16, seed: 91 });
-
-        // the time
-        const a = timer.state === "paused" ? 0.7 : 0.97;
-
-        motes(b, c, { n: Math.round(mixN(14, 30, rest)), color: [1, 0.78, 0.46], box: [130, 120, 540, 300], seed: 15, a: 0.6, speed: 0.4 });
-        motes(b, c, { n: Math.round(8 + 14 * arc), color: [0.8, 0.62, 1], box: [340, 230, 120, 90], seed: 16, a: 0.7 * g.orb, rise: 8, speed: 0.6 });
+        const core = r * (0.9 + 0.12 * Math.sin(t * 0.9));
+        b.sprite("glow", x - core, y - core, { w: core * 2, h: core * 2, add: true, a: 0.08 + 0.5 * ball, tint: [0.7, 1, 1] });
+        wandering(b, c, { n: 5 + 26 * ball, box: [560, 330, 900, 420], color: TEAL, a: 0.75, size: 9, rise: 16, pace: 0.8, halo: 2, seed: 9 });
+        wandering(b, c, { n: 22, box: [0, 60, 1760, 620], color: [0.9, 0.78, 0.76], a: 0.22, size: 7, rise: 3, pace: 0.5, seed: 12 });
       },
-      grade() {
-        return { vignette: 0.4 };
-      },
+      grade: ({ rest, arc }) => ({ vignette: 0.55, tint: [1, 1 + 0.02 * Math.max(arc, rest), 1 + 0.03 * Math.max(arc, rest)] }),
     };
   },
 };
-
 export default scene;

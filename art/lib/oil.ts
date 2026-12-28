@@ -57,7 +57,7 @@ export function lay(g: Guide, s: Shot, o: { x?: number; y?: number; mix?: Record
 }
 
 /** Three quick passes of an average look like a real blur. Empty places do not count. */
-function blur(src: Float32Array, w: number, h: number, ch: number, r: number, a?: Float32Array) {
+export function blur(src: Float32Array, w: number, h: number, ch: number, r: number, a?: Float32Array) {
   r = Math.round(r);
   if (r < 1) return src;
   const n = w * h, out = new Float32Array(src.length);
@@ -140,7 +140,7 @@ export class Board {
     const X1 = Math.min(w - 1, Math.ceil(x1 + R)), Y1 = Math.min(h - 1, Math.ceil(y1 + R));
     for (let y = Math.max(0, Math.floor(y0 - R)); y <= Y1; y++)
       for (let x = Math.max(0, Math.floor(x0 - R)); x <= X1; x++) {
-        let best = R * R + 1, u = 0, v = 0;
+        let best = (R + 1) ** 2, u = 0, v = 0;
         for (let i = 1; i < n; i++) {
           const ax = p[i * 2 - 2], ay = p[i * 2 - 1], bx = p[i * 2] - ax, by = p[i * 2 + 1] - ay;
           const q = bx * bx + by * by || 1e-6;
@@ -233,6 +233,20 @@ export class Board {
   trim(g: Guide, reach = 2) {
     const m = blur(g.a!, g.w, g.h, 1, reach);
     for (let i = 0; i < m.length; i++) if (g.a![i] < 0.5) this.a[i] *= smooth(0.12, 0.4, m[i]);
+    return this;
+  }
+
+  /** Lays another board on top of this one. */
+  put(o: Board, x0 = 0, y0 = 0) {
+    for (let y = 0; y < o.h; y++)
+      for (let x = 0; x < o.w; x++) {
+        const X = x + x0, Y = y + y0, k = y * o.w + x, s = o.a[k];
+        if (s < 0.004 || X < 0 || Y < 0 || X >= this.w || Y >= this.h) continue;
+        const i = Y * this.w + X, a = s + this.a[i] * (1 - s), q = s / a;
+        for (let c = 0; c < 3; c++) this.c[i * 3 + c] += (o.c[k * 3 + c] - this.c[i * 3 + c]) * q;
+        this.a[i] = a;
+        this.t[i] += (o.t[k] - this.t[i]) * s;
+      }
     return this;
   }
 

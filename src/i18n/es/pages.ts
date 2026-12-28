@@ -20,7 +20,7 @@ const pages: PagesText = {
     fonts: {
       title: "Tipografías",
       text: "Todas tienen la SIL Open Font License, que permite usarlas en cualquier web.",
-      use: { site: "Textos de la web y de Tokio", tokyo: "Títulos de Tokio", "dark-fantasy": "Fantasía oscura", anime: "Anime", signs: "Carteles dentro de las escenas", clock: "Números de la luna" },
+      use: { site: "Textos de la web y de Tokio", tokyo: "Títulos de Tokio", "dark-fantasy": "Fantasía oscura", anime: "Anime", signs: "Carteles dentro de las escenas" },
     },
     software: { title: "Programas", text: "La web funciona con estos proyectos." },
   },

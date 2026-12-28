@@ -1,111 +1,77 @@
 import type { Batch } from "@/engine/batch";
-import { baked, clamp01, drift, flame, halos, mixN, motes, ramp, spline } from "@/engine/effects";
-import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
+import { clamp01, mixN, rand, ramp, wobble } from "@/engine/effects";
+import { between, flock, mist, wandering } from "@/engine/painted";
+import type { LiveScene, SceneCtx, SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/dark-fantasy/cathedral.json";
 
 /**
- * A cathedral over a dark valley, seen from the river. Monks walk to it while you focus and its rose
- * window lights up petal by petal. When the time is over the door opens and gold pours down the stairs.
+ * A cathedral over an abyss. Its rose window lights up petal by petal while you work and people with lamps
+ * climb to the door. On breaks the whole window shines and the crows leave the towers.
  */
-const CLOCK = { x: 305, y: 142 };
-const ROSE = { x: 456, y: 266 };
-const DOOR = { x: 460, y: 340 };
-const PETALS = 12;
-const MONKS = 6;
-/** Way of the monks: x, y of the feet and height there, as printed by art/scenes/fantasy-cathedral.ts. */
-const PATH = [[135, 496, 61.9], [227, 474, 47.4], [248, 456, 35], [262, 444, 26.8], [325, 436, 21.8], [350, 425, 14.2], [434, 351, 11], [460, 356, 10.1]] as const;
-const SIZES = [62, 50, 40, 31, 24, 18, 13, 9] as const;
-/** Steps of equal effort: far away the same step covers fewer pixels. */
-const steps: number[][] = [];
-for (let i = 0, left = 0, way = spline(PATH, 1); i < way.length; i++) if ((left -= 1) <= 0) { steps.push(way[i]); left = way[i][2] / 16; }
+const ROSE = { x: 880, y: 328, r: 62 };
+/** The middle of the bridge from near to far: where it is in the painting and how big things are there. */
+const PATH = [[814.7, 805.1, 8.12], [843.2, 701.3, 4.95], [855.7, 653.8, 3.55], [862.7, 627.2, 2.77], [867.2, 611.3, 2.28], [870.3, 602.4, 1.93], [872.6, 593.2, 1.67], [874.3, 586.1, 1.48], [875.7, 580.5, 1.32], [876.8, 577.5, 1.2], [877.8, 574.3, 1.09], [878.6, 571.2, 1.01], [879.2, 569, 0.93], [879.8, 568, 0.87]] as const;
+const LAMPS = [[1017.2, 583.4, 4.05], [955.9, 563.9, 2.14], [935.1, 554.3, 1.48], [924.6, 552, 1.16], [918.7, 549.9, 0.97]] as const;
+const GOLD = [1, 0.68, 0.32] as const;
+
+/** A row of people in hoods, always on the way up. `many` of the eleven are there; the rest fade in later. */
+function climb(b: Batch, { t }: SceneCtx, many: number, k: number) {
+  const n = 11, lap = 210, first = Math.floor((1 - ((t / lap) % 1)) * n);
+  // whoever is further up is painted first
+  for (let m = 0; m < n; m++) {
+    const i = (first - 1 - m + n * 2) % n, u = (t / lap + i / n) % 1;
+    const f = Math.min(PATH.length - 1.001, u * (PATH.length - 1)), j = Math.floor(f), q = f - j, p = PATH[j], e = PATH[j + 1];
+    // sizes shrink as one over the distance
+    const s = 1 / mixN(1 / p[2], 1 / e[2], q), w = clamp01((p[2] - s) / (p[2] - e[2] || 1));
+    const lane = (i % 2 ? 1 : 0.1) * 13 + 3 * rand(i, 3), x = mixN(p[0], e[0], w) + lane * s, y = mixN(p[1], e[1], w);
+    const h = 25 * s, step = t * 1.5 + i * 1.7, frame = Math.floor(step * 2) % 4, a = ramp(0, 0.06, u) * ramp(1, 0.94, u) * clamp01(many - ((i * 4) % n)), up = Math.abs(Math.sin(step * Math.PI)) * 0.35 * s;
+    if (a < 0.01) continue;
+    const lit = mixN(0.72, 1, k), far = clamp01(u * 1.3);
+    b.sprite(`monk${frame}`, x - h * 0.375, y - h * 0.955 - up, { w: h * 0.75, h, a, tint: [lit * mixN(1, 0.86, far), lit * mixN(1, 0.88, far), lit] });
+    const lx = x + h * 0.15, ly = y - h * 0.85 - up, g = h * 0.62 * (0.94 + 0.06 * wobble(t * 3, i));
+    b.sprite("glow", lx - g, ly - g, { w: g * 2, h: g * 2, add: true, a: a * 0.5, tint: GOLD });
+  }
+}
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: { x: CLOCK.x - 76, y: CLOCK.y, w: 152, h: 60 },
-  look: { x: 400, y: 262 },
-  lookTall: { x: 420, y: 278 },
+  keep: { x: 690, y: 126, w: 380, h: 442 },
+  look: { x: 860, y: 430 },
+  lookTall: { x: 800, y: 430 },
   create(b: Batch): LiveScene {
     return {
       draw(c) {
-        const { t, timer, rest, arc } = c;
-        const star = 0.42 + 0.58 * arc;
-        const pulse = 0.94 + 0.06 * Math.sin(t * 1.7) + 0.05 * Math.sin(t * 5.1);
-        b.layer("sky");
-        b.layer("stars", { add: true });
-        b.layer("twinkle", { add: true, fx: Fx.Twinkle, p1: 1.5 });
-        b.layer("ringed");
-        b.layer("planet");
-        const o = t * 0.035 + 0.6;
-        b.sprite("moonlet", 158 + Math.cos(o) * 74 - 8, 158 + Math.sin(o) * 30 - 8);
-        b.sprite("nova", CLOCK.x - 95, CLOCK.y - 62, { add: true, a: star * pulse * 0.9 });
-
-        b.layer("needlesFar");
-        b.loop("mistFar", 330, t * 2.2, { a: 0.62 });
-        b.layer("needlesNear");
-        b.loop("mistFar", 366, -t * 3.1 + 200, { a: 0.7 });
-
-        const g: Record<string, number> = { win: 0.86 + 0.14 * flame(t, 6, 0.6), star: star * pulse, lamp: flame(t, 12, 0.25), door: ramp(0.15, 1, rest) * (0.9 + 0.1 * flame(t, 9)) };
-        const full = arc * PETALS;
-        for (let i = 0; i < PETALS; i++) {
-          const fresh = i === Math.floor(full) && timer.state === "running" ? 0.75 + 0.25 * Math.sin(t * 3) : 1;
-          g[`petal${i}`] = clamp01(full - i) * fresh;
+        const { t, rest, arc } = c, k = Math.max(arc, rest), breath = 0.95 + 0.05 * wobble(t * 0.9, 4);
+        between(b, "place-dark", "place-lit", k * breath);
+        // the petals, one after another from the top
+        const on = Math.max(arc * 12, rest * 12);
+        for (let i = 0; i < 12; i++) {
+          const a = clamp01(on - i);
+          if (a > 0.01) b.layer(`petal${i}`, { a: a * (0.9 + 0.1 * Math.sin(t * 0.8 + i * 1.3) * (0.4 + 0.6 * rest)) });
         }
-        baked(b, "main", g, { wet: { p1: 1.3, p2: 404 } });
-        halos(b, g);
-        b.sprite("roseGlow", ROSE.x - 76, ROSE.y - 76, { add: true, a: arc * (0.62 + 0.08 * Math.sin(t * 1.1)) });
-        b.sprite("doorGlow", DOOR.x - 64, DOOR.y - 64, { add: true, a: g.door * 0.9 });
-        b.loop("mistFar", 372, t * 3.4 + 420, { a: 0.4 });
+        const r = ROSE.r * (2.4 + 1.2 * k);
+        b.sprite("glow", ROSE.x - r, ROSE.y - r, { w: r * 2, h: r * 2, add: true, a: 0.5 * k * breath, tint: GOLD });
+        b.sprite("glow", ROSE.x - 620, ROSE.y - 420, { w: 1240, h: 940, add: true, a: 0.16 * k + 0.08 * rest, tint: GOLD });
+        b.sprite("glow", 392 - 330, 196 - 330, { w: 660, h: 660, add: true, a: 0.13 * (0.9 + 0.1 * Math.sin(t * 0.2)), tint: [0.7, 0.9, 1] });
 
-        // crows wheel around the towers
-        for (let i = 0; i < 9; i++) {
-          const a = t * (0.21 + i * 0.023) + i * 2.3;
-          const x = (i % 2 ? 500 : 420) + Math.cos(a) * (62 + i * 8);
-          const y = 132 + Math.sin(a) * 18 + (i % 3) * 14;
-          const flap = Math.floor(t * 7 + i * 1.7) % 4;
-          const w = flap === 1 ? 0 : flap === 3 ? -1 : 1;
-          b.rect(x, y, 2, 1, 0.03, 0.02, 0.06);
-          b.rect(x - 3, y - w, 3, 1, 0.03, 0.02, 0.06);
-          b.rect(x + 2, y - w, 3, 1, 0.03, 0.02, 0.06);
+        flock(b, c, { name: "crow", n: 7, y: 190, every: 34, speed: 34, size: 20, a: 0.75, seed: 3, from: -40, to: 1820 });
+        if (rest > 0.02) flock(b, c, { name: "crow", n: 16, y: 150, every: 1, speed: 46, size: 24, a: 0.9 * rest, seed: 9, from: 300, to: 1840 });
+
+        // mist in the abyss, behind the bridge
+        const tint = [mixN(0.62, 0.9, k), mixN(0.76, 0.8, k), mixN(0.86, 0.72, k)] as const;
+        mist(b, c, { box: [-80, 560, 1920, 380], n: 11, size: 760, a: 0.4, speed: 9, tint, seed: 3, flat: 0.42 });
+        mist(b, c, { box: [200, 520, 1360, 130], n: 6, size: 520, a: 0.24, speed: -6, tint, seed: 8, flat: 0.34 });
+        between(b, "bridge-dark", "bridge-lit", k * breath);
+        for (const [x, y, s] of LAMPS) for (const m of [0, 1]) {
+          const lx = x - m * 83.2 * s, g = 9 * s * (0.94 + 0.06 * wobble(t * 4, s + m));
+          b.sprite("glow", lx - g, y - g, { w: g * 2, h: g * 2, add: true, a: 0.75, tint: GOLD });
         }
-
-        // candles float on the river, one for each session finished today
-        for (let i = 0; i < Math.min(8, timer.done); i++) {
-          const x = 392 + i * 34 - (i % 2) * 9 + Math.sin(t * 0.4 + i) * 3;
-          const y = 432 - (i % 3) * 9;
-          const f = flame(t, 40 + i, 0.4);
-          b.rect(x - 2, y, 5, 1, 0.9, 0.5, 0.5);
-          b.rect(x, y - 3, 1, 3, 1, 0.82, 0.42, f);
-          b.sprite("lamp", x - 13, y - 14, { add: true, a: f * 0.8 });
-        }
-
-        b.layer("cliffs");
-        // the procession, from the river bank to the door in one session
-        const last = steps.length - 1;
-        for (let i = MONKS - 1; i >= 0; i--) {
-          const at = clamp01(arc * 1.3 + 0.1 - i * 0.055) * last;
-          const gone = 1 - ramp(last * 0.985, last, at);
-          if (gone < 0.01 || at <= 0) continue;
-          const [x, y, h] = steps[Math.floor(at)];
-          const next = steps[Math.min(last, Math.floor(at) + 4)];
-          const k = SIZES.reduce((best, v, j) => (Math.abs(v - h) < Math.abs(SIZES[best] - h) ? j : best), 0);
-          const s = SIZES[k] / 60;
-          const flip = next[0] < x - 0.5;
-          const f = timer.state === "running" && !rest ? Math.floor(t * 2.2 + i * 1.7) % 4 : 0;
-          b.sprite(`monk${k}_${f}`, x - 20 * s, y - 66 * s, { flipX: flip, a: gone });
-          const lx = x + (flip ? -1 : 1) * 17 * s;
-          b.sprite("lamp", lx - 13, y - 52 * s - 13, { add: true, a: gone * flame(t, 20 + i, 0.3) * (0.45 + 0.55 * s) });
-        }
-
-        const mist = "mistNear";
-        b.loop(mist, 456, -t * 6.4 + 120, { a: 0.55 });
-        motes(b, c, { n: Math.round(mixN(16, 46, rest)), color: [1, 0.8, 0.46], box: [120, 180, 560, 250], seed: 9, glow: "spark", rise: 5 + rest * 9, a: 0.8, speed: 0.6 });
-        drift(b, c, { n: 12, colors: [[0.62, 0.3, 0.56], [0.4, 0.24, 0.5]], fall: 7, wind: 26, size: 1, seed: 52, flutter: 20, a: 0.8 });
+        climb(b, c, mixN(5, 11, k), k);
+        mist(b, c, { box: [-80, 860, 1920, 90], n: 6, size: 700, a: 0.2, speed: 13, tint, seed: 14, flat: 0.3 });
+        wandering(b, c, { n: 4 + 30 * k, box: [500, 260, 820, 460], color: GOLD, a: 0.7, size: 7, rise: mixN(8, 22, rest), pace: 0.8, halo: 1.8, seed: 6 });
       },
-      grade({ t, rest }) {
-        return { vignette: 0.4, flash: [0.012 * rest * (1 + Math.sin(t * 0.9)), 0.007 * rest, 0] };
-      },
+      grade: ({ rest, arc }) => { const k = Math.max(arc, rest); return { vignette: 0.55, tint: [1 + 0.03 * k, 1, 1 - 0.02 * k], saturation: 1.02 }; },
     };
   },
 };
-
 export default scene;

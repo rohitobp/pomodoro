@@ -19,7 +19,7 @@ const pages = {
     fonts: {
       title: "Typefaces",
       text: "All of them are under the SIL Open Font License, which allows using them on any website.",
-      use: { site: "Text of the site and of Tokyo", tokyo: "Titles in Tokyo", "dark-fantasy": "Dark Fantasy", anime: "Anime", signs: "Signs inside the scenes", clock: "Numbers on the moon" },
+      use: { site: "Text of the site and of Tokyo", tokyo: "Titles in Tokyo", "dark-fantasy": "Dark Fantasy", anime: "Anime", signs: "Signs inside the scenes" },
     },
     software: { title: "Software", text: "The site runs on these projects." },
   },

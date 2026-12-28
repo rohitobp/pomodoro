@@ -95,8 +95,8 @@ export function parts(): Part[] {
 }
 
 /** A long sword along +y, with the point at 0. */
-export function sword(len: number, k = 1, gold: RGB = [104, 98, 88]): [string, Field, Part["s"]][] {
-  const b = len * 0.72;
+export function sword(len: number, k = 1, gold: RGB = [104, 98, 88], share = 0.72): [string, Field, Part["s"]][] {
+  const b = len * share;
   return [
     ["blade", (x, y, z) => {
       const w = 11.5 * k * clamp(y / (34 * k), 0, 1) * (1 - 0.0 * y);

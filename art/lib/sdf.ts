@@ -41,7 +41,9 @@ export type Model = {
 };
 
 // ── Shapes ──
-const h3 = Math.hypot;
+// Math.hypot is several times slower, and this runs thousands of millions of times
+const h3 = (a: number, b: number, c: number) => Math.sqrt(a * a + b * b + c * c);
+const h2 = (a: number, b: number) => Math.sqrt(a * a + b * b);
 export const ball = (c: P3, r: number): Field => (x, y, z) => h3(x - c[0], y - c[1], z - c[2]) - r;
 export const egg = (c: P3, r: P3): Field => (x, y, z) => {
   const a = (x - c[0]) / r[0], b = (y - c[1]) / r[1], d = (z - c[2]) / r[2];
@@ -81,10 +83,10 @@ export const box = (c: P3, h: P3, r = 0): Field => (x, y, z) => {
 };
 /** Standing cylinder. */
 export const drum = (c: P3, r: number, h: number, round = 0): Field => (x, y, z) => {
-  const a = Math.hypot(x - c[0], z - c[2]) - r + round, b = Math.abs(y - c[1]) - h + round;
-  return Math.min(Math.max(a, b), 0) + Math.hypot(Math.max(a, 0), Math.max(b, 0)) - round;
+  const a = h2(x - c[0], z - c[2]) - r + round, b = Math.abs(y - c[1]) - h + round;
+  return Math.min(Math.max(a, b), 0) + h2(Math.max(a, 0), Math.max(b, 0)) - round;
 };
-export const ring = (c: P3, R: number, r: number): Field => (x, y, z) => Math.hypot(Math.hypot(x - c[0], z - c[2]) - R, y - c[1]) - r;
+export const ring = (c: P3, R: number, r: number): Field => (x, y, z) => h2(h2(x - c[0], z - c[2]) - R, y - c[1]) - r;
 /** Everything on one side of a plane through a point; the normal points outwards. */
 export const side = (at: P3, n: P3): Field => {
   const l = h3(...n);
@@ -125,9 +127,10 @@ export const carve = (k: number, a: Field, ...b: Field[]): Field => (x, y, z) =>
 export const shell = (f: Field, t: number): Field => (x, y, z) => Math.abs(f(x, y, z)) - t;
 export const grow = (f: Field, r: number): Field => (x, y, z) => f(x, y, z) - r;
 /** Moves the surface in and out. Keep it gentle: big changes in short distances make holes. */
-export const relief = (f: Field, h: Field, safe = 0.7): Field => (x, y, z) => {
+/** `high` is the most that `h` ever rises; a ray would fall through anything higher. */
+export const relief = (f: Field, h: Field, safe = 0.7, high = 6): Field => (x, y, z) => {
   const d = f(x, y, z);
-  return d > 12 ? d - 6 : (d - h(x, y, z)) * safe;
+  return d > high * 2 ? d - high : (d - h(x, y, z)) * safe;
 };
 export const mirror = (f: Field): Field => (x, y, z) => f(Math.abs(x), y, z);
 
@@ -424,4 +427,15 @@ async function render(file: string, name: string, w: number, h: number, scale = 
     for (const g of names) out.groups[g].set(s.groups[g], y * W * 3);
   }
   return out;
+}
+
+/** What a scene asks for: a sculpture with soft edges, or a quick one while trying things (FAST=1). */
+export const shot = async (file: string, w: number, h: number, name = "model") => (process.env.FAST ? sculpt(file, name, w, h) : finer(await sculpt(file, name, w, h, 2)));
+
+/** Where a point of the model falls in the picture, and how many pixels a unit is there. */
+export function project(cam: Camera, p: P3, w: number, h: number): [number, number, number] {
+  const F = unit([cam.to[0] - cam.eye[0], cam.to[1] - cam.eye[1], cam.to[2] - cam.eye[2]]), R = unit(cross(F, [0, 1, 0])), U = cross(R, F);
+  const v: P3 = [p[0] - cam.eye[0], p[1] - cam.eye[1], p[2] - cam.eye[2]], dot = (a: P3) => a[0] * v[0] + a[1] * v[1] + a[2] * v[2];
+  const k = ((h / cam.tall) * h3(cam.to[0] - cam.eye[0], cam.to[1] - cam.eye[1], cam.to[2] - cam.eye[2])) / dot(F);
+  return [w / 2 + dot(R) * k, h / 2 - dot(U) * k, k];
 }

@@ -3,7 +3,7 @@
   "version": "3.0.0",
   "private": true,
   "type": "module",
-  "description": "Immersive pixel-art pomodoro timer with three worlds: Tokyo, Dark Fantasy and Anime",
+  "description": "Immersive pomodoro timer with three worlds: Tokyo, Dark Fantasy and Anime",
   "engines": {
     "node": ">=22"
   },

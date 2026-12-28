@@ -60,3 +60,53 @@ export function spike(b: Board, r: Rng, x: number, y: number, h: number, c: RGB,
     b.stroke([px, py, px + s, py - 2.5 * fat], 3.2 * k * fat + 0.8, light(vary(c, r, 46)), { a: 0.85, seed: (r() * 1e9) | 0, dry: 0.4 });
   }
 }
+
+/** A bush or a branch full of leaves: dabs that catch the light at the upper left and go dark below. */
+export function leaves(b: Board, r: Rng, x: number, y: number, rx: number, ry: number, n: number, s: number, dark: RGB, lit: RGB, light: Light, o: { way?: number; a?: number; from?: readonly [number, number] } = {}) {
+  const [lx, ly] = o.from ?? [-0.55, -0.8];
+  for (let i = 0; i < n; i++) {
+    const a = r() * 6.283, d = Math.sqrt(r()) * (0.75 + 0.35 * vnoise(Math.cos(a) * 3 + x * 0.05, Math.sin(a) * 3 + y * 0.05, 71));
+    const px = Math.cos(a) * d, py = Math.sin(a) * d;
+    const k = clamp(0.36 + (px * lx + py * ly) * 0.42 + (r() - 0.5) * 0.55 + (i / n) * 0.2), z = s * r.range(0.55, 1.3), w = (o.way ?? 0.6) + (r() - 0.5) * 2.2;
+    const X = x + px * rx, Y = y + py * ry;
+    b.stroke([X - Math.cos(w) * z * 0.6, Y - Math.sin(w) * z * 0.6, X + Math.cos(w) * z * 0.6, Y + Math.sin(w) * z * 0.6], z * 0.62, light(vary(mix(dark, lit, k ** 1.4), r, 14), k), { a: o.a ?? 0.9, seed: (r() * 1e9) | 0, dry: 0.35, taper: 0.45, jit: 8 });
+  }
+}
+/** A small flower of four or five petals. */
+export function blossom(b: Board, r: Rng, x: number, y: number, s: number, c: RGB, light: Light, heart: RGB = [236, 226, 170]) {
+  const n = 4 + Math.round(r()), t = r() * 6.28, q = r.range(0.55, 1);
+  for (let i = 0; i < n; i++) {
+    const a = t + (i / n) * 6.283, dx = Math.cos(a) * s, dy = Math.sin(a) * s * q, k = 0.8 + 0.35 * (dy < 0 ? 1 : 0) + (r() - 0.5) * 0.2;
+    b.stroke([x + dx * 0.2, y + dy * 0.2, x + dx, y + dy], s * 0.78, light([Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)], k), { a: 0.94, seed: (r() * 1e9) | 0, dry: 0.15, taper: 0.3, jit: 8 });
+  }
+  if (s > 4) b.stroke([x - 0.5, y, x + 0.5, y], s * 0.42, light(heart, 1), { a: 0.9, seed: 3, dry: 0 });
+}
+/** Squared timber, old and dry: long strokes along the grain, with cracks. From a to b, `w` half wide. */
+export function timber(b: Board, r: Rng, ax: number, ay: number, bx: number, by: number, w: number, dark: RGB, lit: RGB, light: Light, from = -1) {
+  const l = Math.hypot(bx - ax, by - ay), dx = (bx - ax) / l, dy = (by - ay) / l, at = (u: number, v: number) => [ax + dx * u - dy * v * w, ay + dy * u + dx * v * w];
+  for (let v = -0.9; v <= 0.9; v += 0.2) b.stroke([...at(0, v), ...at(l / 2, v), ...at(l, v)], w * 0.32, light(mix(dark, lit, 0.32 + 0.2 * v * from), 0.4), { a: 1, dry: 0, taper: 0, jit: 6, seed: (v * 100) | 0 });
+  const n = Math.round((l * w) / 95);
+  for (let i = 0; i < n; i++) {
+    const v = r.range(-0.94, 0.94), u = r.range(-0.08, 0.98) * l, L = r.range(60, 260), g = vnoise(v * 7, u * 0.004, 93), k = clamp(0.36 + v * from * 0.3 + (g - 0.5) * 0.9 + (r() - 0.5) * 0.26), wob = (vnoise(u * 0.01, v * 3, 94) - 0.5) * 0.12;
+    b.stroke([...at(Math.max(0, u), v), ...at(Math.min(l, u + L / 2), v + wob), ...at(Math.min(l, u + L), v + wob * 0.6)], w * r.range(0.05, 0.17) + 1, light(vary(mix(dark, lit, k ** 1.3), r, 12), k), { a: 0.86, seed: (r() * 1e9) | 0, dry: 0.7, taper: 0.4, jit: 10 });
+  }
+  for (let i = 0; i < l / 60; i++) { const v = r.range(-0.8, 0.8), u = r() * l * 0.9; b.stroke([...at(u, v), ...at(u + r.range(20, 60), v + 0.02), ...at(u + r.range(70, 130), v)], r.range(1.2, 3), light([dark[0] * 0.5, dark[1] * 0.5, dark[2] * 0.5], 0.2), { a: 0.8, seed: i, dry: 0.4, taper: 0.5 }); }
+}
+/** A trunk or a branch: a bar of bark that bends. Points are [x, y, half width]. */
+export function bark(b: Board, r: Rng, pts: readonly (readonly [number, number, number])[], dark: RGB, lit: RGB, light: Light, o: { from?: number; dens?: number } = {}) {
+  const side = o.from ?? -1;
+  let len = 0;
+  for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+  const at = (t: number, v: number) => {
+    const f = clamp(t, 0, 0.9999) * (pts.length - 1), i = Math.floor(f), k = f - i, p = pts[i], q = pts[i + 1], w = p[2] + (q[2] - p[2]) * k;
+    const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1;
+    return [p[0] + dx * k - (dy / l) * v * w, p[1] + dy * k + (dx / l) * v * w, w] as const;
+  };
+  const wide = pts.reduce((m, p) => Math.max(m, p[2]), 0), n = Math.round((len * wide * 2 * (o.dens ?? 1)) / 90);
+  for (let i = 0; i < n + 40; i++) {
+    const first = i < 40, v = r.range(-1, 1), t = first ? 0.02 + (i / 40) * 0.92 : r(), [, , w] = at(t, 0), L = (first ? 0.05 : r.range(0.03, 0.09)) * Math.max(1, 260 / len);
+    const p = [0, 0.5, 1].flatMap((u) => { const [x, y] = at(t + u * L, first ? 0 : v + Math.sin(t * 30 + v * 4) * 0.05); return [x, y]; });
+    const rough = vnoise(t * len * 0.02, v * 2.5, 91), k = clamp(0.3 + v * side * 0.4 + (rough - 0.5) * 0.9 + (r() - 0.5) * 0.25);
+    b.stroke(p, first ? w * 1.7 : Math.max(2, w * r.range(0.1, 0.32)), light(vary(first ? dark : mix(dark, lit, k ** 1.3), r, 12), k), { a: 0.92, seed: (r() * 1e9) | 0, dry: first ? 0 : 0.5, taper: first ? 0 : 0.3, jit: 12 });
+  }
+}

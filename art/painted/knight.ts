@@ -4,7 +4,7 @@ import { birds, lights, petals } from "../lib/flecks";
 import { type Light, blade, grass, poppy, spike } from "../lib/meadow";
 import { fbm, rng, vnoise } from "../lib/noise";
 import { Board, type CopyOpts, type Guide, guide, lay } from "../lib/oil";
-import { finer, sculpt } from "../lib/sdf";
+import { shot } from "../lib/sdf";
 
 /** A field of poppies in front of grey mountains, where a knight in black sits down for a while. */
 export const W = 1760, H = 990, SKY = 1900, SKYH = 500;
@@ -92,7 +92,7 @@ function land(time: Time): Guide {
 
 export async function compose(): Promise<SceneArt> {
   const art = new SceneArt("dark-fantasy/knights-rest", W, H, 900);
-  const fig = finer(await sculpt(new URL("./knight-model.ts", import.meta.url).href, "model", FIG.w, FIG.h, 2));
+  const fig = await shot(new URL("./knight-model.ts", import.meta.url).href, FIG.w, FIG.h);
   const under = (x: number, y: number) => { const i = (y - FIG.y) * FIG.w + x - FIG.x; return x >= FIG.x && y >= FIG.y && x < FIG.x + FIG.w && y < FIG.y + FIG.h && fig.id[i] > 0; };
 
   // sky

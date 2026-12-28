@@ -1,88 +1,48 @@
 import type { Batch } from "@/engine/batch";
-import { baked, flame, halos, mixN, motes, rand, ramp, steam } from "@/engine/effects";
-import type { LiveScene, SceneModule } from "@/engine/types";
+import { flame, mixN, rand } from "@/engine/effects";
+import { between, carried, mist, vapour, wandering } from "@/engine/painted";
+import { Fx, type LiveScene, type SceneCtx, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/dark-fantasy/tavern.json";
 
-/**
- * A tavern on a winter night. The time glows in the sign over the hall. While you work the guests eat
- * quietly; on breaks the bard plays and everyone raises a mug.
- */
-const SIGN = { x: 288, y: 92, w: 224 };
-const NOTES = [[1, 0.8, 0.4], [1, 0.6, 0.5], [0.8, 0.9, 0.6], [0.8, 0.7, 1]] as const;
-const FIRE = { x: 131, y: 353 };
+/** An elf and a black knight share something hot outside an inn. The clouds open while you work. */
+const CUP = { x: 660, y: 436 }, MUG = { x: 902, y: 522 }, LAMP = { x: 1076, y: 480 };
+
+/** A dragon crosses the valley now and then, always far away. */
+function dragon(b: Batch, { t }: SceneCtx, rest: number) {
+  const lap = 74, u = t / lap + 0.72, n = Math.floor(u), k = (u - n) * lap / 26;
+  if (k > 1) return;
+  const x = mixN(-240, 760, k), y = 150 + 90 * rand(n, 3) - Math.sin(k * Math.PI) * 60 + Math.sin(t * 0.8) * 6, w = 150 + 50 * rest + 40 * k;
+  const glide = Math.sin(t * 0.55) > 0.45, f = glide ? 1 : [0, 1, 2, 3, 4, 1][Math.floor(t * 5.5) % 6];
+  b.sprite(`dragon${f}`, x, y, { w, h: w * 0.76, flipX: true, a: 0.86 });
+}
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: { x: 330, y: 100, w: 140, h: 54 },
-  look: { x: 400, y: 262 },
-  lookTall: { x: 400, y: 268 },
+  keep: { x: 345, y: 270, w: 400, h: 330 },
+  look: { x: 800, y: 420 },
+  lookTall: { x: 560, y: 430 },
   create(b: Batch): LiveScene {
-    const pose = (t: number, i: number, rest: number) => {
-      const k = (t / 6 + i * 0.31) % 1;
-      if (rest > 0.5) return k < 0.3 ? 2 : k < 0.8 ? 3 : Math.floor(t * 2 + i) % 2;
-      return k < 0.12 && rand(Math.floor(t / 6 + i * 0.31), 50 + i) > 0.5 ? 2 : Math.floor(t * 0.8 + i * 0.6) % 2;
-    };
     return {
       draw(c) {
-        const { t, timer, rest, arc } = c;
-        b.layer("night");
-        for (let i = 0; i < 26; i++) {
-          const v = 9 + rand(i, 3) * 12;
-          b.rect(476 + ((rand(i, 4) * 76 + Math.sin(t * 0.7 + i) * 5 + 76) % 76), 182 + ((t * v + rand(i, 5) * 84) % 84), 1, 1, 0.9, 0.95, 1, 0.9);
-        }
-        const blaze = flame(t, 3, 0.4) * mixN(mixN(1, 0.8, arc), 1.1, rest);
-        const g = { fire: blaze, candle: flame(t, 9, 0.18), sign: (timer.state === "paused" ? 0.45 : 1) * flame(t, 14, 0.2) };
-        // the flames are inside the hearth, so they are drawn right after the wall
-        baked(b, "main", g);
-        const f = Math.floor(t * 11) % 12;
-        b.sprite("fireGlow", FIRE.x - 120, FIRE.y - 160, { add: true, a: blaze * 0.6 });
-        b.sprite(`fire${f}`, FIRE.x - 46, FIRE.y - 74);
-        motes(b, c, { n: 12, color: [1, 0.6, 0.24], box: [FIRE.x - 40, FIRE.y - 92, 80, 90], rise: 26, seed: 71, speed: 1.4 });
-
-        b.sprite(`keeper${Math.floor(t * 2.2) % 4}`, 626, 214);
-        baked(b, "bar", g);
-        // a mug on the bar for every session of the day
-        for (let i = 0; i < Math.min(8, timer.done); i++) b.sprite("mug", 690 + (i % 4) * 14 - (i >> 2) * 6, 278 - (i >> 2) * 4 + 0);
-
-        const tail = Math.floor(t * 4) % 24;
-        b.sprite(`cat${tail < 8 ? tail : 0}`, 150, 366);
-
-        // behind the table: an elf, the bard and a hooded stranger
-        b.sprite(`elf${pose(t, 2, rest)}`, 268, 252);
-        b.sprite(`hood${pose(t, 3, rest)}`, 440, 256, { flipX: true });
-        b.sprite(`bard${rest > 0.4 ? Math.floor(t * 5) % 4 : [0, 1, 0, 2][Math.floor(t * 1.7) % 4]}`, 356, 250);
-        b.sprite(`dwarf${pose(t, 1, rest)}`, DWARF.x, DWARF.y, { flipX: true });
-        b.sprite(`knight${pose(t, 0, rest)}`, KNIGHT.x, KNIGHT.y);
-        baked(b, "table", g);
-        steam(b, c, { x: 400, y: 320, n: 5, rise: 36, life: 5, a: 0.24, seed: 62 });
-
-        const live = timer.state === "paused" ? 0.55 : 1;
-        const heat = (0.86 + 0.14 * flame(t, 22, 0.7)) * live;
-        const cx = SIGN.x + SIGN.w / 2;
-        // the lower edge of the sign burns along with the session
-        const len = (SIGN.w - 72) * timer.progress;
-        b.rect(SIGN.x + 36, 173, SIGN.w - 72, 2, 0.16, 0.07, 0.05, 0.9);
-        if (len > 1) {
-          b.rect(SIGN.x + 36, 173, len, 2, 1, 0.5, 0.14, heat);
-          b.sprite("warm", SIGN.x + 36 + len - 34, 174 - 34, { add: true, a: heat * 0.6 });
-          b.rect(SIGN.x + 35 + len, 172, 3, 4, 1, 0.92, 0.6, heat);
-        }
-        halos(b, g);
-
-        const song = ramp(0.2, 0.8, rest);
-        if (song > 0.02) for (let i = 0; i < 8; i++) {
-          const k = (t * 0.24 + i / 8) % 1;
-          b.sprite("note", 410 + Math.sin(k * 6 + i) * 26, 262 - k * 74 + rand(i, 3) * 14, { a: song * Math.sin(k * Math.PI), tint: NOTES[i % 4] });
-        }
-        motes(b, c, { n: 20, color: [1, 0.76, 0.44], box: [120, 120, 560, 280], seed: 15, a: 0.5, speed: 0.4 });
+        const { t, rest, arc } = c, k = Math.max(arc, rest * 0.9), dx = Math.sin(t * 0.012) * 58;
+        between(b, "sky-grey", "sky-open", k, {}, dx, 0);
+        mist(b, c, { box: [-80, 40, 700, 260], n: 5, size: 560, a: 0.2 * (1 - 0.6 * k), speed: 7, tint: [0.8, 0.82, 0.78], seed: 2, flat: 0.42 });
+        dragon(b, c, rest);
+        between(b, "place-grey", "place-open", k);
+        // sun between the clouds, over the valley and through the leaves
+        b.sprite("glow", -420, -260, { w: 1500, h: 1050, add: true, a: 0.26 * k * (0.9 + 0.1 * Math.sin(t * 0.3)), tint: [1, 0.8, 0.5] });
+        mist(b, c, { box: [-60, 520, 1100, 130], n: 6, size: 520, a: 0.1, speed: 8, tint: [mixN(0.78, 1, k), mixN(0.8, 0.9, k), 0.74], seed: 5, flat: 0.3 });
+        const f = flame(t, 3, 0.3);
+        b.sprite("glow", LAMP.x - 150, LAMP.y - 130, { w: 300, h: 260, add: true, a: 0.42 * f, tint: [1, 0.62, 0.26] });
+        b.sprite("glow", 1560, 120, { w: 420, h: 440, add: true, a: 0.16 * (0.9 + 0.1 * flame(t, 8, 0.2)), tint: [1, 0.6, 0.24] });
+        vapour(b, c, { ...CUP, n: 6, rise: 150, life: 6.5, a: 0.72, from: 24, to: 92, drift: 16, tint: [0.95, 0.96, 0.92], seed: 4 });
+        vapour(b, c, { ...MUG, n: 6, rise: 170, life: 7, a: 0.68, from: 24, to: 98, drift: 20, tint: [0.95, 0.96, 0.92], seed: 9 });
+        wandering(b, c, { n: 8 + 26 * k, box: [120, 260, 1300, 560], color: [1, 0.86, 0.56], a: 0.16 + 0.44 * k, size: 7, rise: 4, pace: 0.6, seed: 7 });
+        carried(b, c, { name: "leaf", kinds: 3, n: Math.round(mixN(9, 26, rest)), box: [-40, -20, 1840, 1040], wind: mixN(34, 80, rest), fall: 30, size: 17, a: 0.95, tint: [mixN(0.82, 1.08, k), mixN(0.84, 1, k), 0.86], seed: 4 });
+        b.layer("branch", { fx: Fx.Sway, p1: mixN(5, 10, rest), p2: -1, p3: 2 }, 0, Math.sin(t * 0.5) * 3);
       },
-      grade() {
-        return { vignette: 0.42 };
-      },
+      grade: ({ rest, arc }) => { const k = Math.max(arc, rest * 0.9); return { vignette: 0.5, tint: [1 + 0.03 * k, 1, 1 - 0.03 * k], saturation: 0.94 + 0.08 * k }; },
     };
   },
 };
-const KNIGHT = { x: 200, y: 266 };
-const DWARF = { x: 488, y: 266 };
-
 export default scene;

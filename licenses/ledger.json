@@ -406,24 +406,6 @@
           "sha256": "57e1721476e0e0bc19a788e9057c5b2abbf2478a1ec529957f55c292d6d5f745"
         }
       ]
-    },
-    {
-      "kind": "font",
-      "id": "unifraktur-cook",
-      "title": "UnifrakturCook",
-      "author": "j. ‘mach’ wust and Peter Wiegel",
-      "licence": "OFL-1.1",
-      "source": "https://github.com/unifraktur/unifraktur",
-      "text": "licenses/fonts/unifrakturcook-OFL.txt",
-      "checked": "2026-12-25",
-      "use": "clock",
-      "changes": "none",
-      "files": [
-        {
-          "path": "art/fonts/UnifrakturCook-Bold.ttf",
-          "sha256": "ea002fa9c65f1a612af100e00d87ab65f16381f450020ec3d021f3dbf79a6dcd"
-        }
-      ]
     }
   ],
   "software": [
@@ -468,6 +450,30 @@
       "author": "Colin McDonnell",
       "licence": "MIT",
       "source": "https://github.com/colinhacks/zod"
+    },
+    {
+      "name": "Express",
+      "author": "TJ Holowaychuk and contributors",
+      "licence": "MIT",
+      "source": "https://github.com/expressjs/express"
+    },
+    {
+      "name": "Helmet",
+      "author": "Adam Baldwin and Evan Hahn",
+      "licence": "MIT",
+      "source": "https://github.com/helmetjs/helmet"
+    },
+    {
+      "name": "express-rate-limit",
+      "author": "Nathan Friedly",
+      "licence": "MIT",
+      "source": "https://github.com/express-rate-limit/express-rate-limit"
+    },
+    {
+      "name": "Nodemailer",
+      "author": "Andris Reinman",
+      "licence": "MIT-0",
+      "source": "https://github.com/nodemailer/nodemailer"
     }
   ]
 }

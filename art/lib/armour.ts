@@ -48,8 +48,18 @@ export const wood = (c: RGB, dir: "x" | "y" | "z" = "x", seed = 5): Surface => (
   rough: 0.85,
   bump: (x, y, z) => { const [u, v] = dir === "x" ? [x, y + z] : dir === "y" ? [y, x + z] : [z, x + y]; return (fbm(u * 0.02, v * 0.25, 3, seed) - 0.5) * 3.2; },
 });
-export const rock = (c: RGB, seed = 9, size = 1): Surface => ({
-  c: (x, y, z) => { const f = fbm((x + z * 0.6) * 0.03 / size, (y - z * 0.4) * 0.04 / size, 4, seed); return mix([c[0] * 0.5, c[1] * 0.5, c[2] * 0.52], [c[0] * 1.35, c[1] * 1.32, c[2] * 1.22], smooth(0.3, 0.75, f)); },
+/** Old boards that have been outside for years: long fine grain, a few knots, little contrast. */
+export const plank = (c: RGB, dir: "x" | "y" | "z" = "x", seed = 5): Surface => {
+  const uv = (x: number, y: number, z: number) => (dir === "x" ? [x, y + z] : dir === "y" ? [y, x + z] : [z, x + y]);
+  const grain = (x: number, y: number, z: number) => { const [u, v] = uv(x, y, z), w = v + 5 * vnoise(u * 0.012, v * 0.03, seed + 4); return 0.6 * fbm(u * 0.012, w * 0.16, 3, seed) + 0.4 * vnoise(u * 0.03, w * 0.75, seed + 1); };
+  return {
+    c: (x, y, z) => { const [u, v] = uv(x, y, z), g = smooth(0.28, 0.74, grain(x, y, z)), old = 0.82 + 0.34 * fbm(u * 0.011, v * 0.03, 3, seed + 2), k = (0.68 + 0.44 * g) * old; return [c[0] * k, c[1] * k, c[2] * k * (0.94 + 0.08 * g)]; },
+    rough: 0.9,
+    bump: (x, y, z) => (grain(x, y, z) - 0.5) * 1.5,
+  };
+};
+export const rock = (c: RGB, seed = 9, size = 1, flat = 0): Surface => ({
+  c: (x, y, z) => { const f = fbm((x + z * 0.6) * 0.03 / size, (y - z * 0.4) * 0.04 / size, 4, seed); const a = 0.5 + 0.34 * flat, b = 1.35 - 0.2 * flat; return mix([c[0] * a, c[1] * a, c[2] * (a + 0.02)], [c[0] * b, c[1] * (b - 0.03), c[2] * (b - 0.1)], smooth(0.3, 0.75, f)); },
   rough: 0.95,
   bump: (x, y, z) => (fbm((x + z * 0.6) * 0.07 / size, (y - z * 0.4) * 0.09 / size, 4, seed + 2) - 0.5) * 7 * size,
 });
@@ -120,9 +130,27 @@ export function leg(name: string, hip: P3, kn: P3, an: P3, toe: P3, k: number, m
 }
 
 /** Hair, straw, grass seen as a mass: long and thin things that run along `y`. */
-export const strands = (c: RGB, light: RGB, seed: number, f = 0.5): Surface => ({
-  c: (x, y, z) => mix(c, light, smooth(0.35, 0.8, vnoise((x + z * 0.8) * f, y * 0.02, seed)) * 0.8),
+export const strands = (c: RGB, light: RGB, seed: number, f = 0.5, deep = 0.12): Surface => ({
+  c: (x, y, z) => mix(c, light, smooth(0.35, 0.8, vnoise((x + z * deep) * f, y * 0.012, seed)) * 0.8),
   rough: 0.5,
-  bump: (x, y, z) => (vnoise((x + z * 0.8) * f, y * 0.025, seed + 1) - 0.5) * 3,
+  bump: (x, y, z) => (vnoise((x + z * deep) * f, y * 0.014, seed + 1) - 0.5) * 3,
 });
 export { cells, clamp, cut, fbm, hash2, put, n3 };
+
+/** A bare hand. `curl` closes the fingers and `spread` opens them like a fan, in degrees. */
+export function hand(name: string, wr: P3, to: P3, back: P3, k: number, curl: number, spread: number, s: Surface, thumb: 1 | -1 = 1, long = 1): Part {
+  const rad = Math.PI / 180;
+  const finger = (x: number, l: number, w: number, fan: number): Field => {
+    const p: [number, number, number][] = [[x, 27, 1]];
+    l *= long;
+    let a = curl * 0.25 * rad;
+    const q = fan * spread * rad;
+    for (const t of [0.44, 0.31, 0.25]) { const o = p.at(-1)!; p.push([o[0] + Math.sin(q) * Math.cos(a) * l * t, o[1] + Math.cos(q) * Math.cos(a) * l * t, o[2] - Math.sin(a) * l * t]); a += curl * rad; }
+    // knuckles are wider than what is between them
+    return soft(2, ...p.slice(1).map((o, i) => bar(p[i], o, w - i * 0.55, w - 0.5 - i * 0.55)), ...p.slice(1, 3).map((o, i) => ball(o, w - 0.1 - i * 0.4)), egg([p[3][0], p[3][1] - 1, p[3][2] + 1.6], [w * 0.5, w * 0.7, 1.4]));
+  };
+  const f: Field = soft(5, egg([0, 14, 0], [13.6, 18, 6.6]), bar([0, -12, -1], [0, 8, 0], 8.4, 10), ...[-9.6, -3.3, 3.2, 9.2].map((x) => bar([x * 0.5, 6, 3.4], [x, 27, 3.2], 1.6, 3.4)),
+    finger(-9.6, 27, 3.9, -1.2), finger(-3.3, 33, 4.2, -0.35), finger(3.2, 31, 4.1, 0.45), finger(9.2, 24, 3.6, 1.3),
+    bar([thumb * -10, 6, -2], [thumb * -18, 20, -4], 5.2, 4.4), bar([thumb * -18, 20, -4], [thumb * -21, 20 + 13 * long, -7], 4.2, 3.4));
+  return part(name, along(wr, to, back, (x, y, z) => f(x / k, y / k, z / k) * k), mid(wr, to), s);
+}
