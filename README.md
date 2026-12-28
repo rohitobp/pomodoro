@@ -1,6 +1,6 @@
 # Mi Pomodoro
 
-Un temporizador pomodoro con tres mundos animados: **Tokio** y **Anime**, en pixel art, y **Dark Fantasy**, pintado al óleo.
+Un temporizador pomodoro con tres mundos animados en pixel art: **Tokio**, **Dark Fantasy** y **Anime**.
 La escena cambia mientras trabajas y el reloj se queda pequeño a un lado. Está en inglés y en español.
 
 | `/tokyo` | `/dark-fantasy` | `/anime` |
@@ -152,12 +152,12 @@ Next.js 16 y React 19 para las páginas, un backend de Node con Express 5, y Pos
 | `src/timer`, `src/state` | El reloj, los ajustes guardados y su copia en la cuenta |
 | `server` | El backend de Express: cuentas, correo, límites y base de datos |
 | `src/i18n` | Todos los textos, en inglés y en español |
-| `art/scenes` | El código que pinta Tokio y Anime, píxel a píxel |
-| `art/painted` | El de Dark Fantasy: figuras esculpidas con fórmulas y pintadas después a pinceladas |
+| `art/scenes` | El código que pinta las escenas, píxel a píxel |
+| `art/figures` | Los personajes de Dark Fantasy, dibujados con contornos y pocos tonos |
 
 ### Añadir una escena
 
-1. Píntala en `art/scenes/` o `art/painted/` y apúntala en `art/build.ts`. `npm run art -- mundo/nombre --draft` hace una versión rápida.
+1. Píntala en `art/scenes/` y apúntala en `art/build.ts`. `npm run art -- mundo/nombre --draft` hace una versión rápida.
 2. Dale vida en `src/scenes/mundo/nombre.ts` y apúntala en `src/scenes/registry.ts`.
 3. Ponle música en `src/content/scenes.ts` y nombre en `src/i18n/en/app.ts` y `src/i18n/es/app.ts`.
 4. `npm run art -- mundo/nombre` y `npm run posters -- mundo/nombre` para la versión final.

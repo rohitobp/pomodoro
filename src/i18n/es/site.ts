@@ -12,8 +12,8 @@ const site: SiteText = {
       description: "Concéntrate en una noche animada de Tokio. La lluvia amaina mientras trabajas y el semáforo se pone verde en los descansos. Gratis y con lofi incluido.",
     },
     "dark-fantasy": {
-      title: "Pomodoro de fantasía oscura en escenas pintadas",
-      description: "Un caballero negro entre amapolas, un bosque violeta, un vidente y su cristal. Un pomodoro gratis en escenas pintadas de fantasía oscura, con música medieval, viento y lluvia.",
+      title: "Pomodoro de fantasía oscura en pixel art",
+      description: "Un caballero negro entre amapolas, un bosque violeta, un vidente y su cristal. Un pomodoro gratis de fantasía oscura en pixel art, con música medieval, viento y lluvia.",
     },
     anime: {
       title: "Pomodoro anime con un atardecer que te sigue",

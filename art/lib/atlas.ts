@@ -10,7 +10,7 @@ export type Frame = [number, number, number, number, number, number];
 export class SceneArt {
   private items = new Map<string, { img: Px; x: number; y: number }>();
 
-  /** `rows`: it is a painting, and a screen shows about this much of its height. */
+  /** `rows`: how much of its height a screen shows, more or less. 360 if it does not say. */
   constructor(readonly id: string, readonly w: number, readonly h: number, readonly rows?: number) {}
 
   /** Full-size layers are cropped to what is visible; sprites keep their own size. */
@@ -78,8 +78,8 @@ export class SceneArt {
     const dir = join(root, this.id);
     mkdirSync(dir, { recursive: true });
     mkdirSync(join(metaDir, this.id.split("/")[0]), { recursive: true });
-    const bytes = await save(sheet, join(dir, "atlas.webp"), !!this.rows);
-    writeFileSync(join(metaDir, `${this.id}.json`), JSON.stringify({ size: [this.w, this.h], ...(this.rows && { rows: this.rows, smooth: true }), atlas: [W, H], frames }) + "\n");
+    const bytes = await save(sheet, join(dir, "atlas.webp"));
+    writeFileSync(join(metaDir, `${this.id}.json`), JSON.stringify({ size: [this.w, this.h], ...(this.rows && { rows: this.rows }), atlas: [W, H], frames }) + "\n");
     return { W, H, bytes, count: list.length };
   }
 

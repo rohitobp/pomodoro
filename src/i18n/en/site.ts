@@ -11,8 +11,8 @@ const site = {
       description: "Focus in an animated Tokyo night. The rain eases off as you work and the traffic light turns green for breaks. Free, with lofi built in.",
     },
     "dark-fantasy": {
-      title: "Dark fantasy pomodoro timer in painted scenes",
-      description: "A black knight among poppies, a violet wood, a seer and his crystal. A free pomodoro timer in painted dark fantasy scenes, with medieval music, wind and rain built in.",
+      title: "Dark fantasy pomodoro timer in pixel art",
+      description: "A black knight among poppies, a violet wood, a seer and his crystal. A free pomodoro timer in dark fantasy pixel art, with medieval music, wind and rain built in.",
     },
     anime: {
       title: "Anime pomodoro timer with a sunset that follows you",

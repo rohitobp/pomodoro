@@ -59,7 +59,7 @@ export const SCENES: readonly SceneInfo[] = [
 ];
 
 export const scenesOf = (w: World) => SCENES.filter((s) => s.world === w);
-/** Scenes that were painted again as another place. Links, choices and histories with the old name still work. */
+/** Scenes that were drawn again as another place. Links, choices and histories with the old name still work. */
 const RENAMED: Record<string, SceneId> = { "dark-fantasy/chapel": "dark-fantasy/violet-wood", "dark-fantasy/wizards": "dark-fantasy/seer" };
 export const sceneById = (id: string) => SCENES.find((s) => s.id === (RENAMED[id] ?? id));
 

@@ -5,7 +5,7 @@ export function frameArch(f: Framing, dw: number, dh: number): Placed {
   const [W, H] = f.size;
   const [cx, cy, cw] = f.keep;
   const fill = Math.max(dw / (W - 20), dh / (H - 6));
-  const scale = f.smooth ? fill : Math.max(1, Math.ceil(fill));
+  const scale = Math.max(1, Math.ceil(fill));
   const w = Math.ceil(dw / scale);
   const h = Math.ceil(dh / scale);
   const mid = cx + cw / 2;
@@ -18,6 +18,6 @@ export function frameArch(f: Framing, dw: number, dh: number): Placed {
 export function placeStill(img: HTMLElement, s: Framing, box: { width: number; height: number }, dpr: number, how: (f: Framing, dw: number, dh: number) => Placed = frame) {
   const f = how(s, Math.round(box.width * dpr), Math.round(box.height * dpr));
   const k = f.scale / dpr;
-  img.style.cssText = `left:${-f.x * k}px;top:${-f.y * k}px;width:${s.size[0] * k}px;height:${s.size[1] * k}px;image-rendering:${s.smooth ? "auto" : "pixelated"}`;
+  img.style.cssText = `left:${-f.x * k}px;top:${-f.y * k}px;width:${s.size[0] * k}px;height:${s.size[1] * k}px;image-rendering:pixelated`;
 }
 

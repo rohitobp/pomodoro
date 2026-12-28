@@ -252,3 +252,21 @@ export function fireworks(b: Batch, c: SceneCtx, o: { x: number; y: number; w: n
     }
   }
 }
+
+/** The same picture in two lights: the second one shows through as `k` goes from 0 to 1. */
+export function between(b: Batch, first: string, second: string, k: number, o: DrawOpts = {}, dx = 0, dy = 0) {
+  if (k < 0.997) b.layer(first, o, dx, dy);
+  if (k > 0.003) b.layer(second, { ...o, a: (o.a ?? 1) * k }, dx, dy);
+}
+
+/** A few birds that cross far away, beating their wings and gliding. Needs `name`0..4, five moments of a beat. */
+export function flock(b: Batch, c: SceneCtx, o: { name: string; n: number; y: number; high?: number; every: number; speed: number; from: number; to: number; a?: number; tint?: Rgb; seed?: number }) {
+  const s = o.seed ?? 1, span = Math.abs(o.to - o.from), way = Math.sign(o.to - o.from), lap = Math.max(o.every, span / o.speed + 4), u = c.t / lap + rand(1, s), turn = Math.floor(u), far = (u - turn) * lap * o.speed;
+  for (let i = 0; i < o.n; i++) {
+    const at = far - rand(i, s + 1) * 110 + Math.sin(c.t * 0.3 + i) * 6;
+    if (at < 0 || at > span) continue;
+    const y = o.y + (rand(i, s + 2) - 0.5) * (o.high ?? 46) + rand(turn, s + 3) * 24 + Math.sin(c.t * 0.5 + i * 1.7) * 3 - Math.sin((at / span) * Math.PI) * 14;
+    const f = Math.sin(c.t * 0.45 + i * 2.1) > 0.35 ? 2 : Math.floor(c.t * (5.2 + rand(i, s + 4) * 2) + i) % 5;
+    b.sprite(`${o.name}${f}`, o.from + way * at, y, { a: (o.a ?? 1) * Math.min(1, at / 20, (span - at) / 20), tint: o.tint, flipX: way < 0 });
+  }
+}
