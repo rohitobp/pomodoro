@@ -1,5 +1,6 @@
 import { sittingCat } from "../lib/actors";
 import { SceneArt, addBaked } from "../lib/atlas";
+import { addFigures } from "../lib/brand";
 import { bake } from "../lib/bake";
 import { puffs } from "../lib/bits";
 import * as C from "../lib/coffee";
@@ -211,6 +212,16 @@ export async function compose(q: Quality): Promise<SceneArt> {
   // the name of the house, on enamel
   const plate = new Px(FLIP.w - 27, 50).round(0, 0, FLIP.w - 27, 50, 3, (_, y) => mul(hex("#2f2430"), 1.2 - y / 90));
   plate.frame(3, 3, plate.w - 6, 44, hex("#b8894a"));
+  // with the clock, the name stands on the left and the figures turn on small cards
+  const short = plate.clone();
+  text(short, "s12", "喫茶", 10, 6, hex("#fff6e2"), { gap: 1, bold: true });
+  text(short, "s12", "月光", 10, 20, hex("#ecd9b0"), { gap: 1, bold: true });
+  text(short, "s8", "COFFEE & MUSIC", Math.round(plate.w / 2), 36, hex("#d8a85a"), { align: "center", gap: 1 });
+  art.add("plateClock", short, { trim: false });
+  addFigures(art, (_, y) => (y < 9 ? hex("#fff6e2") : hex("#e8d3a4")), { card: (f) => {
+    const p = new Px(f.w + 4, 27).round(0, 0, f.w + 4, 27, 2, (_, y) => mul(hex("#15101a"), y < 13 ? 1.7 : 1.15));
+    return p.rect(1, 0, f.w + 2, 1, hex("#5c4a58")).blit(f, 2, 4).rect(0, 13, f.w + 4, 1, hex("#08060c"));
+  } });
   const name = bigText("s12", "喫茶 月光", (_, y) => (y < 12 ? hex("#fff6e2") : hex("#ecd9b0")), { gap: 1 });
   plate.blit(name, Math.round((plate.w - name.w) / 2), 7);
   text(plate, "s8", "COFFEE & MUSIC", Math.round(plate.w / 2), 35, hex("#d8a85a"), { align: "center", gap: 1 });

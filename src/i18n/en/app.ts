@@ -226,7 +226,7 @@ const app = {
     placeReset: "Back to their usual place",
     clock: "Time left",
     clocks: { full: "With seconds", minutes: "Only minutes", off: "Hidden" },
-    clockHint: "It stays small, in the timer controls and in a corner while they are hidden.",
+    clockHint: "For the timer controls, the corner and the sign inside each scene.",
     licences: "Licences and credits",
     privacy: "Privacy",
     motion: "Moving scenery",

@@ -1,6 +1,8 @@
 import { SceneArt } from "../lib/atlas";
 import { spark } from "../lib/bits";
+import { addFigures } from "../lib/brand";
 import { type RGB, bayer4, clamp, hex, mix, mul, ramp, shade, smooth } from "../lib/color";
+import { text, textWidth } from "../lib/font";
 import { cells, fbm, hash2, rng } from "../lib/noise";
 import { type Pt, Px, glow } from "../lib/px";
 import { type Light, Relief, type V3 } from "../lib/relief";
@@ -43,6 +45,31 @@ function pondFloor(): Px {
     }
     return c;
   });
+}
+
+/** What lies at the bottom: rounded stones, weed, a branch, and coins that visitors have thrown in. */
+function sunken(p: Px) {
+  const r = rng(303), dark = hex("#123641");
+  const free = (x: number, y: number, m: number) => water(x, y) > m;
+  for (let i = 0, n = 0; i < 900 && n < 58; i++) {
+    const x = r.range(150, 680), y = r.range(10, H - 10), rx = r.range(4, 15) * (r.chance(0.25) ? 1.5 : 1), ry = rx * r.range(0.6, 0.85);
+    if (!free(x, y, 24)) continue;
+    n++;
+    const c = mix(r.pick(ramp("#47767a", "#5a8a86", "#6a9288", "#3d6a72")), p.get(Math.round(x), Math.round(y)), 0.35);
+    p.ellipse(x + 2, y + 3, rx, ry, dark, 0.5).ellipse(x, y, rx, ry, (a, b) => mul(c, 0.72 + 0.5 * clamp(0.6 - ((a - x) / rx) * 0.3 - ((b - y) / ry) * 0.45) + (hash2(a >> 1, b >> 1, 5) - 0.5) * 0.1));
+  }
+  // weed that grows in tufts and leans with the current
+  for (let i = 0, n = 0; i < 400 && n < 24; i++) {
+    const x = r.range(180, 660), y = r.range(20, H - 10);
+    if (!free(x, y, 34)) continue;
+    n++;
+    for (let k = 0; k < 11; k++) {
+      const a = r.range(0, TAU), l = r.range(7, 19), c = r.pick(ramp("#2f7a5c", "#3f8f66", "#58a872", "#276a58"));
+      p.taper([[x, y], [x + Math.cos(a) * l * 0.55, y + Math.sin(a) * l * 0.5], [x + Math.cos(a) * l + 4, y + Math.sin(a) * l * 0.8 + 3]], 2, 1, c);
+    }
+  }
+  p.taper([[470, 402], [506, 388], [548, 392], [574, 380]], 7, 3, (x, y) => mul(hex("#4a5a4c"), 0.8 + hash2(x >> 2, y, 3) * 0.4)).taper([[512, 389], [526, 372], [534, 360]], 4, 1, hex("#4a5a4c"));
+  for (let i = 0; i < 26; i++) { const x = r.range(330, 520), y = r.range(70, 330); if (free(x, y, 40)) p.rect(x, y, 3, 2, hex("#8a7a48")).set(x, y, hex("#e8d48a")).set(x + 1, y, hex("#c8a850")); }
 }
 
 /** Net of bright lines that sunlight draws on the bottom. Wraps sideways. */
@@ -166,7 +193,8 @@ function bank(): Relief {
   hosta(R, 62, 92, 52, 1, green, hex("#dfe9a8"));
   hosta(R, 128, 34, 42, 2, blue);
   hosta(R, 24, 200, 46, 3, blue);
-  fern(R, 98, 168, 44, 4, ramp("#5a9a3e", "#6fae48", "#86c054"));
+  fern(R, 78, 156, 40, 4, ramp("#5a9a3e", "#6fae48", "#86c054"));
+  fern(R, 150, 80, 30, 14, ramp("#4f8f3c", "#62a344", "#78b64e"));
   fern(R, 40, 296, 50, 5, ramp("#4f8f3c", "#62a344", "#78b64e"));
   hosta(R, 52, 446, 54, 6, green, hex("#dfe9a8"));
   fern(R, 104, 500, 42, 7, ramp("#5a9a3e", "#6fae48", "#86c054"));
@@ -185,8 +213,116 @@ function bank(): Relief {
   const bam = (x0: number, y0: number, x1: number, y1: number, r0: number, z: number) => R.tube([[x0, y0, r0], [x1, y1, r0]], { c: (_x, _y, u) => (u % 26 < 1.6 ? hex("#7d8a3c") : u % 26 < 3 ? hex("#d8dc8a") : hex("#a9b45a")), z, spec: 0.5, gloss: 10 });
   bam(96, 262, 206, 290, 5, 62);
   bam(120, 240, 118, 292, 3.6, 54);
+  bam(74, 268, 74, 330, 4.4, 52);
+  bam(86, 276, 84, 326, 4.4, 53);
   R.ellipsoid(207, 290.5, 2.6, 4.2, { c: hex("#2c3018"), z: 66, rz: 1 });
+  visitors(R);
   return R;
+}
+
+/** What the people of the house have left by the water, all of it seen from above. */
+function visitors(R: Relief) {
+  const put = (img: Px, cx: number, cy: number, z = 74) => R.stamp(img, Math.round(cx - img.w / 2), Math.round(cy - img.h / 2), { z });
+  // oiled-paper umbrella
+  const u = new Px(82, 82), red = ramp("#a82a2c", "#c8382f", "#de5238");
+  u.each((x, y) => {
+    const dx = x + 0.5 - 41, dy = y + 0.5 - 41, a = Math.atan2(dy, dx), k = (((a / TAU) * 22) % 1 + 1) % 1, d = Math.hypot(dx, dy) / (39 - 1.6 * Math.sin(k * Math.PI));
+    if (d > 1) return;
+    const lit = 1.02 - (dx * 0.5 + dy * 0.6) / 90 + (k < 0.5 ? 0.07 : -0.07);
+    if (d < 0.09) return u.set(x, y, hex("#2a1c20"));
+    if (d < 0.16) return u.set(x, y, hex("#e8c46a"));
+    u.set(x, y, mul(d > 0.96 ? red[0] : (d > 0.56 && d < 0.76) ? hex("#f6ead2") : k < 0.09 ? red[0] : red[k < 0.5 ? 2 : 1], lit));
+  });
+  put(u, 116, 196, 92);
+  // tea for two on the great stone
+  const tray = new Px(50, 34);
+  tray.round(0, 0, 50, 34, 4, (x, y) => mul(hex("#5a2a24"), y < 1 || x < 1 ? 1.6 : 1)).round(2, 2, 46, 30, 3, (_, y) => mul(hex("#8a3a2c"), 1.1 - y * 0.008));
+  tray.ellipse(17, 16, 9, 9, hex("#2f4a4a")).ellipse(16.4, 15.4, 7.6, 7.6, hex("#4a7070")).ellipse(16, 15, 4, 4, hex("#6a9490")).ellipse(16, 15, 1.4, 1.4, hex("#d8c890")).rect(25, 14, 5, 3, hex("#3d5e5e")).path([[9, 10], [5, 16], [9, 22]], hex("#c8a060"), 2);
+  for (const [x, y] of [[36, 9], [40, 21]] as const) tray.ellipse(x, y, 5, 5, hex("#e8e4d6")).ellipse(x, y, 3.8, 3.8, hex("#7a9a3a")).set(x - 2, y - 2, hex("#c8dc8a"));
+  for (const [i, c] of ["#f2a0b8", "#fbf3e0", "#9ac078"].entries()) tray.ellipse(24 + i * 4, 27, 2.4, 2.4, hex(c));
+  tray.rect(34, 27, 8, 1, hex("#d8b070"));
+  put(tray, 172, 388, 96);
+  // sandals, a straw hat and an open book on the moss
+  for (const s of [0, 1]) { const z = new Px(11, 25).round(0, 0, 11, 25, 5, (x, y) => mul(hex("#d8b878"), (y % 3 ? 1 : 0.8) * (x < 2 ? 1.15 : 1))).line(5, 6, 1, 13, hex("#c8382f"), 2).line(5, 6, 9, 13, hex("#c8382f"), 2); put(z, 694 + s * 13, 268 + s * 3, 90); }
+  const hat = new Px(42, 38);
+  hat.ellipse(21, 19, 20, 18, (x, y) => mul(hex("#e2c07c"), (Math.floor(Math.hypot((x - 21) / 20, (y - 19) / 18) * 9) % 2 ? 0.9 : 1.05) - (x + y - 40) * 0.004)).ellipse(21, 18, 10, 9.4, hex("#2f5a8a")).ellipse(20.4, 17.2, 9, 8.2, (x, y) => mul(hex("#edd092"), 1.05 - (x + y - 37) * 0.012));
+  put(hat, 712, 350, 92);
+  const book = new Px(36, 26).round(0, 0, 36, 26, 2, hex("#3a6a8a")).rect(2, 1, 32, 23, hex("#f4ecd8")).rect(17, 1, 2, 23, hex("#c8bca0"));
+  for (let y = 4; y < 21; y += 3) book.rect(4, y, 11, 1, hex("#a89c88")).rect(21, y, y < 12 ? 11 : 7, 1, hex("#a89c88"));
+  put(book.rect(27, 13, 5, 6, hex("#e87a8a")), 692, 210, 92);
+  // pail with a ladle, next to the pipe
+  const pail = new Px(40, 30).ellipse(14, 15, 13, 13, hex("#8a5a34")).ellipse(14, 15, 11, 11, hex("#5a3a24")).ellipse(14, 15.6, 9.6, 9.6, hex("#4a8a96")).ellipse(11, 12, 3, 2, hex("#a8dce0"));
+  for (let a = 0; a < 16; a++) pail.set(14 + Math.cos((a / 16) * TAU) * 12, 15 + Math.sin((a / 16) * TAU) * 12, hex("#c8945a"));
+  put(pail.line(16, 14, 38, 5, hex("#d8b470"), 2).ellipse(14, 15, 4, 4, hex("#c89a5a")).ellipse(14, 15, 2.6, 2.6, hex("#6aa8b0")), 134, 322, 90);
+  // a turtle in the sun on the first stepping stone
+  const t = new Px(32, 26), skin = hex("#6a8a4a");
+  for (const [x, y] of [[8, 5], [21, 4], [8, 20], [21, 21]] as const) t.ellipse(x, y, 4, 3, skin);
+  t.ellipse(28, 12.5, 4, 3.2, skin).set(29, 11, hex("#1c2418")).set(29, 14, hex("#1c2418")).rect(0, 12, 4, 2, skin);
+  t.ellipse(14.5, 12.5, 11, 9.4, hex("#3f4a2a")).ellipse(14, 12, 9.8, 8.2, (x, y) => { const [a, b] = cells(x / 5, y / 5, 9); return b - a < 0.16 ? hex("#4a5230") : mul(hex("#8a8a4a"), 1.12 - (x + y - 26) * 0.012); });
+  put(t, 230, 362, 60);
+  // small flowers and mushrooms in the moss
+  const r = rng(77);
+  for (let i = 0, n = 0; i < 3000 && n < 150; i++) {
+    const x = r.int(6, W - 8), y = r.int(6, H - 8);
+    if (water(x, y) > -22 || R.z[y * W + x] > 34) continue;
+    n++;
+    if (r.chance(0.12)) { R.ellipsoid(x, y, 4, 3.4, { c: (a, b) => (hash2(a, b, 3) > 0.86 ? hex("#fff4e0") : hex("#d8603a")), z: 60 }); continue; }
+    const c = r.pick(ramp("#fffdf2", "#fffdf2", "#ffe07a", "#e8b8f0", "#ffb8c8"));
+    for (const [a, b] of [[0, -1], [1, 0], [0, 1], [-1, 0]] as const) R.dot(x + a, y + b, 0, 0, 1, 60, { c }, R.newId());
+    R.dot(x, y, 0, 0, 1, 61, { c: hex("#f0b43a") }, R.newId());
+  }
+}
+
+/** Tiny leaves, petals and maple leaves that the wind has pushed against the banks. */
+function flotsam(): { img: Px; shade: Px } {
+  const img = new Px(W, H), shadeImg = new Px(W, H), r = rng(515);
+  for (let i = 0; i < 5200; i++) {
+    const x = r.int(120, 700), y = r.int(0, H - 3), d = water(x, y);
+    if (d < 6 || d > 74 || fbm(x / 26, y / 26, 3, 91) < 0.56 + d * 0.0022) continue;
+    const c = r.pick(ramp("#7ab84a", "#94cc5a", "#5fa044", "#a8d86a"));
+    img.rect(x, y, 3, 2, c).set(x + 1, y, mul(c, 1.2)).set(x + 2, y + 1, mul(c, 0.75)); shadeImg.rect(x, y, 3, 2, hex("#0b2a34"));
+  }
+  const star = (x: number, y: number, c: RGB) => { img.rect(x - 2, y, 5, 1, c).rect(x, y - 2, 1, 5, c).set(x - 1, y - 1, c).set(x + 1, y - 1, c).set(x + 1, y + 1, mul(c, 0.8)).set(x - 1, y + 1, mul(c, 0.8)); shadeImg.rect(x - 2, y - 2, 5, 5, hex("#0b2a34")); };
+  for (let i = 0, n = 0; i < 2000 && n < 64; i++) { const x = r.int(140, 690), y = r.int(4, H - 6), d = water(x, y); if (d < 8 || d > 100 || r() < d / 120) continue; n++; star(x, y, r.pick(ramp("#d8402c", "#e85a30", "#f29a44", "#c22f2c"))); }
+  for (let i = 0, n = 0; i < 900 && n < 60; i++) { const x = r.int(180, 670), y = r.int(4, H - 6); if (water(x, y) < 14) continue; n++; const c = r.pick(ramp("#ffd0de", "#ffe6ee", "#f8a8c2")); img.rect(x, y, 2, 2, c).set(x + 2, y, c); shadeImg.rect(x, y, 3, 2, hex("#0b2a34")); }
+  return { img, shade: shadeImg };
+}
+
+/** Raft of planks that carries the time and the hourglass. */
+export const RAFT = { w: 148, h: 64 };
+function sign(): Px {
+  const { w, h } = RAFT, p = new Px(w, h), wood = ramp("#6a4528", "#87592f", "#a8743e", "#c89252", "#e0b070");
+  for (let i = 0; i < 5; i++) {
+    const y = 2 + i * 12, x0 = [3, 0, 5, 1, 4][i], x1 = w - [2, 6, 0, 4, 3][i];
+    p.round(x0, y, x1 - x0, 12, 2, (x, b) => { const v = b - y; return v === 11 ? wood[0] : v === 0 ? wood[4] : shade(wood, clamp(0.5 + (fbm(x / 24, (b + i * 40) / 1.9, 3, 8 + i) - 0.5) * 0.8 - v * 0.012), x, b, 0.5); });
+    for (const x of [x0 + 4, x1 - 6]) p.rect(x, y + 5, 2, 2, hex("#4a3020"));
+  }
+  // two poles under rope
+  for (const x of [13, w - 19]) for (let y = 0; y < h; y++) { const on = Math.floor(y / 2) % 2; p.rect(x, y, 6, 1, mul(hex("#d8c08a"), on ? 1 : 0.76)); if (y === 0 || y === h - 1) p.rect(x, y, 6, 1, hex("#8a6a40")); }
+  const r = rng(6);
+  for (let i = 0; i < 60; i++) { const x = r.int(20, w - 24), y = r.chance(0.5) ? r.int(1, 5) : r.int(h - 8, h - 3); if (p.alpha(x, y) && fbm(x / 9, y / 9, 2, 5) > 0.5) p.rect(x, y, 2, 1, r.pick(ramp("#6a9a3e", "#86b452", "#4f7d3a"))); }
+  return p.outline(hex("#2c2018"));
+}
+
+/** Seen from above, bill to the right: a drake, his partner, and their young. */
+function duck(kind: 0 | 1 | 2): Px {
+  const L = kind === 2 ? 15 : 34, w = kind === 2 ? 9 : 18, p = new Px(L, w), m = w / 2, k = L / 34;
+  const [body, back, head, bill] = [["#e8a04a", "#3a5a8a", "#2f7a5a", "#e8583a"], ["#a89478", "#7a6850", "#94856e", "#5a5048"], ["#f2d470", "#c8a040", "#f6e08a", "#e88a3a"]][kind].map(hex);
+  p.poly([[0, m - 1.5 * k], [8 * k, m - 6 * k], [8 * k, m + 6 * k], [0, m + 1.5 * k]], mul(back, 0.8));
+  p.ellipse(14 * k, m, 10.5 * k, 7.6 * k, body).ellipse(12.5 * k, m, 9 * k, 5.4 * k, (x, y) => mul(back, Math.abs(y + 0.5 - m) < 1 ? 1.35 : (x + y) % 4 === 0 ? 0.82 : 1.05));
+  if (kind === 0) p.poly([[8, m - 7], [15, m - 9], [16, m - 4]], hex("#f07a2a")).poly([[8, m + 7], [15, m + 9], [16, m + 4]], hex("#f07a2a")).ellipse(22, m, 3.4, 5.4, hex("#7a2f5a"));
+  p.ellipse(26 * k, m, 5 * k, 4.4 * k, head).rect(30 * k, m - 1.4 * k, 4 * k, Math.max(2, 3 * k), bill);
+  if (kind === 0) p.rect(20, m - 3, 9, 1, hex("#fff6e0")).rect(20, m + 2, 9, 1, hex("#fff6e0")).rect(20, m - 1, 9, 2, hex("#c8482a"));
+  if (kind < 2) p.set(28, m - 4, hex("#14121a")).set(28, m + 3, hex("#14121a"));
+  return p.outline(hex("#2a2420"));
+}
+
+/** Frog on a leaf, two moments of a breath. */
+function frog(f: number): Px {
+  const p = new Px(17, 16), c = hex("#8fd04a"), d = hex("#4f8f34");
+  p.ellipse(3.4, 11, 3, 2.4, d).ellipse(13.6, 11, 3, 2.4, d).line(4, 12, 1, 15, d, 2).line(13, 12, 15, 15, d, 2).line(5, 5, 2, 3, d, 2).line(12, 5, 15, 3, d, 2);
+  p.ellipse(8.5, 9, 4.6 + f * 0.5, 5.6, c).ellipse(8.5, 4.4, 4, 3.4, c).rect(8, 5, 1, 9, d).rect(4, 2, 3, 3, hex("#d8f08a")).rect(10, 2, 3, 3, hex("#d8f08a")).set(5, 3, hex("#14121a")).set(11, 3, hex("#14121a"));
+  return p.outline(hex("#2a4a24"));
 }
 
 type Pad = readonly [x: number, y: number, r: number, notch: number];
@@ -431,7 +567,9 @@ const ring = (r: number, w = 1): Px => {
 export async function compose(q: Quality): Promise<SceneArt> {
   void q;
   const art = new SceneArt("anime/koi-pond", W, H);
-  art.add("floor", pondFloor(), { trim: false });
+  const floor = pondFloor();
+  sunken(floor);
+  art.add("floor", floor, { trim: false });
   art.add("caustA", caustics(61, 1), { trim: false }).add("caustB", caustics(67, 0.8), { trim: false });
   // soft white sky lying on the surface
   const sheen = new Px(900, H);
@@ -457,6 +595,21 @@ export async function compose(q: Quality): Promise<SceneArt> {
   art.frames("ring", [3, 6, 10, 15, 21, 28].map((v) => ring(v)));
   art.frames("koi", COATS.map((_, i) => koi(i, [64, 58, 62, 54, 60, 52, 48, 50, 56][i])));
   art.add("boat", boat(), { trim: false });
+  const weed = flotsam();
+  art.add("weed", weed.img).add("weedShade", weed.shade);
+  art.frames("duck", [duck(0), duck(1), duck(2)]).frames("frog", [frog(0), frog(1)]);
+  const fry = new Px(9, 4).ellipse(5.5, 2, 3, 1.5, hex("#3a5a64")).rect(0, 1, 3, 2, hex("#54787e")).rect(4, 1, 3, 1, hex("#a8ccd0"));
+  art.add("fry", fry, { trim: false });
+  const strider = new Px(15, 11), sk = hex("#1f2a30");
+  for (const s of [-1, 1]) strider.line(7, 5, 7 + s * 7, 0, sk).line(7, 5, 7 + s * 7, 10, sk).line(7, 6, 7 + s * 4, 8, sk);
+  art.add("strider", strider.rect(6, 3, 2, 6, sk).set(6, 3, hex("#8aa0a8")), { trim: false });
+
+  // the raft: figures burnt into the wood
+  art.add("sign", sign(), { trim: false });
+  const burnt = (x: number, y: number) => mul(hex("#2c1810"), 1 + (hash2(x, y >> 1, 4) > 0.8 ? 0.6 : 0));
+  addFigures(art, burnt, { outline: hex("#ecc88a") });
+  const mark = (jp: string, en: string) => { const p = new Px(84, 11), n = textWidth("s10", jp, 2), x = (p.w - n - 6 - textWidth("s10", en, 1)) >> 1; text(p, "s10", jp, x, 0, burnt, { gap: 2 }); return text(p, "s10", en, x + n + 6, 0, burnt, { gap: 1 }); };
+  art.add("phaseFocus", mark("集中", "FOCUS"), { trim: false }).add("phaseShort", mark("休憩", "BREAK"), { trim: false }).add("phaseLong", mark("休息", "REST"), { trim: false });
   // things that float by
   const leafy = (c: RGB, k: number) => { const p = new Px(13, 13); const pts: Pt[] = []; for (let i = 0; i < 7; i++) { const b = k + (i - 3) * 0.62; const l = 6 * [0.5, 0.78, 0.95, 1.05, 0.95, 0.78, 0.5][i]; pts.push([6.5 + Math.cos(b - 0.2) * 2.1, 6.5 + Math.sin(b - 0.2) * 2.1], [6.5 + Math.cos(b) * l, 6.5 + Math.sin(b) * l]); } return p.poly(pts, (x, y) => mul(c, 0.9 + hash2(x, y, 4) * 0.25)); };
   art.frames("leaf", [leafy(hex("#e85a30"), 0.4), leafy(hex("#f29a44"), 2.4), leafy(hex("#c22f2c"), 4.1)]);

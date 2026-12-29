@@ -273,6 +273,14 @@ export function pigeon(flip: boolean, peck: boolean): Px {
   return flip ? new Px(13, 9).blit(p, 0, 0, { flipX: true }) : p;
 }
 
+/** Rope of small flags. */
+export function pennants(w: number, sag: number, seed: number): Px {
+  const p = new Px(w, sag + 14), c = ramp("#e8484a", "#fffaf0", "#3f8fb8", "#ffc84a", "#5fae7a");
+  p.cable(0, 1, w - 1, 1, sag, hex("#8a7a68"));
+  for (let x = 3, i = seed; x < w - 7; x += 11, i++) { const u = x / w, y = Math.round(1 + sag * 4 * u * (1 - u)); p.poly([[x, y], [x + 8, y], [x + 4, y + 10]], (a) => mul(c[i % 5], a < x + 4 ? 1.06 : 0.86)); }
+  return p;
+}
+
 const lay = (list: (Px | Painted)[], w: number, h: number) => { const o = new Px(w, h); let x = 2, y = 2, t = 0; for (const q of list) { const i = q instanceof Px ? q : q.img; if (x + i.w > w) { x = 2; y += t + 3; t = 0; } o.blit(i, x, y); x += i.w + 4; t = Math.max(t, i.h); } return o; };
 export const sheetA = () => lay([coatStand(), chalkBoard(), monstera(3), register(), vase(hex("#5a8ab0"), hex("#f08a9a"), 3), tableSet(), slips(["珈琲", "紅茶", "焼きそば", "プリン"], 3), record(hex("#d86a4a"), hex("#f0c84a")), shopping(), briefcase(), longUmbrella(hex("#34508a")), intercom(), globe(), trophy(), bookPile(5, 4), cranes(4, 2), curtain(16, 100, hex("#d8cfb8"), 2)], 420, 420);
 export const sheetB = () => lay([hanger(0), hanger(1), hanger(2), hanger(3), market(90, 100, "お守り", hex("#c8402f"), 3, 0), market(90, 100, "だんご", hex("#2f6a8a"), 5, 1), emaRack(70, 74, 4), fortunes(50, 60, 5), pilgrims(26, 110, 3), pigeon(false, false), pigeon(true, true), lockers(220, 88, 6, hex("#a8805c")), noticeBoard(60, 60, 5)], 420, 340);

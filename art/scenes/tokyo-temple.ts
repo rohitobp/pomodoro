@@ -1,5 +1,6 @@
 import { crowd, sittingCat, walker } from "../lib/actors";
 import { SceneArt, addBaked } from "../lib/atlas";
+import { addFigures } from "../lib/brand";
 import { bake } from "../lib/bake";
 import { puffs } from "../lib/bits";
 import { mast, skyline } from "../lib/city";
@@ -163,6 +164,7 @@ export async function compose(q: Quality): Promise<SceneArt> {
   // one large character on the lantern: purpose, tea, dream
   const brush = (s: string) => bigText("s12", s, (x, y) => mul(hex("#1c0a10"), 1 + (hash2(x, y >> 1, 2) > 0.8 ? 0.4 : 0)), { times: 2, pad: 2, outline: hex("#ffe9c0") });
   art.add("wordFocus", brush("志"), { trim: false }).add("wordShort", brush("茶"), { trim: false }).add("wordLong", brush("夢"), { trim: false });
+  addFigures(art, (x, y) => mul(hex("#1c0a10"), 1 + (hash2(x, y >> 1, 2) > 0.8 ? 0.4 : 0)), { outline: hex("#ffcf9a") });
   const mark = (jp: string, en: string) => { const p = new Px(120, 14); text(p, "s12", jp, 34, 1, hex("#1c0a10"), { align: "center", gap: 4 }); text(p, "s12", en, 82, 1, hex("#1c0a10"), { align: "center", gap: 3 }); return p; };
   art.add("phaseFocus", mark("集中", "FOCUS"), { trim: false }).add("phaseShort", mark("休憩", "BREAK"), { trim: false }).add("phaseLong", mark("休息", "REST"), { trim: false });
   const names = [..."福寿桜月花雪竹松梅鶴空海星風光夢"];

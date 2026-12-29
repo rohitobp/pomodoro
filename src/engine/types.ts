@@ -19,6 +19,8 @@ export type TimerSignal = {
   progress: number;
   /** Focus sessions finished today. */
   done: number;
+  /** The time left as the scene writes it: "24:59", "25m" for whole minutes, or nothing. */
+  clock: string;
 };
 
 export type DrawOpts = {
@@ -65,7 +67,10 @@ export type View = {
 
 export type SceneCtx = {
   t: number;
+  /** Seconds since the last picture. It is 0 while the timer is paused: then nothing may move. */
   dt: number;
+  /** One single photograph, with nothing before it: whatever has a past goes at once to where it belongs. */
+  photo: boolean;
   view: View;
   timer: TimerSignal;
   /** 0 = focus, 1 = break; eases between the two. */

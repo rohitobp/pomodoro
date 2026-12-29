@@ -22,7 +22,7 @@ export interface Player {
 export class Show implements Player {
   private stage?: Stage;
   private opening: Promise<void>;
-  private now: TimerSignal = { phase: "focus", state: "idle", progress: 0, done: 0 };
+  private now: TimerSignal = { phase: "focus", state: "idle", progress: 0, done: 0, clock: "" };
   private box: [w: number, h: number, ui: number] = [0, 0, 0];
   private on = true;
   private still = false;

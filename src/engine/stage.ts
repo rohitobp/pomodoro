@@ -216,10 +216,15 @@ export class Stage {
     this.last = now;
     const timer = this.signal();
     const ease = (from: number, to: number, rate: number) => from + (to - from) * (1 - Math.exp(-dt * rate));
-    // the world slows down and drains of colour while the timer is paused
-    this.speed = this.calm ? 0 : ease(this.speed, timer.state === "paused" ? 0.12 : 1, 2.5);
-    this.sat = ease(this.sat, timer.state === "paused" ? 0.45 : 1, 2.5);
-    const pace = this.opt.pace ?? 1;
+    // while the timer is paused the world loses its colour and comes to a stop, within half a second
+    const paused = timer.state === "paused";
+    this.speed = this.calm ? 0 : ease(this.speed, paused ? 0 : 1, paused ? 8 : 2.5);
+    if (paused && this.speed < 0.03) this.speed = 0;
+    const colour = paused ? 0.45 : 1;
+    this.sat = ease(this.sat, colour, paused ? 5 : 2.5);
+    if (Math.abs(this.sat - colour) < 0.01) this.sat = colour;
+    // what the timer decides stops as well, also for people who see no other movement
+    const pace = (this.opt.pace ?? 1) * (paused && !this.calm ? this.speed : 1);
     this.rest = ease(this.rest, timer.phase === "focus" ? 0 : 1, 1.2 * pace);
     this.arc = ease(this.arc, this.goal(timer), 1.4 * pace);
     if (this.pending) {
@@ -235,7 +240,7 @@ export class Stage {
     const step = dt * this.speed;
     this.world += step;
 
-    const ctx: SceneCtx = { t: this.world, dt: step, view, timer, rest: this.rest, arc: this.arc };
+    const ctx: SceneCtx = { t: this.world, dt: step, photo: exact || this.calm, view, timer, rest: this.rest, arc: this.arc };
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.viewport(0, 0, view.w, view.h);
     gl.clearColor(0, 0, 0, 1);

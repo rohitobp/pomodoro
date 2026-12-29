@@ -31,11 +31,11 @@ async function photograph(lab: Awaited<ReturnType<typeof openLab>>, id: SceneId)
   await mkdir(dir, { recursive: true });
   const [W, H] = f.size;
   const [idle, busy, rest] = await lab.shoot(id, W, H, [
-    { t: 14, timer: { phase: "focus", state: "idle", progress: 0, done: 0 } },
-    { t: 41, timer: { phase: "focus", state: "running", progress: 0.38, done: 2 } },
-    { t: 23.4, timer: { phase: "short", state: "running", progress: 0.33, done: 3 } },
+    { t: 14, timer: { phase: "focus", state: "idle", progress: 0, done: 0, clock: "" } },
+    { t: 41, timer: { phase: "focus", state: "running", progress: 0.38, done: 2, clock: "15:30" } },
+    { t: 23.4, timer: { phase: "short", state: "running", progress: 0.33, done: 3, clock: "03:21" } },
   ], true);
-  const [social] = await lab.shoot(id, 1200, 630, [{ t: 41, timer: { phase: "focus", state: "running", progress: 0.02, done: 0 } }]);
+  const [social] = await lab.shoot(id, 1200, 630, [{ t: 41, timer: { phase: "focus", state: "running", progress: 0.02, done: 0, clock: "24:30" } }]);
   const p = frame(f, 1280, 800);
   // a picture of the part that a wide screen shows, without the empty edges
   const tw = 480, th = 300;

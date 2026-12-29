@@ -6,6 +6,7 @@
  */
 import { fileURLToPath } from "node:url";
 import type { SceneArt } from "./lib/atlas";
+import { addHourglass } from "./lib/brand";
 import { DRAFT, FINAL, type Quality } from "./lib/rt";
 
 const SCENES: Record<string, () => Promise<{ compose: (q: Quality) => Promise<SceneArt> }>> = {
@@ -40,6 +41,8 @@ for (const id of wanted.length ? wanted : Object.keys(SCENES)) {
   if (!load) throw new Error(`Unknown scene "${id}". Known: ${Object.keys(SCENES).join(", ")}`);
   const t = performance.now();
   const art = await (await load()).compose(quality);
+  const world = id.split("/")[0];
+  addHourglass(art, world === "dark-fantasy" ? "small" : "large", world === "dark-fantasy" ? "old" : world === "tokyo" ? "dark" : "light");
   const r = await art.write(out, meta);
   console.log(`${id}  ${r.count} images  ${r.W}x${r.H}  ${(r.bytes / 1024).toFixed(0)} KB  ${((performance.now() - t) / 1000).toFixed(1)} s`);
 }

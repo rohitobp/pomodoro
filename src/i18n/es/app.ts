@@ -225,7 +225,7 @@ const app: AppText = {
     placeReset: "Volver a su sitio",
     clock: "Tiempo que queda",
     clocks: { full: "Con segundos", minutes: "Solo minutos", off: "Oculto" },
-    clockHint: "Se queda pequeño, en los controles y en una esquina mientras están ocultos.",
+    clockHint: "Vale para los controles, la esquina y el letrero dentro de cada escena.",
     licences: "Licencias y créditos",
     privacy: "Privacidad",
     motion: "Escenario en movimiento",

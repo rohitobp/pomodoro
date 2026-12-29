@@ -1,9 +1,10 @@
 import { sittingCat } from "../lib/actors";
 import { SceneArt, addBaked } from "../lib/atlas";
+import { addFigures } from "../lib/brand";
 import { bake, halo } from "../lib/bake";
 import { skyline } from "../lib/city";
 import { type RGB, bayer4, clamp, hex, mix, mul, ramp, smooth, toLinear } from "../lib/color";
-import { bigText, text, textWidth } from "../lib/font";
+import { text, textWidth } from "../lib/font";
 import { fbm, hash2, rng } from "../lib/noise";
 import * as P from "../lib/props";
 import { Px, glow } from "../lib/px";
@@ -524,13 +525,14 @@ export async function compose(q: Quality): Promise<SceneArt> {
 
   // ── screen above the doors ──
   const stop = (jp: string, en: string) => {
-    const p = new Px(118, 38);
+    const p = new Px(120, 14);
     text(p, "s8", "つぎは", 0, 4, hex("#8fa4d8"), { gap: 0 });
-    text(p, "s8", "NEXT", 0, 16, hex("#8fa4d8"), { gap: 1 });
-    p.blit(bigText("s12", jp, (_, y) => (y < 12 ? hex("#ffffff") : hex("#dbe6ff")), { gap: 1 }), 32, 0);
-    return text(p, "s8", en, 34, 28, hex("#b8c8f0"), { gap: 2 });
+    text(p, "s12", jp, 28, 1, hex("#ffffff"), { gap: 1 });
+    return text(p, "s8", en, 119, 4, hex("#b8c8f0"), { gap: 0, align: "right" });
   };
   art.add("wordFocus", stop("夜明け", "YOAKE"), { trim: false }).add("wordShort", stop("茶屋町", "CHAYAMACHI"), { trim: false }).add("wordLong", stop("星ヶ丘", "HOSHIGAOKA"), { trim: false });
+  addFigures(art, (_, y) => (y < 10 ? hex("#ffffff") : hex("#cfe0ff")));
+  art.add("left", text(new Px(26, 20), "s8", "あと", 0, 10, hex("#8fa4d8"), { gap: 0 }), { trim: false });
   const tag = (jp: string, en: string, c: RGB) => {
     const p = new Px(46, LCD.h).rect(0, 0, 46, LCD.h, (_, y) => mul(c, y < 1 ? 1.35 : y > LCD.h - 3 ? 0.7 : 1));
     text(p, "s12", jp, 23, 11, hex("#ffffff"), { align: "center", gap: 2, bold: true });

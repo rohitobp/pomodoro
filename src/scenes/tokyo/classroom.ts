@@ -1,4 +1,5 @@
 import type { Batch } from "@/engine/batch";
+import { clock, hourglass } from "@/engine/brand";
 import { baked, clamp01, halos, mixN, neonFlicker, passing, phaseMark, ramp, rand, wobble, word } from "@/engine/effects";
 import type { LiveScene, SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/tokyo/classroom.json";
@@ -19,6 +20,8 @@ const scene: SceneModule = {
   look: { x: 428, y: 268 },
   lookTall: { x: 350, y: 270 },
   create(b: Batch): LiveScene {
+    // on the desk under the screen
+    const glass = hourglass(b, "large", [[348, 361]]);
     return {
       draw(c) {
         const { t, timer, rest, arc } = c;
@@ -53,7 +56,8 @@ const scene: SceneModule = {
         // the screen
         const live = timer.state === "paused" ? 0.72 : 1;
         b.sprite(phaseMark(c), SCREEN.x, SCREEN.y, { a: live });
-        word(b, c, SCREEN.x + SCREEN.w / 2, SCREEN.y + 20);
+        word(b, c, SCREEN.x + SCREEN.w / 2, SCREEN.y + (timer.clock ? 5 : 20));
+        clock(b, c, SCREEN.x + SCREEN.w / 2, SCREEN.y + 33, { gap: 2 });
         const len = SCREEN.w - 12;
         b.rect(SCREEN.x + 6, SCREEN.y + 59, len, 1, 1, 1, 1, 0.3);
         b.rect(SCREEN.x + 6, SCREEN.y + 58, Math.round(len * clamp01(timer.progress)), 3, 1, 1, 1, 0.95);
@@ -76,10 +80,11 @@ const scene: SceneModule = {
         const tail = Math.floor(t * 4) % 28;
         b.sprite(`cat${tail < 8 ? tail : 0}`, 364, 258);
 
-        const pose = rest > 0.5 ? "rest" : timer.state !== "running" || rand(Math.floor(t / 9), 6) > 0.74 ? "up" : "write";
+        const pose = rest > 0.5 ? "rest" : timer.state === "idle" || rand(Math.floor(t / 9), 6) > 0.74 ? "up" : "write";
         const f = pose === "write" ? Math.floor(t * (rand(Math.floor(t * 0.7), 8) > 0.35 ? 5 : 1)) % 2 : Math.floor(t * 0.8) % 4;
         b.sprite(`${pose}${f}`, BOY.x, BOY.y);
         baked(b, "chair", lights, { tint });
+        glass(c, { tint: [0.84, 0.76, 0.92], glow: 0.4 });
         // the desks nearer to us
         baked(b, "near", lights, { tint });
         halos(b, lights, { tint, a: 0.8 });

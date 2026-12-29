@@ -67,6 +67,24 @@ test("the poster is exactly under the live scene, so nothing jumps", async ({ pa
   }
 });
 
+test("a paused session stops the scene, and it goes on with the timer", async ({ page }) => {
+  await open(page, "/anime");
+  const picture = async () => page.locator("[data-state] canvas").first().evaluate((el: HTMLCanvasElement) => { const c = new OffscreenCanvas(320, 180).getContext("2d")!; c.drawImage(el, 0, 0, 320, 180); return Array.from(c.getImageData(0, 0, 320, 180).data).join(); });
+  await page.keyboard.press("Space");
+  await expect(page.locator("[data-run]")).toHaveAttribute("data-run", "running");
+  await page.waitForTimeout(600);
+  await page.keyboard.press("Space");
+  await expect(page.locator("[data-run]")).toHaveAttribute("data-run", "paused");
+  // it slows down, loses its colour and stands still
+  await page.waitForTimeout(4000);
+  const a = await picture();
+  await page.waitForTimeout(1500);
+  expect(await picture()).toBe(a);
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(1000);
+  expect(await picture()).not.toBe(a);
+});
+
 test.describe("for people who prefer less movement", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
   test("the scene stands still and the clock goes on", async ({ page }) => {

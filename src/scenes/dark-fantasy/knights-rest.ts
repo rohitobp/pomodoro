@@ -1,4 +1,5 @@
 import type { Batch } from "@/engine/batch";
+import { clock, hourglass } from "@/engine/brand";
 import { between, drift, flock, mixN, motes } from "@/engine/effects";
 import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/dark-fantasy/knights-rest.json";
@@ -6,10 +7,11 @@ import meta from "@/scenes/data/dark-fantasy/knights-rest.json";
 /** A knight in black sits down in a field of poppies. The day goes out behind the hills while you work, and fireflies come for the break. */
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: { x: 288, y: 162, w: 145, h: 104 },
+  keep: { x: 288, y: 168, w: 145, h: 130 },
   look: { x: 330, y: 231 },
-  lookTall: { x: 360, y: 240 },
+  lookTall: { x: 360, y: 268 },
   create(b: Batch): LiveScene {
+    const glass = hourglass(b, "small", [[454, 340], [414, 343]]);
     return {
       draw(c) {
         const { t, rest, arc: k } = c;
@@ -18,6 +20,8 @@ const scene: SceneModule = {
         b.loop("clouds-dusk", 0, t * 1.6, { a: k });
         flock(b, c, { name: "bird", n: 7, y: 128, every: 44, speed: 13, from: 20, to: 620, seed: 4, a: 0.9 });
         between(b, "land-day", "land-dusk", k);
+        clock(b, c, 376, 285);
+        glass(c, { tint: [mixN(0.95, 0.86, k), mixN(0.95, 0.68, k), mixN(0.95, 0.66, k)], glow: 0.3 * k });
         drift(b, c, { n: 12, colors: [[mixN(0.86, 0.62, k), 0.16, 0.13], [mixN(0.7, 0.45, k), 0.08, 0.11]], fall: 9, wind: 60, size: 2, seed: 6 });
         // the night of the break is full of small lights
         motes(b, c, { n: Math.round(mixN(k * 7, 34, rest)), color: [1, 0.86, 0.42], box: [20, 214, 600, 150], seed: 9, glow: "spark" });

@@ -1,5 +1,6 @@
 import * as A from "../lib/actors";
 import { SceneArt, addBaked } from "../lib/atlas";
+import { addFigures } from "../lib/brand";
 import { bake } from "../lib/bake";
 import { puffs } from "../lib/bits";
 import * as D from "../lib/clutter";
@@ -425,6 +426,11 @@ export async function compose(q: Quality): Promise<SceneArt> {
   const ad = new Px(SIGN.w - 12, 40);
   ad.poly([[21, 3], [25, 3], [41, 31], [38, 37], [8, 37], [5, 31]], hex("#2b3070")).poly([[21, 5], [25, 5], [39, 31], [37, 35], [9, 35], [7, 31]], (x, y) => mul(hex("#fffdf4"), 0.9 + hash2(x >> 1, y >> 1, 7) * 0.14)).rect(15, 23, 16, 12, hex("#25304a")).rect(15, 23, 16, 1, hex("#46557a"));
   ad.rect(18, 13, 2, 2, hex("#2b3070")).rect(26, 13, 2, 2, hex("#2b3070")).rect(21, 16, 4, 1, BRAND[0]).rect(14, 16, 3, 2, hex("#ffb8b0")).rect(29, 16, 3, 2, hex("#ffb8b0"));
+  // the time left takes the place of the price; without it the sign says that they are fresh
+  const name = ad.clone();
+  text(name, "s12", "おにぎり", 97, 2, hex("#2b3070"), { gap: 3, bold: true, align: "center" });
+  art.add("adClock", name, { trim: false });
+  addFigures(art, (_, y) => (y < 11 ? BRAND[0] : mul(BRAND[0], 0.88)));
   ad.blit(bigText("s12", "おにぎり", hex("#2b3070")), 48, 2);
   text(ad, "s10", "できたて", 50, 28, BRAND[0], { gap: 1, bold: true });
   text(ad, "s10", "24h", 112, 28, hex("#1fa58a"), { gap: 1, bold: true });

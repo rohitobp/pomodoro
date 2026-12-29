@@ -69,7 +69,7 @@ export class Screen {
     this.last = t;
     const now = this.opt.signal();
     const old = this.sent;
-    if (old && old.phase === now.phase && old.state === now.state && old.done === now.done && Math.abs(old.progress - now.progress) < 0.0004) return;
+    if (old && old.phase === now.phase && old.state === now.state && old.done === now.done && old.clock === now.clock && Math.abs(old.progress - now.progress) < 0.0004) return;
     this.order("signal", (this.sent = now));
   };
 

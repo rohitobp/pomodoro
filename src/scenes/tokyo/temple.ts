@@ -1,4 +1,5 @@
 import type { Batch } from "@/engine/batch";
+import { clock, hourglass } from "@/engine/brand";
 import { baked, clamp01, flame, halos, mixN, motes, phaseMark, ramp, rand, steam, word } from "@/engine/effects";
 import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/tokyo/temple.json";
@@ -13,10 +14,11 @@ const FEET = 408;
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: { x: 318, y: 164, w: 164, h: 50 },
+  keep: { x: 318, y: 152, w: 164, h: 90 },
   look: { x: 400, y: 252 },
   lookTall: { x: 400, y: 262 },
   create(b: Batch): LiveScene {
+    const glass = hourglass(b, "large", [[322, 398]]);
     return {
       draw(c) {
         const { t, timer, rest, arc } = c;
@@ -52,7 +54,8 @@ const scene: SceneModule = {
 
         // the lantern was baked with its light; one character is written on the paper
         const a = timer.state === "paused" ? 0.8 : 1;
-        word(b, c, L.x + L.w / 2, L.y + 60, { a });
+        word(b, c, L.x + L.w / 2, L.y + (timer.clock ? 42 : 60), { a });
+        clock(b, c, L.x + L.w / 2, L.y + 96, { gap: 0, a });
         b.sprite(phaseMark(c), L.x + L.w / 2 - 60, L.y + 122, { a: 0.85 * a });
         // marks on the lantern's ring for the sessions of the day
         for (let i = 0; i < Math.min(8, timer.done); i++) b.rect(L.x + L.w / 2 - 38 + i * 10, L.y + 143, 6, 3, 0.11, 0.04, 0.06);
@@ -71,6 +74,7 @@ const scene: SceneModule = {
           b.sprite(`walker${i % 4}_${f}`, x - 32, y - 2, { flipX: left, flipY: true, a: 0.26 * busy, fx: Fx.Ripple, p1: 1.4, p2: y });
           b.sprite(`walker${i % 4}_${f}`, x - 32, y - 75, { flipX: left, a: busy });
         }
+        glass(c, { tint: [1, 0.86, 0.88], glow: 0.4 });
         const tail = Math.floor(t * 4) % 24;
         b.sprite(`cat${tail < 8 ? tail : 0}`, 168, 353);
         b.sprite(`girl${Math.floor(t * 0.8) % 2}`, GIRL.x, GIRL.y);

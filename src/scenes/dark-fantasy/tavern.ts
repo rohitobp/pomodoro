@@ -1,4 +1,5 @@
 import type { Batch } from "@/engine/batch";
+import { clock, hourglass } from "@/engine/brand";
 import { between, drift, flame, mixN, motes, rand, steam } from "@/engine/effects";
 import { Fx, type LiveScene, type SceneCtx, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/dark-fantasy/tavern.json";
@@ -15,13 +16,14 @@ function dragon(b: Batch, { t }: SceneCtx) {
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: { x: 194, y: 146, w: 145, h: 118 },
+  keep: { x: 194, y: 122, w: 145, h: 142 },
   look: { x: 344, y: 234 },
   lookTall: { x: 272, y: 234 },
   create(b: Batch): LiveScene {
+    const glass = hourglass(b, "small", [[284, 256]]);
     return {
       draw(c) {
-        const { t, rest, arc } = c, k = Math.max(arc, rest * 0.9);
+        const { t, timer, rest, arc } = c, k = Math.max(arc, rest * 0.9);
         between(b, "sky-grey", "sky-open", k);
         b.loop("clouds-grey", 0, t * 1.4, { a: 1 - k * k });
         b.loop("clouds-open", 0, t * 1.4, { a: k });
@@ -30,6 +32,12 @@ const scene: SceneModule = {
         const f = flame(t, 3, 0.3);
         b.sprite("lamp", 392 - 57, 239 - 57, { add: true, a: 0.6 * f });
         b.sprite("lamp", 594 - 57, 162 - 57, { add: true, a: 0.34 + 0.08 * flame(t, 8, 0.3) });
+        if (timer.clock) {
+          const swing = Math.round(Math.sin(t * 0.6) * (0.8 + rest));
+          b.sprite("board", 306 - 30 + swing, -40);
+          clock(b, c, 306 + swing, 130);
+        }
+        glass(c, { tint: [mixN(0.8, 0.96, k), mixN(0.8, 0.9, k), mixN(0.76, 0.8, k)] });
         steam(b, c, { x: 279, y: 196, n: 5, rise: 46, life: 6, a: 0.5, drift: 6, seed: 4 });
         steam(b, c, { x: 364, y: 222, n: 5, rise: 50, life: 6.5, a: 0.46, drift: 7, seed: 9 });
         motes(b, c, { n: Math.round(6 + 22 * k), color: [1, 0.88, 0.58], box: [40, 110, 440, 230], rise: 1.5, a: 0.3 + 0.5 * k, seed: 7, speed: 0.6 });

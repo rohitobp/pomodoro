@@ -1,4 +1,5 @@
 import type { Batch } from "@/engine/batch";
+import { clock, hourglass } from "@/engine/brand";
 import { clamp01, conveyor, phaseMark, ramp, rand, word } from "@/engine/effects";
 import type { LiveScene, SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/tokyo/last-train.json";
@@ -20,6 +21,7 @@ const scene: SceneModule = {
   look: { x: 408, y: 274 },
   lookTall: { x: 430, y: 270 },
   create(b: Batch): LiveScene {
+    const glass = hourglass(b, "large", [[527, 356], [392, 397]]);
     /** 1 = full speed */
     let speed = 1;
     let dist = 0;
@@ -31,8 +33,8 @@ const scene: SceneModule = {
     const mid = conveyor(500, (i) => (rand(i, 51) < ramp(0.3, 0.75, arc) ? `midB${Math.floor(rand(i, 52) * 3)}` : `midA${Math.floor(rand(i, 53) * 3)}`));
     const near = conveyor(640, (i) => (i > 1 && i % 7 === 5 ? "river" : rand(i, 61) < ramp(0.2, 0.7, arc) ? `nearB${(i * 3 + Math.floor(rand(i, 62) * 2)) % 4}` : `nearA${(i * 3 + Math.floor(rand(i, 63) * 2)) % 4}`));
 
-    const drive = (t: number, dt: number, resting: boolean) => {
-      if (!dt) {
+    const drive = (t: number, dt: number, photo: boolean, resting: boolean) => {
+      if (photo) {
         // a single photograph: either on the way or standing in the station
         speed = resting ? 0 : 1;
         stop = resting ? 0 : null;
@@ -41,6 +43,7 @@ const scene: SceneModule = {
         dist = t;
         return;
       }
+      if (!dt) return;
       const was = speed;
       const full = (2 * FAR) / BRAKE;
       if (stop === null) {
@@ -65,10 +68,10 @@ const scene: SceneModule = {
 
     return {
       draw(c) {
-        const { t, dt, timer } = c;
+        const { t, dt, photo, timer } = c;
         arc = c.arc;
-        drive(t, dt, timer.phase !== "focus");
-        const fresh = !dt;
+        drive(t, dt, photo, timer.phase !== "focus");
+        const fresh = photo;
         // the car jolts over a joint in the rails now and then; you see it in the world outside
         const jolt = speed > 0.4 && rand(Math.floor(t * 9), 5) > 0.93 ? 1 : 0;
 
@@ -112,7 +115,8 @@ const scene: SceneModule = {
 
         // the screen: phase, next stop and a line with a lamp for each stop
         b.sprite(phaseMark(c), LCD.x, LCD.y);
-        word(b, c, LCD.x + 110, LCD.y + 3);
+        word(b, c, LCD.x + 110, LCD.y + 1);
+        if (clock(b, c, LCD.x + 114, LCD.y + 19)) b.sprite("left", LCD.x + 57, LCD.y + 18);
         const x0 = LCD.x + 56;
         const len = 106;
         const done = timer.phase === "focus" ? timer.progress : 1;
@@ -123,7 +127,7 @@ const scene: SceneModule = {
           const x = x0 + Math.round((len * i) / (STOPS - 1));
           const on = done >= i / (STOPS - 1) - 0.001;
           const next = !on && done >= (i - 1) / (STOPS - 1);
-          const k = next && timer.state === "running" ? 0.68 + 0.32 * Math.sin(t * 4) : on ? 1 : 0.42;
+          const k = next && timer.state !== "idle" ? 0.68 + 0.32 * Math.sin(t * 4) : on ? 1 : 0.42;
           b.rect(x - 2, LCD.y + 40, 5, 6, 0.06, 0.09, 0.2);
           b.rect(x - 1, LCD.y + 41, 3, 4, on || next ? col[0] * k + (on ? 0.1 : 0.15) : 0.45, on || next ? col[1] * k + 0.1 : 0.5, on || next ? col[2] * k + 0.1 : 0.66);
         }
@@ -135,6 +139,7 @@ const scene: SceneModule = {
         b.sprite(`cat${tail < 8 ? tail : 0}`, 497, 247);
         b.sprite(nod || jolt ? "nod" : `sleeper${calm}`, 546, 235);
         b.sprite("guitar", 670, 245);
+        glass(c, { tint: [0.96, 0.94, 0.92] });
         b.sprite(`reader${rand(Math.floor(t * 3), 8) > 0.94 ? 1 : 0}`, 154, 227);
 
         // lamps beside the track throw the shape of our own window across the car

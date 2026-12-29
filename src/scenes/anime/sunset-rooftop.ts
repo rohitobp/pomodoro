@@ -1,21 +1,26 @@
 import type { Batch } from "@/engine/batch";
-import { drift, fireworks, mixN, neonFlicker, passing, ramp } from "@/engine/effects";
+import { clock, hourglass } from "@/engine/brand";
+import { drift, fireworks, mixN, neonFlicker, passing, phaseMark, ramp } from "@/engine/effects";
 import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/anime/sunset-rooftop.json";
 
 /** A girl and a cat watch the sun go down over the city. It sets as the session goes on; breaks bring fireworks. */
 const GIRL = { x: 328, y: 350 };
 const CAT = { x: 436, y: 363 };
+/** Lit board on a roof; the same as in art/scenes/anime-rooftop.ts. */
+const BOARD = { x: 348, y: 250, w: 88, h: 42 };
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: { x: 306, y: 144, w: 188, h: 62 },
+  keep: { x: 330, y: 250, w: 170, h: 124 },
   look: { x: 412, y: 290 },
-  lookTall: { x: 408, y: 310 },
+  lookTall: { x: 416, y: 320 },
   create(b: Batch): LiveScene {
+    // on the railing, next to the cat
+    const glass = hourglass(b, "large", [[496, 402]]);
     return {
       draw(c) {
-        const { t, rest, arc: p } = c;
+        const { t, timer, rest, arc: p } = c;
         /** 0 = golden hour, 1 = night has fallen */
         const dusk = mixN(ramp(0.25, 1, p) * 0.82, 1, rest);
         const sun = 1 - dusk;
@@ -41,10 +46,19 @@ const scene: SceneModule = {
         const flock = passing(t, { every: 41, speed: 21, from: 640, to: 80, seed: 12, chance: 0.8, delay: -20 });
         if (flock) for (let i = 0; i < 6; i++) b.sprite(`bird${Math.floor(t * 5 + i * 0.7) % 2}`, flock.x + i * 13 + (i % 2) * 5, 232 + Math.abs(i - 2) * 5 + Math.sin(t + i) * 2, { tint: cool(0.6) });
 
+        b.layer("tower", { tint: cool(0.85) });
+        b.layer("towerLights", { a: ramp(0.3, 0.9, dusk) });
         b.layer("far", { tint: cool(0.85) });
         b.layer("farLights", { a: ramp(0.3, 0.9, dusk) * 0.8 });
         b.layer("mid", { tint: cool() });
         b.layer("midLights", { a: 0.1 + 0.9 * ramp(0.2, 0.85, dusk) });
+        // the board on a roof across the street
+        b.layer("board", { tint: cool(0.8) });
+        const mid = BOARD.x + BOARD.w / 2;
+        const lamps = 0.96 + 0.04 * neonFlicker(t, 9, 17);
+        if (timer.clock) b.sprite("boardGlow", mid - 54, BOARD.y + 14 - 33, { add: true, a: 0.5 + 0.5 * dusk });
+        if (!clock(b, c, mid, BOARD.y + 6, { a: lamps, gap: 2 })) b.sprite("boardName", mid - b.meta.frames.boardName[2] / 2, BOARD.y + 5, { a: lamps });
+        b.sprite(phaseMark(c), BOARD.x + 4, BOARD.y + 27, { a: lamps });
         b.layer("haze", { tint: cool() });
         for (const [dir, every, seed] of [[1, 37, 21], [-1, 52, 28]] as const) {
           const tr = passing(t, { every, speed: 74, from: dir > 0 ? -300 : 810, to: dir > 0 ? 810 : -300, seed, chance: 0.9, delay: dir > 0 ? -30 : -8 });
@@ -63,6 +77,8 @@ const scene: SceneModule = {
         b.layer("roof+lamp", { add: true, a: lamp });
         b.layer("roof+cola", { add: true, a: 0.5 + 0.5 * dusk });
 
+        b.sprite("laundry", 172, 321, { fx: Fx.Sway, p1: 2.4, p2: -1, tint: cool(0.8) });
+        glass(c, { tint: cool(0.35), glow: 0.35 * dusk });
         const tail = Math.floor(t * 4.2) % 24;
         const cat = `cat${tail < 8 ? tail : 0}`;
         const f = Math.floor(t * 7) % 8;
@@ -73,6 +89,10 @@ const scene: SceneModule = {
         if (rest > 0.3) b.sprite(`girl${f}+sun`, GIRL.x, GIRL.y, { add: true, a: rest * 0.16 * (0.5 + 0.5 * Math.sin(t * 1.36)), tint: [0.7, 0.9, 1.6] });
 
         b.layer("wires", { tint: cool(0.6) });
+        const bulbs = ramp(0.2, 0.55, dusk);
+        b.layer("bulbs", { tint: cool(0.6) });
+        b.layer("bulbsLit", { a: bulbs });
+        b.layer("bulbsHalo", { add: true, a: bulbs * (0.92 + 0.08 * Math.sin(t * 1.7)) });
         b.layer("pole", { tint: cool(0.8) });
         drift(b, c, { n: 22, colors: [[1, 0.72, 0.74], [1, 0.62, 0.66], [1, 0.82, 0.8]], fall: 17, wind: 190, size: 2, seed: 44, flutter: 18, a: 0.95 });
       },

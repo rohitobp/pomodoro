@@ -1,5 +1,6 @@
 import type { Batch } from "@/engine/batch";
-import { baked, drift, flame, halos, mixN, motes, ramp } from "@/engine/effects";
+import { clock, hourglass } from "@/engine/brand";
+import { baked, drift, flame, halos, mixN, motes, passing, phaseMark, ramp } from "@/engine/effects";
 import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/anime/temple.json";
 
@@ -11,10 +12,11 @@ const MIKO = { x: 236, y: 310 };
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: { x: 318, y: 186, w: 164, h: 52 },
+  keep: { x: 336, y: 118, w: 128, h: 118 },
   look: { x: 400, y: 270 },
   lookTall: { x: 400, y: 280 },
   create(b: Batch): LiveScene {
+    const glass = hourglass(b, "large", [[464, 385]]);
     return {
       draw(c) {
         const { t, timer, rest, arc } = c;
@@ -28,6 +30,7 @@ const scene: SceneModule = {
         b.loop("wisps", 110, t * 1.8, { a: 0.75 });
         b.layer("peak");
         b.loop("seaFar", 262, t * 2.2 + 90, { tint });
+        b.sprite("isleS", 318, 262);
         b.sprite("isleL", 88, 226);
         b.sprite("pagoda", 156, 116);
         b.sprite("isleR", 512, 240);
@@ -36,16 +39,23 @@ const scene: SceneModule = {
 
         const lamp = Math.max(1 - ramp(0.2, 0.7, arc), rest) * flame(t, 6, 0.2);
         const g = { sun: 0.45 + 0.55 * ramp(0, 0.5, arc), lamp };
+        for (const k of [0, 1, 2]) {
+          const f = passing(t - k * 1.3, { every: 41, speed: 21, from: -60, to: 860, seed: 63, delay: -12 });
+          if (f) b.sprite(`crane${Math.floor(t * 4 + k * 1.7) % 4}`, f.x - k * 3, 206 + k * 13 + Math.sin(f.local * 0.5) * 8, { tint });
+        }
         baked(b, "main", g);
         halos(b, g);
+        if (clock(b, c, 400, 127)) b.sprite(phaseMark(c), 360, 148);
+        else b.sprite("name", 400 - b.meta.frames.name[2] / 2, 145 - b.meta.frames.name[3] / 2);
         b.sprite("rays", 400 - 260, sy - 20, { add: true, a: (0.55 + 0.45 * arc) * (0.85 + 0.15 * Math.sin(t * 0.4)) });
 
 
         // a wooden wish for every session of the day
         for (let i = 0; i < Math.min(8, timer.done); i++) b.sprite("ema", 594 + (i % 4) * 16, 288 + (i >> 2) * 18);
 
-        const f = rest > 0.5 ? 4 + (Math.floor(t * 0.7) % 2) : timer.state === "running" ? [0, 1, 2, 3][Math.floor(t * 1.5) % 4] : 4;
+        const f = rest > 0.5 ? 4 + (Math.floor(t * 0.7) % 2) : timer.state !== "idle" ? [0, 1, 2, 3][Math.floor(t * 1.5) % 4] : 4;
         b.sprite(`miko${f}`, MIKO.x, MIKO.y);
+        glass(c, { tint: [1, 0.95, 0.98], shade: 0.4 });
         const tail = Math.floor(t * 4) % 24;
         b.sprite(`cat${tail < 8 ? tail : 0}`, 492, 352);
 

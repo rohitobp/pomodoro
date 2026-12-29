@@ -1,4 +1,5 @@
 import type { Batch } from "@/engine/batch";
+import { clock, hourglass } from "@/engine/brand";
 import { between, clamp01, flame, flock, mixN, motes, rand, ramp, wobble } from "@/engine/effects";
 import { Fx, type LiveScene, type SceneCtx, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/dark-fantasy/cathedral.json";
@@ -31,10 +32,11 @@ function climb(b: Batch, { t }: SceneCtx, many: number) {
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: { x: 278, y: 100, w: 145, h: 134 },
+  keep: { x: 229, y: 100, w: 146, h: 134 },
   look: { x: 320, y: 217 },
-  lookTall: { x: 330, y: 226 },
+  lookTall: { x: 302, y: 252 },
   create(b: Batch): LiveScene {
+    const glass = hourglass(b, "small", [[172, 342], [302, 338]]);
     return {
       draw(c) {
         const { t, rest, arc } = c, k = Math.max(arc, rest), breath = 0.94 + 0.06 * wobble(t * 0.9, 4);
@@ -47,6 +49,7 @@ const scene: SceneModule = {
         b.loop("mist", 226, t * 2.4, { a: 0.5 });
         flock(b, c, { name: "crow", n: 5, y: 130, every: 34, speed: 13, from: 20, to: 640, seed: 3 });
         if (rest > 0.02) flock(b, c, { name: "crow", n: 14, y: 112, high: 70, every: 1, speed: 17, a: rest, from: 120, to: 640, seed: 9 });
+        clock(b, c, 249, 132);
         b.layer("church");
         b.layer("glass", { a: k * breath });
         b.layer("door", { a: 0.3 + 0.7 * k * breath });
@@ -61,6 +64,7 @@ const scene: SceneModule = {
         b.loop("mist2", 318, t * 5, { a: 0.34 });
         motes(b, c, { n: Math.round(3 + 22 * k), color: [1, 0.7, 0.34], box: [230, 110, 260, 210], rise: mixN(4, 9, rest), a: 0.9, seed: 6 });
         b.layer("knight");
+        glass(c, { tint: [0.74, 0.8, 1], glow: 0.5 });
         b.sprite("lamp", 279 - 27, 296 - 27, { add: true, a: 0.75 * flame(t, 5, 0.3) });
       },
       grade: () => ({ vignette: 0.36 }),

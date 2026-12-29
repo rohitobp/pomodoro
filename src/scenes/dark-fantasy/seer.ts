@@ -1,4 +1,5 @@
 import type { Batch } from "@/engine/batch";
+import { clock, hourglass } from "@/engine/brand";
 import { TAU, between, flame, mixN, motes, rand, steam, wobble } from "@/engine/effects";
 import type { LiveScene, SceneCtx, SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/dark-fantasy/seer.json";
@@ -27,6 +28,7 @@ const scene: SceneModule = {
   keep: { x: 250, y: 118, w: 145, h: 134 },
   look: { x: 320, y: 233 },
   create(b: Batch): LiveScene {
+    const glass = hourglass(b, "small", [[494, 323], [298, 318]]);
     return {
       draw(c) {
         const { t, rest, arc } = c, breath = 0.93 + 0.07 * wobble(t * 0.7, 3), ball = Math.max(arc, rest) * breath, fire = 1 - 0.72 * ball;
@@ -43,6 +45,8 @@ const scene: SceneModule = {
         between(b, "orb-dim", "orb-lit", ball);
         // what turns inside the glass
         b.sprite(`swirl${Math.floor(t * 4) % 8}`, BALL.x - 33.5, BALL.y - 33.5, { add: true, a: 0.16 + 0.26 * (1 - ball) + 0.12 * rest });
+        clock(b, c, BALL.x, BALL.y - 7);
+        glass(c, { tint: [mixN(1, 0.8, ball), mixN(0.84, 0.96, ball), mixN(0.76, 1, ball)], glow: 0.3 });
         motes(b, c, { n: Math.round(4 + 20 * ball), color: [0.5, 1, 1], box: [220, 130, 260, 160], rise: 6, a: 0.8, seed: 9, glow: "spark" });
         motes(b, c, { n: 16, color: [mixN(1, 0.6, ball), 0.86, mixN(0.6, 1, ball)], box: [20, 40, 600, 240], rise: 1.5, a: 0.24, seed: 12, speed: 0.5 });
       },

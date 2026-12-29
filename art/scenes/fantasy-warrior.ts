@@ -1,6 +1,7 @@
 import { warrior } from "../figures/warrior";
 import { SceneArt } from "../lib/atlas";
 import { spark } from "../lib/bits";
+import { addCutFigures, haze } from "../lib/brand";
 import { type RGB, clamp, hex, mix, ramp, shade, smooth } from "../lib/color";
 import { Ink, type Stuff } from "../lib/ink";
 import { type Rng, fbm, hash2, rng, vnoise } from "../lib/noise";
@@ -100,5 +101,8 @@ export async function compose() {
   a.add("wood-dim", wood(false)).add("wood-glow", wood(true));
   a.add("near-dim", front(false), { y: H - 60 }).add("near-glow", front(true), { y: H - 60 }).add("above", above());
   a.add("mist", mistBank(512, 70, [150, 130, 220], 4), { trim: false }).add("spark", spark(), { trim: false });
+  // the time left, in cold light over her head
+  addCutFigures(a, (_, y) => (y < 6 ? hex("#ffffff") : hex("#b8ecff")), { outline: hex("#2b3a96") });
+  a.add("timeGlow", haze([70, 130, 255], 0.5, 18, 3, 6), { trim: false });
   return a;
 }

@@ -1,4 +1,5 @@
 import { SceneArt, addBaked } from "../lib/atlas";
+import { addFigures, haze } from "../lib/brand";
 import { bake } from "../lib/bake";
 import { puffs, spark } from "../lib/bits";
 import { mast, skyline } from "../lib/city";
@@ -319,6 +320,9 @@ export async function compose(q: Quality): Promise<SceneArt> {
 
   const tube = neonText("らーめん", [PINK, hex("#ffe4f2")], hex("#12091a"));
   art.add("name", tube.tube, { trim: false }).add("nameGlow", tube.halo, { trim: false });
+  // the time left, bent from the same glass
+  addFigures(art, (_, y) => (y % 18 < 5 ? hex("#ffffff") : hex("#ffd9ee")), { outline: hex("#ff4fa8") });
+  art.add("timeGlow", haze(PINK), { trim: false });
   const mark = (name: string, jp: string, en: string, c: RGB) => {
     const p = new Px(SIGN.gap - 4, 11);
     const jw = textWidth("s10", jp, 2);

@@ -14,9 +14,9 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const ENTRY = `
 import { Stage } from "@/engine/stage";
 import { loaders } from "@/scenes/registry";
-let stage, canvas, timer = { phase: "focus", state: "running", progress: 0.3, done: 2 };
+let stage, canvas, timer = { phase: "focus", state: "running", progress: 0.3, done: 2, clock: "17:30" };
 window.lab = {
-  async open(id, w, h, whole) {
+  async open(id, w, h, whole, ui = 0) {
     stage?.dispose(); canvas?.remove();
     canvas = document.createElement("canvas");
     canvas.style.cssText = "width:" + w + "px;height:" + h + "px";
@@ -25,7 +25,7 @@ window.lab = {
     await stage.ready;
     const mod = (await loaders[id]()).default;
     const img = new Image(); img.src = "/scenes/" + id + "/atlas.webp"; await img.decode();
-    stage.resize(w, h); stage.show(mod, img); stage.resize(w, h);
+    stage.resize(w, h, ui); stage.show(mod, img); stage.resize(w, h, ui);
   },
   shot(t, next) { Object.assign(timer, next); stage.snapshot(t); return canvas.toDataURL("image/png"); },
   /** Let a number of frames go by at 30 per second, then photograph the last one. */
@@ -34,7 +34,7 @@ window.lab = {
 };`;
 const TYPES: Record<string, string> = { ".webp": "image/webp", ".js": "text/javascript", ".html": "text/html" };
 
-export type ShotTimer = Partial<{ phase: Phase; state: RunState; progress: number; done: number }>;
+export type ShotTimer = Partial<{ phase: Phase; state: RunState; progress: number; done: number; clock: string }>;
 
 export async function openLab() {
   const out = await build({ stdin: { contents: ENTRY, resolveDir: ROOT, loader: "ts" }, bundle: true, write: false, format: "esm", alias: { "@": join(ROOT, "src") }, logLevel: "error" });
@@ -58,9 +58,9 @@ export async function openLab() {
   await page.waitForFunction("window.lab");
   return {
     page,
-    /** Photograph a scene; `w` and `h` are device pixels. `whole` ignores framing and shows all of it. Returns PNG bytes. */
-    async shoot(id: string, w: number, h: number, shots: { t: number; timer?: ShotTimer }[], whole = false) {
-      await page.evaluate(([i, a, b, c]) => (window as never as { lab: { open(i: string, w: number, h: number, whole: boolean): Promise<void> } }).lab.open(i, a, b, c), [id, w, h, whole] as const);
+    /** Photograph a scene; `w` and `h` are device pixels. `whole` ignores framing and shows all of it. For `ui` see frame(). Returns PNG bytes. */
+    async shoot(id: string, w: number, h: number, shots: { t: number; timer?: ShotTimer }[], whole = false, ui = 0) {
+      await page.evaluate(([i, a, b, c, d]) => (window as never as { lab: { open(i: string, w: number, h: number, whole: boolean, ui: number): Promise<void> } }).lab.open(i, a, b, c, d), [id, w, h, whole, ui] as const);
       const res: Buffer[] = [];
       for (const s of shots) {
         const url = await page.evaluate(([t, x]) => (window as never as { lab: { shot(t: number, x: unknown): string } }).lab.shot(t, x), [s.t, s.timer ?? {}] as const);

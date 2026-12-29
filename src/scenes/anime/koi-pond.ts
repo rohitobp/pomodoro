@@ -1,5 +1,6 @@
 import type { Batch } from "@/engine/batch";
-import { TAU, clamp01, drift, flame, mixN, motes, ramp, rand, spline } from "@/engine/effects";
+import { clock, hourglass } from "@/engine/brand";
+import { TAU, clamp01, drift, flame, mixN, motes, phaseMark, ramp, rand, spline } from "@/engine/effects";
 import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/anime/koi-pond.json";
 
@@ -25,14 +26,20 @@ const KOI = [
 /** The current that carries the paper lanterns around the clock. */
 const STREAM = [[214, -96], [262, 20], [322, 106], [420, 150], [512, 172], [560, 226], [562, 292], [520, 356], [492, 440], [486, 580]] as const;
 const LANTERNS = 9;
+/** Frogs: patch of pads, position. */
+const FROGS = [[0, 262, 164], [1, 604, 344], [3, 600, 104]] as const;
+/** Ducks: kind, seconds behind the first one, distance from its way. */
+const DUCKS = [[0, 0, 0], [1, 5, -6], [2, 8.4, 4], [2, 10, -8], [2, 11.8, 2], [2, 13.8, -4]] as const;
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: { x: 336, y: 216, w: 168, h: 54 },
+  keep: { x: 340, y: 206, w: 160, h: 76 },
   look: { x: 420, y: 246 },
   lookTall: { x: 420, y: 262 },
   create(b: Batch): LiveScene {
+    const glass = hourglass(b, "large", [[C.x + 46, C.y + 24]]);
     let was = -1;
+    let rate = 0;
     const course = spline(STREAM, 4);
     const place = (i: number, t: number, rest: number): [number, number] => {
       const [cx, cy, rx, ry, w, ph, wob] = KOI[i];
@@ -44,8 +51,9 @@ const scene: SceneModule = {
     };
     return {
       draw(c) {
-        const { t, dt, timer, rest, arc } = c;
-        const rate = dt && was >= 0 ? (rest - was) / dt : 0;
+        const { t, dt, photo, timer, rest, arc } = c;
+        if (photo) rate = 0;
+        else if (dt) rate = was >= 0 ? (rest - was) / dt : 0;
         was = rest;
         const eve = rest * 0.82;
         const cool = (k = 1): [number, number, number] => [mixN(1, 0.36, eve * k), mixN(1, 0.46, eve * k), mixN(1, 0.8, eve * k)];
@@ -74,12 +82,20 @@ const scene: SceneModule = {
           const side = (len + 8) / 2;
           swim.push([`koi${i}`, x1 - side, y1 - side, head, bend, step * (4.4 + (i % 3) * 0.5) + i * 2]);
         }
+        // a cloud of young fish that turns all at once
+        for (let i = 0; i < 18; i++) {
+          const at = (s: number): [number, number] => [430 + Math.cos(s * 0.11) * 150 + Math.sin(s * 0.27) * 40 + (rand(i, 3) - 0.5) * 54 + Math.sin(s * 1.3 + i) * 3, 350 + Math.sin(s * 0.15) * 66 + (rand(i, 4) - 0.5) * 34 + Math.cos(s * 1.1 + i * 2) * 3];
+          const [x, y] = at(step), [x1, y1] = at(step - 0.12);
+          b.sprite("fry", x - 8, y - 8, { fx: Fx.Swim, p1: Math.atan2(y - y1, x - x1), p2: 0, p3: step * 9 + i, tint: under, a: 0.85 });
+        }
         for (const [n, x, y, p1, p2, p3] of swim) b.sprite(n, x + 9, y + 13, { fx: Fx.Swim, p1, p2, p3, tint: [0.03, 0.12, 0.15], a: 0.34 });
         for (const [n, x, y, p1, p2, p3] of swim) b.sprite(n, x, y, { fx: Fx.Swim, p1, p2, p3, tint: under });
         b.loop("caustA", 0, t * 5, { add: true, a: 0.16 * day });
 
         const sway = [0, 1, 2, 3].map((i) => [Math.sin(t * 0.31 + i * 1.7) * 1.8, Math.cos(t * 0.24 + i * 2.3) * 1.5] as const);
         b.layer("bankShade", { a: 0.42 });
+        b.layer("weedShade", { a: 0.3 }, 2 + sway[1][0], 3 + sway[1][1]);
+        b.layer("weed", { tint: cool() }, sway[1][0], sway[1][1]);
         sway.forEach(([x, y], i) => b.layer(`padsShade${i}`, { a: 0.36 }, x + 6, y + 9));
         b.layer("mapleShade", { a: 0.26, fx: Fx.Sway, p1: 3, p2: -1 }, -34, 46);
         b.loop("sheen", 0, t * 2.1, { add: true, a: 1 - eve * 0.5 });
@@ -101,7 +117,7 @@ const scene: SceneModule = {
         const n = Math.min(8, timer.done);
         for (let i = 0; i < n; i++) {
           const x = C.x + (i - (n - 1) / 2) * 20 - 8;
-          const y = 305 + Math.sin(t * 0.9 + i * 1.1) * 1.4 - Math.abs(i - (n - 1) / 2) * 1.6;
+          const y = 296 + Math.sin(t * 0.9 + i * 1.1) * 1.4 - Math.abs(i - (n - 1) / 2) * 1.6;
           b.sprite("boat", x + 3, y + 5, { tint: [0.03, 0.12, 0.15], a: 0.36 });
           b.sprite("boat", x, y, { tint: cool(0.5) });
         }
@@ -116,6 +132,34 @@ const scene: SceneModule = {
         }
 
         sway.forEach(([x, y], i) => b.layer(`pads${i}`, { tint: cool() }, x, y));
+        for (const [i, [patch, x, y]] of FROGS.entries()) b.sprite(`frog${Math.sin(t * 2.2 + i * 2) > 0.3 ? 1 : 0}`, x + sway[patch][0] - 8, y + sway[patch][1] - 8, { tint: cool(0.7), flipX: i % 2 === 1 });
+        // insects that walk on the water in short dashes
+        for (let i = 0; i < 5; i++) {
+          const hop = Math.floor(t * 0.5 + i * 0.37), k = ramp(0, 0.18, t * 0.5 + i * 0.37 - hop);
+          const at = (n: number) => [250 + rand(n * 7 + i, 41) * 330, 60 + rand(n * 5 + i, 42) * 120] as const;
+          const [ax, ay] = at(hop - 1 - (hop % 3)), [bx, by] = at(hop - (hop % 3));
+          const [x, y] = hop % 3 ? [bx, by] : [mixN(ax, bx, k), mixN(ay, by, k)];
+          b.sprite("strider", x + 2, y + 4, { tint: [0.03, 0.12, 0.15], a: 0.3 });
+          b.sprite("strider", x, y, { a: 0.9 });
+        }
+
+        // a family of ducks goes round the pond; the young keep up as well as they can
+        DUCKS.forEach(([kind, lag, side], i) => {
+          const at = (s: number): [number, number] => { const a = (s - lag) * 0.052 + 2.4; return [420 + Math.cos(a) * (206 + side) + Math.sin(a * 3) * 10, 250 + Math.sin(a) * (168 + side * 0.8) + Math.cos(a * 2) * 8]; };
+          const [x, y] = at(step), [x1, y1] = at(step - 0.4), half = (b.meta.frames[`duck${kind}`][2] + 8) / 2;
+          const o = { fx: Fx.Swim, p1: Math.round((Math.atan2(y - y1, x - x1) / TAU) * 72) * (TAU / 72), p2: 0, p3: step * 2 + i } as const;
+          b.sprite(`duck${kind}`, x - half + 5, y - half + 7, { ...o, tint: [0.03, 0.12, 0.15], a: 0.34 });
+          b.sprite(`duck${kind}`, x - half, y - half, { ...o, tint: cool(0.6) });
+        });
+
+        // the raft with the time left and the hourglass
+        const [bx, by] = [Math.sin(t * 0.42) * 2.2, Math.cos(t * 0.33) * 1.6];
+        b.sprite("sign", C.x - 75 + bx + 7, C.y - 33 + by + 10, { tint: [0.03, 0.12, 0.15], a: 0.4 });
+        b.sprite("sign", C.x - 75 + bx, C.y - 33 + by, { tint: cool(0.5) });
+        const lit = timer.clock ? 0 : 9;
+        clock(b, c, C.x - 14 + Math.round(bx), C.y - 23 + Math.round(by), { gap: 0 });
+        b.sprite(phaseMark(c), C.x - 56 + Math.round(bx), C.y + 7 - lit + Math.round(by));
+        glass(c, { tint: cool(0.35), glow: 0.5 * rest, dx: bx, dy: by });
         const open = Math.max(arc, rest) * LOTUS.length;
         LOTUS.forEach(([patch, x, y], i) => {
           const s = Math.min(4, Math.floor(clamp01((open - i + 0.35) / 1.35) * 4.99));

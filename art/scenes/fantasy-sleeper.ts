@@ -1,7 +1,8 @@
 import { sleeper } from "../figures/sleeper";
 import { SceneArt } from "../lib/atlas";
 import { spark } from "../lib/bits";
-import { type RGB, bayer4, clamp, mix, ramp, smooth } from "../lib/color";
+import { addCutFigures } from "../lib/brand";
+import { type RGB, bayer4, clamp, hex, mix, ramp, smooth } from "../lib/color";
 import { fbm, rng } from "../lib/noise";
 import { Px } from "../lib/px";
 import { blade, daisy, field, leaves, relit } from "../lib/wild";
@@ -82,5 +83,7 @@ export async function compose() {
   a.add("field-day", day).add("field-evening", relit(day, evening));
   a.add("near-day", front(false), { y: H - 60 }).add("near-evening", front(true), { y: H - 60 });
   a.add("shade", shade(), { trim: false }).frames("petal", petals()).add("spark", spark(), { trim: false });
+  // the time left, laid out with petals
+  addCutFigures(a, (x, y) => ((x * 7 + y * 5) % 11 === 0 ? hex("#dfe6d8") : hex("#fffef4")), { outline: hex("#12301c") });
   return a;
 }

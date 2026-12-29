@@ -108,6 +108,10 @@
 .flame svg:nth-child(3) {
   animation-delay: -0.18s;
 }
+/* a paused session stands still, flames included */
+[data-run="paused"] .flame svg {
+  animation-play-state: paused;
+}
 @keyframes flicker {
   0% {
     opacity: 1;

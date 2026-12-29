@@ -1,5 +1,6 @@
 import { sittingCat } from "../lib/actors";
 import { SceneArt, addBaked } from "../lib/atlas";
+import { addFigures } from "../lib/brand";
 import { bake } from "../lib/bake";
 import { mast, skyline } from "../lib/city";
 import * as D from "../lib/clutter";
@@ -213,6 +214,7 @@ export async function compose(q: Quality): Promise<SceneArt> {
 
   const cheer = (s: string) => bigText("s12", s, hex("#fff8f0"), { gap: 1 });
   art.add("wordFocus", cheer("がんばれ!"), { trim: false }).add("wordShort", cheer("お茶の時間"), { trim: false }).add("wordLong", cheer("おつかれ!"), { trim: false });
+  addFigures(art, hex("#fff8f0"));
   const mark = (jp: string, en: string, a: RGB, b: RGB) => {
     const p = new Px(SCREEN.w, SCREEN.h);
     p.rect(0, 0, SCREEN.w, SCREEN.h, (x, y) => { const k = mix(a, b, x / SCREEN.w); return mul(k, (x % 3 === 2 || y % 3 === 2 ? 0.62 : 1) * (y > SCREEN.h - 22 ? 0.42 : 1) * (0.88 + bayer4(x, y) * 0.14)); });

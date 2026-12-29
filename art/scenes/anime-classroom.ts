@@ -1,12 +1,17 @@
 import { sittingCat } from "../lib/actors";
 import { SceneArt, addBaked } from "../lib/atlas";
 import { bake } from "../lib/bake";
+import { addFigures } from "../lib/brand";
+import * as K from "../lib/clutter";
+import { cup } from "../lib/coffee";
 import { type RGB, bayer4, clamp, hex, mix, mul, ramp, smooth } from "../lib/color";
 import { sunlight } from "../lib/daylight";
 import { bigText, text } from "../lib/font";
 import { house } from "../lib/furniture";
+import { potted } from "../lib/house";
 import * as N from "../lib/nature";
 import { fbm, hash2, rng } from "../lib/noise";
+import * as P from "../lib/props";
 import { type Pt, Px } from "../lib/px";
 import { type Mat, type Quality, World } from "../lib/rt";
 import { type Pupil, blackboard, chalk, deskSet, pupil } from "../lib/school";
@@ -25,7 +30,6 @@ const at = (x: number, y: number, z: number): Pt => [CX + (F * x) / z, HZ - (F *
 const LEFT = -2.9;
 const RIGHT = 4.1;
 const TOP = 3;
-export const CLOCK = { x: 418, y: 190, w: 164, h: 62 };
 const GIRL = { x: -1, z: 4.3 };
 
 const WALL = hex("#efe6d2");
@@ -76,6 +80,13 @@ function frontWall(): Px {
   const motto = new Px(108, 30).rect(0, 0, 108, 30, hex("#8a5f38")).rect(2, 2, 104, 26, hex("#fbf6e6"));
   text(motto, "s12", "一歩ずつ前へ", 54, 9, hex("#2a2430"), { align: "center", gap: 4, bold: true });
   p.blit(motto, X(1.3), Y(2.87));
+  // brush writing of the class above the board, each with its red mark
+  for (const [i, s] of ["希望", "青空", "友情", "努力", "春風"].entries()) {
+    const q = new Px(26, 42).rect(0, 0, 26, 42, hex("#fffdf4")).rect(0, 0, 26, 2, hex("#8a5f38")).rect(0, 40, 26, 2, hex("#8a5f38"));
+    text(q, "s12", s, 7, 6, hex("#1c1824"), { vertical: true, gap: 3, bold: true }).ellipse(13, 20, 11, 15, (x, y) => (Math.abs(Math.hypot((x - 13) / 11, (y - 20) / 15) - 0.93) < 0.07 && i % 2 === 0 ? hex("#f0705a") : null)).rect(2, 33, 3, 5, hex("#d8404a"));
+    p.rect(X(-1.74) + i * 33 + 2, 9, 26, 43, mul(WALL, 0.7)).blit(q, X(-1.74) + i * 33, 7);
+  }
+  p.blit(P.noticeBoard(44, 60, 7), X(2.86) + 62, Y(2.15)).blit(K.fuseBox(12, 16), X(-1.72) - 24, 26);
   // timetable on the right
   p.rect(X(2.86), Y(2.1), 56, 70, hex("#fffdf6")).frame(X(2.86), Y(2.1), 56, 70, hex("#b8a888"));
   text(p, "s8", "時間割", X(2.86) + 28, Y(2.1) + 3, hex("#c8404a"), { align: "center" });
@@ -125,11 +136,51 @@ function room(): World {
   w.paste(bunch, ...at(vx - 0.22, 1.66, Z - 0.7), Z - 0.7, {}, { noOutline: true });
   for (const [i, c] of ramp("#d8584a", "#4a86b8", "#f0c050").entries()) w.box(1.86, 1.06 + i * 0.045, Z - 0.8, 0.3 - i * 0.03, 0.042, 0.22, { front: { color: c }, top: { color: mul(c, 1.2) }, side: { color: hex("#f6f0e0") } });
 
+  // the back corner: shelves with bags, and what the class keeps on them
+  const put = (img: Px, x: number, y: number, z: number, noShadow = false) => { const [a, b] = at(x, y, z); w.paste(img, Math.round(a) - (img.w >> 1), Math.round(b) - img.h, z, {}, { noOutline: true, noShadow }); };
+  w.box(-2.68, 0.92, Z - 0.42, 0.72, 0.92, 0.4, { front: { img: P.lockers(86, 104, 5, hex("#c08a54")) }, top: { color: hex("#dcb074") }, side: { color: hex("#a87c48") } });
+  put(P.globe(), -2.52, 0.92, Z - 0.3); put(P.trophy(), -2.2, 0.92, Z - 0.3); put(P.bookPile(3, 8, 26), -2.04, 0.92, Z - 0.34);
+  // pots along the windows, a fish bowl and small treasures
+  for (const [z, seed, pot, bloom] of [[6.1, 3, "#c2663c", "#ffd84a"], [5.5, 8, "#5a8ab0", ""], [4.5, 11, "#e0d4c0", "#ff8ab0"], [3.9, 15, "#c2663c", ""]] as const) put(potted(seed, hex(pot), Math.round(120 / z), Math.round(170 / z), bloom ? hex(bloom) : undefined), LEFT + 0.1, 0.95, z);
+  const bowl = new Px(26, 22).ellipse(13, 12, 12, 10, (x, y) => (y < 7 ? hex("#e4f4fc") : mix(hex("#8ad0ec"), hex("#4a9cc8"), (y - 7) / 15))).rect(6, 1, 14, 2, hex("#ffffff")).ellipse(10, 13, 3, 1.8, hex("#ff7a3a")).poly([[13, 13], [17, 10], [17, 16]], hex("#ff9a5a")).ellipse(17, 17, 2, 1.2, hex("#e84a3a")).rect(5, 19, 16, 2, hex("#e8d8a8")).rect(5, 6, 2, 6, hex("#ffffff"));
+  put(bowl, LEFT + 0.12, 0.95, 5.0);
+  // paper flags and strings of cranes left over from the school fair
+  const flags = P.pennants(420, 15, 0);
+  w.paste(flags, 300, 94, 5.3, {}, { noShadow: true });
+  for (const [x, n, s] of [[318, 4, 3], [330, 3, 6], [728, 4, 9], [742, 3, 12]] as const) w.paste(P.cranes(n, s), x, 96, 5.6, {}, { noShadow: true });
+  // the teacher's corner: mug, pointer, attendance book
+  put(cup(hex("#fffaf0"), hex("#d8584a"), 4), 2.42, 1.02, Z - 0.8);
+  w.box(2.2, 1.05, Z - 0.86, 0.02, 0.03, 0.02, { front: { color: hex("#3a3a4e") } });
+  // bin, broom and bucket under the board
+  const bin = new Px(26, 30).poly([[1, 3], [25, 3], [22, 30], [4, 30]], (x, y) => mul(hex("#5a9ab0"), (x % 4 === 0 ? 0.76 : 1) * (y < 6 ? 1.2 : 1))).poly([[5, 3], [9, -2], [14, 3]], hex("#ffffff")).poly([[13, 3], [18, 0], [21, 3]], hex("#f0e0b0"));
+  put(bin, 3.35, 0, Z - 0.5); put(bin, -1.72, 0, Z - 0.6);
+  const broom = new Px(16, 92).rect(7, 0, 2, 70, hex("#d8a45a")).poly([[4, 68], [12, 68], [15, 91], [1, 91]], (x) => mul(hex("#c8903c"), x % 3 ? 1 : 0.7)).rect(4, 70, 8, 2, hex("#d8404a"));
+  put(broom, 3.6, 0, Z - 0.2);
+
+  // what is lying on the desks: seen from above on the wood, and standing on it
+  const flat = (x: number, z: number, wd: number, d: number, img: Px) => w.floor(x - wd / 2, 0.733, z - d / 2, wd, d, { img }, { noOutline: true });
+  const notes2 = (c: string, seed: number) => { const p = new Px(60, 40).rect(0, 0, 60, 40, hex("#fffdf6")).rect(29, 0, 2, 40, hex("#c8c0b4")).rect(0, 0, 60, 1, hex(c)).rect(0, 39, 60, 1, hex(c)); const q = rng(seed); for (let y = 5; y < 37; y += 4) for (const a of [4, 34]) if (q.chance(0.85)) p.rect(a, y, q.int(8, 21), 2, q.chance(0.16) ? hex("#e8606a") : hex("#8a92b0")); if (seed % 2) p.rect(36, 18, 18, 14, hex("#cfe8f6")).ellipse(45, 25, 5, 5, hex("#f08a6a")); return p; };
+  const sketch = new Px(60, 44).rect(0, 0, 60, 44, hex("#fffdf6")).rect(4, 4, 52, 24, hex("#9ad8ff")).rect(4, 24, 52, 14, hex("#8ad08a")).ellipse(44, 12, 6, 6, hex("#ffd84a")).ellipse(20, 20, 9, 8, hex("#ff9fc4")).rect(19, 24, 3, 10, hex("#8a5a3a"));
+  const cloth = new Px(60, 44).rect(0, 0, 60, 44, (x, y) => ((x >> 3) + (y >> 3)) % 2 ? hex("#e8606a") : hex("#fff0ec"));
+  flat(0.24, 3.06, 0.3, 0.22, notes2("#4a86d8", 5)); flat(-2.1, 3.08, 0.3, 0.22, notes2("#5aa86a", 8)); flat(1.2, 4.28, 0.3, 0.22, notes2("#e8a03a", 3)); flat(1.36, 3.08, 0.34, 0.26, sketch); flat(0.1, 2.02, 0.36, 0.28, cloth); flat(-1.05, 2.04, 0.34, 0.24, notes2("#d8584a", 7)); flat(-2.2, 4.3, 0.3, 0.22, sketch); flat(-1.05, 5.04, 0.3, 0.22, notes2("#4a86d8", 4)); flat(2.5, 4.28, 0.3, 0.22, notes2("#8a6ab0", 6));
+  const bottle = (c: string, k = 1) => new Px(Math.round(12 * k), Math.round(36 * k)).each(() => undefined).rect(0, 8 * k, 12 * k, 28 * k, (x) => mul(hex(c), x < 3 * k ? 1.3 : x > 9 * k ? 0.7 : 1)).rect(2 * k, 2 * k, 8 * k, 6 * k, hex("#f4f4f4")).rect(1 * k, 18 * k, 10 * k, 5 * k, hex("#ffffff"));
+  const pencils = new Px(34, 12).round(0, 2, 34, 9, 4, (_, y) => mul(hex("#f0b83c"), y < 5 ? 1.2 : 0.95)).rect(3, 5, 28, 1, hex("#8a5a20")).rect(28, 5, 3, 3, hex("#fff6dc"));
+  const bento = new Px(46, 24).round(1, 6, 44, 17, 3, (x, y) => mul(hex("#3a6a9a"), y < 9 ? 1.25 : (x + y) % 9 < 2 ? 1.3 : 1)).poly([[14, 7], [23, 1], [32, 7], [23, 11]], hex("#5a90c0")).poly([[8, 5], [22, 4], [14, 9]], hex("#4a7aac"));
+  const cap = new Px(38, 20).ellipse(19, 11, 14, 9, hex("#f4e8c8")).ellipse(19, 14, 18, 4, hex("#e8d4a4")).rect(6, 10, 26, 3, hex("#e8505a"));
+  const paperCrane = (c: string) => new Px(22, 18).poly([[11, 14], [1, 3], [8, 16]], mul(hex(c), 0.8)).poly([[11, 14], [21, 2], [14, 16]], hex(c)).poly([[6, 14], [16, 14], [11, 18]], mul(hex(c), 0.65)).line(16, 14, 20, 9, hex(c));
+  put(bottle("#6ac0d8", 1), 0.42, 0.73, 3.12); put(pencils, 0.0, 0.73, 2.98); put(bottle("#ff9ab0", 0.8), 1.56, 0.73, 4.3); put(P.bookPile(4, 21, 36), -2.32, 0.73, 3.14); put(cap, 1.12, 0.73, 3.14); put(bento, -2.05, 0.73, 2.14); put(pencils, -0.8, 0.73, 2.12);
+  put(paperCrane("#ff8aa8"), 1.52, 0.73, 3.02); put(paperCrane("#6ab8e8"), 1.1, 0.73, 5.0); put(P.bookPile(3, 25, 24), 2.4, 0.73, 5.05); put(bottle("#8ad08a", 0.7), 0.34, 0.73, 5.05); put(paperCrane("#ffd84a"), -2.36, 0.73, 4.32);
+  // ball and sports bag in the aisle
+  const ball = new Px(32, 32).ellipse(16, 16, 15, 15, (x, y) => mul(hex("#e8803a"), 1.2 - Math.hypot(x - 11, y - 9) * 0.032)).rect(15, 1, 1, 30, hex("#6a3018")).rect(1, 15, 30, 1, hex("#6a3018")).path([[6, 4], [11, 15], [6, 27]] as Pt[], hex("#6a3018"), 1).path([[26, 4], [21, 15], [26, 27]] as Pt[], hex("#6a3018"), 1);
+  put(ball, 0.72, 0, 4.0);
+  const sports = new Px(62, 34).round(2, 10, 58, 23, 7, (x, y) => mul(hex("#d8484a"), y < 14 ? 1.25 : x > 48 ? 0.72 : 1)).path([[16, 12], [20, 2], [40, 2], [45, 12]], hex("#fff0e0"), 2).rect(12, 10, 3, 23, hex("#fff0e0")).rect(46, 10, 3, 23, hex("#fff0e0")).rect(22, 19, 17, 7, hex("#fff0e0"));
+  put(sports, -1.62, 0, 3.5);
+
   // desks in rows; hers is pushed back a little
   for (const [j, z] of [5.05, GIRL.z, 3.1, 2.05].entries())
     for (const [i, x] of [-2.15, GIRL.x, 0.15, 1.3, 2.45].entries()) {
       const hers = j === 1 && i === 1;
-      deskSet(w, x, z, j * 7 + i * 3 + 1, { out: hers ? 0.1 : hash2(i, j, 5) * 0.06, turn: (hash2(i, j, 8) - 0.5) * 0.05, chairOpt: hers ? { layer: "chair" } : undefined, things: hers ? 2 : hash2(i, j, 6) > 0.8 ? 1 : 0 });
+      deskSet(w, x, z, j * 7 + i * 3 + 1, { out: hers ? 0.1 : hash2(i, j, 5) * 0.06, turn: (hash2(i, j, 8) - 0.5) * 0.05, chair: !(j === 1 && i === 2), chairOpt: hers ? { layer: "chair" } : undefined, things: hers ? 2 : hash2(i, j, 6) > 0.8 ? 1 : 0 });
     }
   // she is drawn by the site; here she only throws a shadow
   const [gx, gy] = at(GIRL.x, 0.46, GIRL.z - 0.5);
@@ -208,6 +259,7 @@ export async function compose(q: Quality): Promise<SceneArt> {
   (["write", "dream", "stretch"] as const).forEach((pose) => art.frames(pose, [0, 1, 2, 3].map((f) => pupil(STUDENT, pose, f, LIGHT))));
   art.frames("cat", Array.from({ length: 8 }, (_, f) => sittingCat(hex("#3a2c38"), hex("#ffe2b8"), f)));
 
+  addFigures(art, (x, y) => (hash2(x, y, 9) > 0.92 ? hex("#c8dcd0") : hex("#fffdf2")));
   // chalk
   const white = hex("#fbfbf0");
   const chalked = (s: string) => bigText("s12", s, (x, y) => (hash2(x, y, 9) > 0.88 ? hex("#b8ccc0") : hash2(x >> 1, y, 4) > 0.9 ? hex("#d8e4da") : white), { gap: 1 });

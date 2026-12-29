@@ -81,7 +81,7 @@ const site: SiteText = {
     title: "Preguntas",
     items: [
       { q: "¿Es gratis?", a: "Sí. El temporizador, todo el sonido y cuatro escenas de cada mundo funcionan sin cuenta. La cuenta también es gratis, y añade los niveles y las otras dos escenas de cada mundo." },
-      { q: "¿Dónde está el reloj?", a: "Es pequeño a propósito, junto al botón que pone en marcha el temporizador. Mientras te concentras los controles se van y el tiempo espera en una esquina. Puedes verlo sin segundos u ocultarlo: la escena también te dice por dónde vas, con la lluvia, el sol o las flores." },
+      { q: "¿Dónde está el reloj?", a: "Dentro de la escena: en un letrero de neón, en la luna, en una pizarra. También está junto al botón que pone en marcha el temporizador, y en una esquina mientras los controles están ocultos. Puedes verlo sin segundos u ocultarlo en todas partes: la arena del reloj con el tomate te sigue diciendo por dónde vas." },
       { q: "¿Puedo ver cuánto he trabajado?", a: "Sí. Las estadísticas muestran tu tiempo de concentración de hoy, de esta semana, de este mes y de este año, con cuenta o sin ella." },
       { q: "¿Y si cierro la pestaña?", a: "Tu sesión conserva su sitio. El tiempo se mide con el reloj de tu dispositivo, así que al volver ves lo que queda de verdad. Las campanas solo pueden sonar con la página abierta." },
       { q: "¿Puedo cambiar la duración de las sesiones?", a: "Sí, de 1 minuto a 3 horas. Hay ritmos preparados de 25/5, 50/10 y 90/15 minutos, y tú eliges cuántas sesiones hay antes de un descanso largo." },

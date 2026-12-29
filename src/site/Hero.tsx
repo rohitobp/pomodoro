@@ -7,6 +7,7 @@ import { art, scenesOf } from "@/content/scenes";
 import { WORLDS, type World } from "@/content/worlds";
 import type { TimerSignal } from "@/engine/types";
 import { type Locale, href } from "@/i18n";
+import { clockText } from "@/timer/core";
 import { signal as real, timer } from "@/timer/service";
 import { Tomato } from "@/ui/Tomato";
 import { Scene } from "./Scene";
@@ -28,7 +29,7 @@ export function Hero({ locale, names, title, text, pick, script }: Props) {
     if (timer.get().run !== "idle") return real();
     born.current ||= Date.now();
     const gone = (Date.now() - born.current) % 1_500_000;
-    return { phase: "focus", state: "running", progress: gone / 1_500_000, done: 0 };
+    return { phase: "focus", state: "running", progress: gone / 1_500_000, done: 0, clock: clockText(1_500_000 - gone) };
   }, []);
 
   // fetch the other two scenes once the page is quiet, so that the change is immediate

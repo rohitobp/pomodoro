@@ -1,4 +1,5 @@
 import type { Batch } from "@/engine/batch";
+import { clock, hourglass } from "@/engine/brand";
 import { baked, clamp01, drift, flame, halos, mixN, neonFlicker, passing, phaseMark, ramp, steam } from "@/engine/effects";
 import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/tokyo/lantern-house.json";
@@ -17,6 +18,8 @@ const scene: SceneModule = {
   look: { x: 412, y: 254 },
   lookTall: { x: 400, y: 268 },
   create(b: Batch): LiveScene {
+    // on the terrace, against the sky
+    const glass = hourglass(b, "large", [[468, 201]]);
     return {
       draw(c) {
         const { t, timer, rest, arc } = c;
@@ -53,14 +56,17 @@ const scene: SceneModule = {
         // the sign
         const cx = SIGN.x + SIGN.mid;
         b.sprite(phaseMark(c), cx - 36, SIGN.y + SIGN.h - 11, { a: 0.55 + 0.45 * sign });
-        const nx = Math.round(cx - (b.meta.frames.name?.[2] ?? 0) / 2);
-        b.sprite("nameGlow", nx, SIGN.y + 5, { add: true, a: sign });
-        b.sprite("name", nx, SIGN.y + 5, { a: 0.42 + 0.58 * sign });
+        if (timer.clock) b.sprite("timeGlow", cx - 48, SIGN.y + 23 - 28, { add: true, a: sign });
+        if (!clock(b, c, cx, SIGN.y + 14, { gap: 0, a: 0.5 + 0.5 * sign })) {
+          const nx = Math.round(cx - b.meta.frames.name[2] / 2);
+          b.sprite("nameGlow", nx, SIGN.y + 5, { add: true, a: sign });
+          b.sprite("name", nx, SIGN.y + 5, { a: 0.42 + 0.58 * sign });
+        }
 
         // people: one at the books all session, company when it is time to eat
         const eat = Math.floor(t * 1.6);
         steam(b, c, { x: 434, y: 306, n: 5, rise: 26, life: 3.4, a: 0.34, drift: 5 });
-        b.sprite(`cook${timer.state === "running" || rest ? Math.floor(t * 3.2) % 4 : 0}`, 385, 295);
+        b.sprite(`cook${timer.state !== "idle" || rest ? Math.floor(t * 3.2) % 4 : 0}`, 385, 295);
         for (let i = 0; i < Math.min(8, timer.done); i++) b.sprite("bowlBlue", 476, 320 - i * 3);
         b.sprite(rest > 0.5 ? `eatA${[0, 1, 2, 3, 0, 0, 0][eat % 7]}` : `read${Math.floor(t * 1.4) % 5 ? 0 : 1}`, 350, 157);
         const guests = ramp(0.15, 0.9, rest);
@@ -77,6 +83,7 @@ const scene: SceneModule = {
         }
         b.sprite(`cat${[0, 1, 2, 3, 2, 1][Math.floor(t * 3) % 24] ?? 0}`, 366, 75);
 
+        glass(c, { tint: [0.9, 0.84, 0.94], glow: 0.45, shade: 0 });
         baked(b, "near", g);
         for (let i = 0; i < LAMPS; i++) {
           const x = 304 + i * 16.4 + Math.round(Math.sin(t * 0.8 + i * 0.6) * 0.8);

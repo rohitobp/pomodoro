@@ -1,11 +1,16 @@
 import * as A from "../lib/actors";
 import { SceneArt, addBaked } from "../lib/atlas";
 import { bake } from "../lib/bake";
+import { puffs } from "../lib/bits";
+import { addFigures } from "../lib/brand";
+import * as K from "../lib/clutter";
 import { type RGB, bayer4, clamp, hex, mix, mul, ramp, smooth } from "../lib/color";
 import { breadShelves, rooftiles, stonework, sunlight } from "../lib/daylight";
-import { text } from "../lib/font";
+import { bigText, text, textWidth } from "../lib/font";
+import { potted, vine } from "../lib/house";
 import * as N from "../lib/nature";
 import { fbm, hash2, rng } from "../lib/noise";
+import { pennants } from "../lib/props";
 import { type Pt, Px } from "../lib/px";
 import { type Light, Relief } from "../lib/relief";
 import { type Quality, World } from "../lib/rt";
@@ -67,6 +72,64 @@ function bicycle(): Px {
   return p;
 }
 
+/** Round sign on an iron arm: a loaf. */
+function loafSign(): Px {
+  const p = new Px(34, 36), iron = hex("#3a3f52");
+  p.rect(0, 2, 30, 2, iron).path([[1, 14], [6, 12], [10, 5]], iron, 1).rect(12, 4, 1, 4, iron).rect(24, 4, 1, 4, iron);
+  p.ellipse(18, 21, 14, 14, RED).ellipse(18, 21, 12.4, 12.4, CREAM);
+  p.ellipse(18, 16, 8, 5, hex("#c9803a")).ellipse(18, 15.2, 7, 3.8, hex("#e8aa5a"));
+  for (const x of [13, 17, 21]) p.line(x, 13, x + 2, 17, hex("#fbe0a8"));
+  return text(p, "s8", "パン", 18, 22, hex("#7a3a24"), { align: "center", gap: 0 });
+}
+
+/** Sunflowers that look over the hedge. */
+function sunflowers(seed: number): Px {
+  const w = 74, h = 104, p = new Px(w, h), r = rng(seed), g = ramp("#2f7a3c", "#479a48", "#6ab858");
+  const heads: [number, number, number][] = [[14, 24, 9], [36, 13, 11], [58, 30, 10], [26, 46, 8], [50, 54, 8]];
+  for (const [x, y] of heads) {
+    p.taper([[x, y], [x + r.range(-3, 3), y + 30], [x + r.range(-4, 4), h]], 3, 3, g[0]);
+    for (let k = 0; k < 6; k++) { const ly = y + 14 + k * 11, s = k % 2 ? 1 : -1; if (ly < h - 6) p.poly([[x, ly], [x + s * 5, ly - 5], [x + s * 13, ly - 2], [x + s * 7, ly + 4]], (_, b) => g[b < ly - 1 ? 2 : 1]); }
+  }
+  for (const [x, y, s] of heads) {
+    for (let k = 0; k < 18; k++) { const a = (k / 18) * Math.PI * 2; p.line(x + Math.cos(a) * s * 0.4, y + Math.sin(a) * s * 0.4, x + Math.cos(a) * s, y + Math.sin(a) * s, k % 2 ? hex("#ffd02f") : hex("#f7a81e"), 2); }
+    p.ellipse(x, y, s * 0.5, s * 0.5, hex("#5a3218")).ellipse(x - 0.5, y - 0.5, s * 0.3, s * 0.3, (a, b) => ((a + b) % 2 ? hex("#8a5426") : hex("#6a3e1c")));
+  }
+  return p;
+}
+
+/** Surfboard that leans on the wall. */
+const surfboard = (a: RGB, b: RGB): Px => { const p = new Px(16, 74); return p.ellipse(8, 37, 7.4, 36.6, (x, y) => mul(x === 8 ? hex("#ffffff") : y > 46 && y < 58 ? b : y > 60 && y < 64 ? b : a, x < 4 ? 1.08 : x > 11 ? 0.82 : 1)).rect(7, 68, 2, 4, hex("#3a4458")); };
+
+/** Bench with a bag of bread on it. */
+function bench(): Px {
+  const p = new Px(56, 34), wood = hex("#b8763f"), iron = hex("#3a4458");
+  for (const y of [2, 8]) p.rect(2, y, 52, 4, (_, b) => mul(wood, b === y ? 1.25 : 0.95));
+  p.rect(0, 17, 56, 4, (_, b) => mul(wood, b === 17 ? 1.3 : 0.9));
+  for (const x of [5, 48]) p.rect(x, 4, 2, 29, iron).rect(x - 3, 32, 8, 2, iron);
+  p.poly([[32, 17], [31, 6], [44, 6], [45, 17]], (x) => mul(hex("#d8b07a"), x < 34 ? 1.12 : 0.96)).rect(35, 10, 7, 4, RED);
+  for (const [x, l] of [[34, 7], [38, 9], [41, 6]] as const) p.line(x, 6, x + 2, 6 - l, hex("#c9803a"), 2).set(x + 1, 6 - l + 2, hex("#fbe0a8"));
+  return p.ellipse(15, 13, 6, 4.4, hex("#4a90b8")).ellipse(14, 12, 4, 2.6, hex("#7ab8d8"));
+}
+
+/** Milk cans and a crate of oranges. */
+function delivery(): Px {
+  const p = new Px(44, 30), tin = hex("#b8c4cc");
+  for (const x of [0, 13]) p.rect(x, 9, 11, 20, (a) => mul(tin, a < x + 3 ? 1.2 : a > x + 8 ? 0.7 : 0.98)).rect(x + 2, 4, 7, 5, mul(tin, 0.85)).rect(x + 1, 2, 9, 2, mul(tin, 1.15)).rect(x, 13, 11, 1, mul(tin, 0.7)).rect(x + 3, 17, 5, 5, hex("#3f8fb8"));
+  p.rect(26, 17, 18, 12, (x, y) => mul(hex("#b8803f"), y % 4 === 0 ? 0.62 : x === 26 ? 1.2 : 1));
+  for (const [x, y] of [[29, 15], [34, 14], [39, 15], [32, 11], [37, 11]] as const) p.ellipse(x, y, 2.8, 2.6, hex("#f08a2c")).set(x - 1, y - 1, hex("#ffc87a"));
+  return p;
+}
+
+/** Glass floats and a ring from the harbour, tied to the rail. */
+function floats(): Px {
+  const p = new Px(66, 34);
+  p.ellipse(16, 17, 14, 14, hex("#f4f0e8"));
+  for (let a = 0; a < 4; a++) { const t = a * Math.PI * 0.5 + 0.5; p.ellipse(16 + Math.cos(t) * 10.6, 17 + Math.sin(t) * 10.6, 4.6, 4.6, RED); }
+  p.each((x, y) => { const d = Math.hypot(x + 0.5 - 16, y + 0.5 - 17); if (d < 7 || (d > 14 && x < 31)) p.erase(x, y); });
+  for (const [x, y, c] of [[40, 14, "#3fa8a0"], [53, 18, "#e8a03a"], [46, 26, "#3f7fc0"]] as const) p.ellipse(x, y, 6.6, 6.6, hex(c)).ellipse(x - 2, y - 2, 2, 1.6, hex("#ffffff")).line(x - 5, y - 4, x + 5, y + 4, hex("#e8dcc0")).line(x + 5, y - 4, x - 5, y + 4, hex("#e8dcc0"));
+  return p.rect(39, 0, 1, 8, hex("#e8dcc0")).rect(52, 0, 1, 12, hex("#e8dcc0")).rect(46, 0, 1, 20, hex("#e8dcc0"));
+}
+
 function bakery(): S.Painted {
   // 325 x 202 px, 35 px per metre; the street corner is its right edge
   const w = 325;
@@ -105,6 +168,19 @@ function bakery(): S.Painted {
   const open = new Px(22, 13).rect(0, 0, 22, 13, CREAM).frame(0, 0, 22, 13, wood);
   text(open, "s8", "営業", 11, 3, RED, { align: "center", gap: 1 });
   wall.add(open, 281, 128);
+  // what hangs in the window, on the glass and around the door
+  for (const [s, x, y, c] of [["あんぱん", 143, 124, "#fffaf0"], ["食パン", 184, 124, "#ffe9a0"], ["メロンパン", 224, 124, "#fffaf0"]] as const) wall.add(K.plate(s, hex(c), hex("#8a3424"), { pad: 1 }).crop(0, 0, 36, 10), x, y);
+  wall.img.blit(K.stickers(new Px(30, 10), 0, 0, 30, 10, 4, 8), 142, 166);
+  const wreath = new Px(19, 19);
+  for (let a = 0; a < 26; a++) { const t = (a / 26) * Math.PI * 2; wreath.ellipse(9.5 + Math.cos(t) * 6.6, 9.5 + Math.sin(t) * 6.6, 2, 2, a % 5 === 0 ? hex("#ff8fa0") : a % 2 ? hex("#4f9a4a") : hex("#7ab85a")); }
+  wall.add(wreath, 283, 142);
+  // lamps over the name, small flags, a meter with its pipe, ivy and a cat in the window upstairs
+  for (const x of [166, 224, 282]) { wall.rect(x, 80, 1, 6, hex("#3a3f52")); wall.rect(x - 3, 85, 8, 3, hex("#3a6f9a")); wall.rect(x - 1, 88, 4, 1, hex("#fff2b0")); }
+  wall.img.blit(pennants(206, 8, 0), 100, 6);
+  wall.add(K.gasMeter(), 114, 152, { shadow: 2 });
+  wall.img.blit(K.pipe(new Px(8, 80), [[4, 0], [4, 80]], hex("#c8b48e"), 2), 119, 74);
+  wall.img.blit(vine(34, 84, 21, { strands: 7, min: 0.35, bloom: hex("#ff9fc8") }), 296, 8).blit(vine(30, 60, 23, { strands: 6, min: 0.3, bloom: hex("#ff9fc8") }), 122, 8);
+  wall.rect(262, 52, 9, 11, hex("#f0a050")).rect(262, 49, 3, 4, hex("#f0a050")).rect(268, 49, 3, 4, hex("#f0a050")).rect(264, 55, 1, 2, hex("#2a2028")).rect(268, 55, 1, 2, hex("#2a2028"));
   // letterbox, lamp and meter
   wall.rect(116, 132, 12, 16, RED).rect(118, 136, 8, 2, hex("#5a1418"));
   return wall.painted;
@@ -136,6 +212,17 @@ export function world(): World {
   corner.rect(0, 10 * ppm - 1, 1, 1, hex("#ffffff"));
   corner.rect(0, 1.25 * ppm, 10.2 * ppm, 4, line);
   corner.rect(10.4 * ppm, 0.2 * ppm, 5.4 * ppm, 12, line);
+  // the word every street corner has, an iron cover, a drain, and what the children drew
+  const stop = new Px(150, 48);
+  [..."とまれ"].forEach((ch, i) => stop.blit(bigText("s12", ch, hex("#f4f1ea"), { times: 2, pad: 0 }), 2 + i * 52, 0));
+  corner.rect(11.4 * ppm, 2.1 * ppm, 150, 96, (x, y) => { const [u, v] = [x - Math.round(11.4 * ppm), Math.floor((y - Math.round(2.1 * ppm)) / 2)]; return stop.alpha(u, v) && fbm(x / 5, y / 5, 3, 12) > 0.36 ? hex("#f4f1ea") : null; });
+  K.manhole(corner, 9.6 * ppm, 3.4 * ppm, 13);
+  K.grate(corner, 6.6 * ppm, 1.05 * ppm, 34, 9);
+  K.grate(corner, 15.8 * ppm, 3 * ppm, 9, 40);
+  for (const [i, c] of ["#ffb8d0", "#fff0a0", "#a8e0ff", "#ffb8d0", "#c8f0a8"].entries()) corner.frame((7.1 + (i % 2) * 0.3) * ppm, (3.1 + i * 0.72) * ppm, 22, 20, hex(c), 2);
+  corner.ellipse(12.4 * ppm, 5.7 * ppm, 13, 13, hex("#ffe07a")).ellipse(12.4 * ppm, 5.7 * ppm, 11, 11, hex("#b8b1a8"));
+  for (let a = 0; a < 8; a++) corner.line(12.4 * ppm + Math.cos(a * 0.785) * 16, 5.7 * ppm + Math.sin(a * 0.785) * 16, 12.4 * ppm + Math.cos(a * 0.785) * 22, 5.7 * ppm + Math.sin(a * 0.785) * 22, hex("#ffe07a"), 2);
+  for (let i = 0; i < 9; i++) { const c = rng(60 + i), x = c.range(3, 22) * ppm, y = c.range(1.6, 8) * ppm; corner.path([[x, y], [x + c.range(6, 20), y + c.range(-8, 8)], [x + c.range(20, 44), y + c.range(-12, 12)]], hex("#8f8a84"), 1); }
   w.floor(-13, 0, 2.2, 26, 9.8, { img: corner }, { noOutline: true });
   const drop = (z: number) => -(z - Z) * 0.1;
   const lane = asphalt(6.2 * ppm, 14 * ppm, 6);
@@ -155,6 +242,11 @@ export function world(): World {
   w.side(x1, top, Z, 17.4, top + 2, 1, { img: (() => { const s = new S.Wall(S.plaster(170, 210, CREAM, 15, { stain: 0.5 })); s.rect(0, 0, 170, 6, hex("#e9d5b0")).rect(0, 78, 170, 4, hex("#ead7b4")); for (const x of [30, 100]) s.rect(x, 22, 30, 44, hex("#fffaf0")).rect(x + 2, 24, 26, 40, hex("#5f9ec6")).rect(x + 14, 24, 2, 40, hex("#fffaf0")); s.add(S.acUnit(30, 22, hex("#d8dcd8")), 60, 118, { shadow: 3 }).add(S.poster(24, 34, 12, ["海"]), 110, 112); return s.img; })() });
   w.floor(-13, top, Z, x1 + 13, 5.4, { color: hex("#d8c39c") });
   w.box(-12, top + 0.5, Z + 1, 2.4, 0.5, 2, { front: { color: hex("#d8c39c") } });
+  // on the roof: the chimney of the oven, an aerial, a tank and someone's garden
+  w.box(px(112), top + 1, Z + 0.7, 0.7, 1, 0.7, { front: { img: S.brick(22, 32, ramp("#a85a3c", "#c27448", "#cf8354"), 4, 8, 4) }, side: { img: S.brick(22, 32, ramp("#a85a3c", "#c27448"), 5, 8, 4) }, top: { color: hex("#5a4238") } });
+  w.paste(K.aerial(36, hex("#6a7488")), 246, 148, Z + 0.6);
+  w.paste(K.tank(34, 38, hex("#c8d4dc")), 176, 146, Z + 1.4);
+  for (const [x, s, c, bloom] of [[214, 3, "#c2663c", "#ff8fa0"], [230, 6, "#4a8fb8", "#ffd86a"], [150, 9, "#c2663c", "#fff0f0"]] as const) w.paste(potted(s, hex(c), 18, 22, hex(bloom)), x, 161, Z + 0.3);
   // striped awning over the window and the door
   const aw = { x0: px(94), x1: px(286), y: 2.72, z: 10.75, low: 2.26 };
   w.quad([aw.x0, aw.y, Z - 0.02], [aw.x1 - aw.x0, 0, 0], [0, aw.low - aw.y, aw.z - Z], { img: awningCloth(200, 30, 10, false) });
@@ -170,6 +262,13 @@ export function world(): World {
   w.paste(board, 232, 354, 11.2);
   w.paste(hydrangea(58, 46, 5, ramp("#6f8cf0", "#8a7af0", "#a9b8ff"), 6), 92, 342, 11.3, { flat: true });
   w.box(px(94, 11.3), 0.62, 11.25, 1.5, 0.5, 0.45, { front: { img: S.brick(53, 18, ramp("#b0643e", "#c27448", "#cf8354"), 3, 9, 4) } });
+
+  // more of what the shop has put outside
+  w.paste(loafSign(), 283, 222, 11.7);
+  w.paste(bench(), 194, 351, 11.8);
+  w.paste(delivery(), 262, 360, 11.05);
+  w.paste(potted(31, hex("#c2663c"), 24, 34, hex("#ff8fa0")), 278, 340, 11.75);
+  w.paste(K.crates(1, hex("#3f8fb8"), 3).crop(0, 9, 24, 14), 336, 378, 10.9);
 
   // ── right-hand side: a low wall with a rail, gardens and roofs further down ──
   const wallTone = ramp("#b8ac98", "#c8bda8", "#d6cbb6");
@@ -191,6 +290,12 @@ export function world(): World {
   w.paste(hydrangea(150, 66, 11, ramp("#5f86f0", "#7f9cff", "#b07af0", "#f08ac0"), 8), 566, 334, 9.3, { flat: true });
   w.paste(hydrangea(170, 78, 12, ramp("#f08ac0", "#ff9fc8", "#b07af0", "#7f9cff"), 9), 660, 338, 8.1, { flat: true });
   w.paste(hydrangea(84, 38, 13, ramp("#6f8cf0", "#a9b8ff", "#b07af0"), 5), 468, 336, 15.5, { flat: true });
+  w.paste(sunflowers(4), 648, 268, 8.5, { flat: true });
+  w.paste(sunflowers(9), 596, 270, 10.2, { flat: true });
+  // boards that dry in the sun, a ring and glass floats on the rail
+  w.paste(surfboard(hex("#ffd84a"), hex("#e8584a")), 496, 334, 9.5);
+  w.paste(surfboard(hex("#7ad0d8"), hex("#ffffff")), 483, 330, 9.9);
+  w.paste(floats(), 640, 379, 5.6);
   // roofs of the houses below
   const roof = (x: number, y: number, z: number, wd: number, d: number, c: RGB, seed: number, wall: RGB) => {
     const m = { img: rooftiles(Math.round(wd * 22), Math.round(d * 13), c, seed) };
@@ -222,6 +327,15 @@ export function world(): World {
   for (const y of [7.7, 6.9]) w.front(ux - 1.1, y, zu - 0.14, 2.2, 0.12, { color: hex("#8a8078") });
   w.pole(ux + 0.4, zu, 0.26, 5.3, 6.3, { color: hex("#c9ccd0") });
   w.front(ux - 0.17, 3.2, zu - 0.15, 0.34, 0.8, { img: S.poster(13, 31, 41) });
+  // everything a pole ends up with: insulators, boxes, a lamp and the way to the beach
+  const cap = new Px(5, 9).rect(1, 0, 3, 8, hex("#f4f0e8")).rect(0, 3, 5, 2, hex("#d8d0c4")).rect(2, 8, 1, 1, hex("#5a544e"));
+  for (const y of [84, 115]) for (const x of [518, 530, 542, 570, 582, 594]) w.paste(cap, x, y, zu - 0.2);
+  w.paste(K.fuseBox(17, 26, hex("#c0c4c4")), 548, 240, zu - 0.3);
+  const lamp = new Px(40, 18).path([[39, 16], [30, 4], [14, 4]], hex("#8a8078"), 2).poly([[2, 5], [16, 2], [18, 8], [4, 9]], hex("#5f9ec6")).rect(4, 9, 13, 2, hex("#fff6d8"));
+  w.paste(lamp, 515, 196, zu - 0.2);
+  const way = new Px(58, 17).poly([[0, 8], [9, 0], [58, 0], [58, 17], [9, 17]], hex("#2f86b8")).poly([[2, 8], [10, 2], [56, 2], [56, 15], [10, 15]], hex("#3f9ad0"));
+  w.paste(text(way, "s10", "海水浴場", 13, 3, hex("#ffffff"), { gap: 1 }), 499, 262, zu - 0.35);
+  w.paste(K.plate("ねこ注意", hex("#ffd84a"), hex("#3a2a2a"), { vertical: true }), 551, 330, zu - 0.35);
 
   // ── a tree over our heads that only shows as light and shade on the ground ──
   const r = rng(8);
@@ -248,6 +362,12 @@ function sea(): { img: Px; glitter: Px } {
   // foam on the beach
   img.rect(0, h - 14, W, 14, (x, y) => { const e = h - 9 + Math.sin(x / 23) * 1.6 + Math.sin(x / 9) * 0.8; return y > e ? mul(hex("#f0dcb0"), 0.96 + hash2(x, y) * 0.06) : y > e - 2.4 ? hex("#ffffff") : null; });
   glitter.rect(0, 0, W, 74, (x, y) => { const k = smooth(330, 40, Math.abs(x - 560)) * (0.35 + 0.65 * smooth(0, 20, y)); return hash2(x >> 1, y, 5) < 0.2 * k ? [255, 252, 232] : null; });
+  // a red gate that stands in the water, buoys and fishing boats
+  const g = hex("#d8482f"), x0 = 418;
+  img.rect(x0 - 11, 1, 23, 2, g).rect(x0 - 13, 0, 27, 1, hex("#3a3440")).rect(x0 - 8, 5, 17, 1, g).rect(x0 - 7, 2, 2, 13, g).rect(x0 + 6, 2, 2, 13, g).rect(x0 - 8, 15, 17, 1, hex("#e8f6ff"));
+  for (const [x, y] of [[508, 24], [530, 27], [552, 25], [574, 28], [598, 26]] as const) img.rect(x, y, 3, 3, hex("#ff7a3a")).rect(x - 1, y + 3, 5, 1, hex("#d8f0fc"));
+  const boat = (x: number, y: number, c: string) => img.poly([[x, y], [x + 26, y], [x + 22, y + 6], [x + 4, y + 6]], hex("#ffffff")).rect(x + 2, y + 3, 21, 1, hex(c)).rect(x + 8, y - 6, 9, 6, hex("#e8f0f4")).rect(x + 10, y - 4, 5, 2, hex("#3f6f92")).rect(x + 20, y - 12, 1, 12, hex("#5a6478")).line(x + 20, y - 12, x + 26, y - 1, hex("#8a96a8")).rect(x + 1, y + 6, 24, 1, hex("#dff4ff"));
+  boat(446, 22, "#2f86b8"); boat(690, 14, "#e8584a"); boat(368, 16, "#4aa87a");
   return { img, glitter };
 }
 
@@ -365,6 +485,26 @@ export async function compose(q: Quality): Promise<SceneArt> {
   art.add("bow", bow, { trim: false });
 
   art.add("train", coastTrain(), { trim: false });
+
+  // an advert in the sky: a tomato full of gas that carries the time left
+  const bt = new Px(62, 58), rt = ramp("#8a1f22", "#b82c28", "#de4230", "#f2654a", "#ff9a7a"), gt = ramp("#2f6a34", "#4f9a44", "#7ac25a");
+  bt.ellipse(31, 32, 28, 23.6, (x, y) => { const [u, v] = [(x - 31) / 28, (y - 32) / 23.6], rib = Math.abs(Math.sin(Math.asin(clamp(u / Math.sqrt(Math.max(0.05, 1 - v * v)), -1, 1)) * 3.2)); return rt[clamp(Math.floor(2.5 - v * 1.5 + u * 0.9 + (rib < 0.14 ? -0.9 : 0) + (bayer4(x, y) - 0.5) * 0.8), 0, 4)]; });
+  bt.ellipse(41, 19, 6, 4, hex("#ffd0b8")).ellipse(42, 18, 3, 2, hex("#ffffff"));
+  for (const [a, b] of [[-19, 7], [-9, 11], [2, 12], [12, 10], [20, 5]] as const) bt.poly([[27, 8], [35, 8], [31 + a, 9 + b]], (x) => gt[x < 31 + a / 2 ? 1 : 0]);
+  bt.taper([[31, 11], [31, 4], [35, 0]], 5, 3, gt[2]);
+  art.add("balloon", bt.outline(hex("#5a1420")), { trim: false });
+  const panel = new Px(92, 42).rect(0, 0, 92, 42, hex("#c8383a")).rect(2, 2, 88, 38, hex("#fffaf0")).rect(2, 27, 88, 13, hex("#ffe9b8"));
+  for (const x of [5, 85]) panel.rect(x, 4, 2, 2, hex("#c8a878"));
+  art.add("panel", panel.outline(hex("#5a1420")), { trim: false });
+  addFigures(art, (_, y) => (y < 9 ? hex("#2f6fc0") : hex("#23508f")));
+  const mark = (jp: string, en: string, c: RGB) => { const p = new Px(88, 14), n = textWidth("s10", jp, 2), x = (p.w - n - 6 - textWidth("s10", en, 1)) >> 1; text(p, "s10", jp, x, 0, c, { gap: 2 }); return text(p, "s10", en, x + n + 6, 0, c, { gap: 1 }); };
+  art.add("phaseFocus", mark("集中", "FOCUS", RED), { trim: false }).add("phaseShort", mark("休憩", "BREAK", hex("#1f8a6a")), { trim: false }).add("phaseLong", mark("休息", "REST", hex("#5a5ac0")), { trim: false });
+  art.add("name", bigText("s12", "うみねこ", hex("#2f6fc0"), { gap: 0 }).crop(0, 0, 90, 22), { trim: false });
+  const kite = new Px(20, 54).poly([[10, 0], [19, 12], [10, 26], [1, 12]], (x, y) => (x < 10 === y < 12 ? hex("#ff6a5a") : hex("#ffd84a"))).rect(10, 0, 1, 26, hex("#7a4a3a"));
+  for (let y = 26; y < 52; y++) kite.set(10 + Math.round(Math.sin(y / 4) * 2), y, hex("#7a4a3a"));
+  for (const y of [32, 40, 48]) kite.rect(7 + Math.round(Math.sin(y / 4) * 2), y, 7, 2, hex("#3f8fb8"));
+  art.add("kite", kite, { trim: false });
+  art.frames("puff", puffs([255, 255, 255]));
   const [lx, ly] = at(-3.35, -1.4, 26);
   const [rx] = at(3.05, -1.4, 26);
   art.add("signalL", signal(false), { x: Math.round(lx) - 17, y: Math.round(ly) - 76, trim: false }).add("signalR", signal(true), { x: Math.round(rx) - 17, y: Math.round(ly) - 76, trim: false });

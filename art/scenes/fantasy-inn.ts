@@ -1,6 +1,7 @@
 import { black, elf } from "../figures/inn";
 import { SceneArt } from "../lib/atlas";
 import { puffs, spark } from "../lib/bits";
+import { addCutFigures } from "../lib/brand";
 import { type RGB, clamp, hex, mix, ramp, shade, smooth } from "../lib/color";
 import { Ink, type Stuff } from "../lib/ink";
 import { cells, fbm, hash2, rng, vnoise } from "../lib/noise";
@@ -152,5 +153,12 @@ export async function compose() {
   a.add("branch-grey", branch(false)).add("branch-open", branch(true));
   a.frames("dragon", dragon()).frames("puff", puffs([226, 226, 210]));
   a.add("lamp", glow(56, [255, 160, 70], 0.8, 7, 1.8), { trim: false }).add("spark", spark(), { trim: false });
+  // a board on two ropes, with the time left
+  const sign = new Px(60, 190), wood = ramp("#191510", "#3a2d1e", "#5e482d", "#87693f", "#b08f58");
+  for (const x of [9, 50]) sign.rect(x, 0, 2, 168, (px, y) => (((y >> 1) + px) % 3 ? hex("#7a6644") : hex("#3c301f")));
+  sign.round(0, 164, 60, 24, 2, (x, y) => shade(wood, 0.5 + (fbm(x / 26, y / 1.8, 3, 8) - 0.5) * 0.9 + (y < 166 ? 0.3 : y > 184 ? -0.3 : 0), x, y, 0.4)).rect(1, 175, 58, 1, wood[0]);
+  for (const x of [10, 51]) sign.rect(x - 1, 166, 3, 3, hex("#1a1512")).set(x, 167, hex("#d8b070"));
+  a.add("board", sign.outline(hex("#0c0a08")), { trim: false });
+  addCutFigures(a, (_, y) => (y < 7 ? hex("#fff0c0") : hex("#f0c878")), { outline: hex("#1c140c") });
   return a;
 }

@@ -24,6 +24,11 @@ export function frame(f: Framing, dw: number, dh: number, ui = 0): Placed {
   let s = Math.max(1, Math.round(dh / rows));
   while (s > 1 && dw / s < rows * 0.645) s--;
   while (dw / s > W - 20 || dh / s > H - 6) s++;
+  // small phones: come closer if what matters would otherwise be behind the panel at the end of the scene
+  const panel = (dw < 656 * ui ? 204 : dh < 480 * ui ? 94 : 116) * ui;
+  const behind = () => ui > 0 && (c[1] + c[3] - (H - 3 - dh / s)) * s > dh - panel;
+  while (behind() && dw / (s + 1) >= c[2] + 14) s++;
+  if (behind()) s = Math.max(s, dw / (c[2] + 14));
   // very tall and narrow: the zoom that reaches the bottom would cut it at the sides
   if (dw / s < c[2] + 14) s = fill;
   const w = Math.ceil(dw / s), h = Math.ceil(dh / s);
@@ -40,7 +45,7 @@ export function frame(f: Framing, dw: number, dh: number, ui = 0): Placed {
   const free = Math.max(4, Math.min(16, (h - c[3]) / 2));
   // the bar above, and the panel below, which is taller on phones and lower on phones held sideways
   const top = Math.max(free, (62 * ui) / s);
-  const foot = Math.max(free, ((dw < 656 * ui ? 204 : dh < 480 * ui ? 94 : 116) * ui) / s);
+  const foot = Math.max(free, panel / s);
   const y = Math.min(Math.max(ty - h / 2, c[1] + c[3] + foot - h), c[1] - top);
   return { scale: s, x: Math.round(Math.min(W - 10 - w, Math.max(10, x))), y: Math.round(Math.min(H - 3 - h, Math.max(3, y))), w, h };
 }

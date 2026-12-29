@@ -1,11 +1,14 @@
 import * as A from "../lib/actors";
 import { SceneArt } from "../lib/atlas";
 import { spark } from "../lib/bits";
-import { skyline, train } from "../lib/city";
+import { addFigures, haze, tomato } from "../lib/brand";
+import { mast, skyline, train } from "../lib/city";
+import * as K from "../lib/clutter";
 import { type RGB, bayer4, hex, mix, mul, ramp, smooth } from "../lib/color";
-import { text } from "../lib/font";
+import { bigText, text, textWidth } from "../lib/font";
 import { girl } from "../lib/girl";
 import * as N from "../lib/nature";
+import { potted, vine } from "../lib/house";
 import { fbm, hash2, rng } from "../lib/noise";
 import { Px, glow } from "../lib/px";
 import { type Light, Relief } from "../lib/relief";
@@ -20,6 +23,8 @@ export const SUN = { x: 478, y: 262 };
 export const GIRL = { x: 366, y: 494 };
 export const RAIL = { top: 404, base: 468 };
 export const CAT = { x: 458, y: 405 };
+/** Lit board on a roof across the street, with the time left. */
+const BOARD = { x: 348, y: 250, w: 88, h: 42 };
 
 const SKY = ramp("#4d2c7a", "#7f3482", "#b84079", "#e85a69", "#ff7f56", "#ffa858", "#ffd274", "#ffe9a6");
 const DUSK = ramp("#0f1038", "#171547", "#241c5c", "#3b2670", "#5f3180", "#8f4185", "#c45a7e", "#ee8a72");
@@ -104,6 +109,109 @@ function stairhouse(R: Relief) {
   pot(758, 482, 13, 63, hex("#ff9ab8"));
 }
 
+/** What people have put on the railing and around the door over the years. */
+function lived(R: Relief) {
+  const put = (img: Px, x: number, foot: number, z: number) => R.stamp(img, x, foot - img.h, { z });
+  // washing line: post and rope; the clothes move, so they are pictures of their own
+  R.tube([[302, 316, 2], [302, RAIL.base - 6, 2]], { c: hex("#7a6a9c"), z: 10 });
+  R.tube([[294, 320, 1.2], [310, 320, 1.2]], { c: hex("#7a6a9c"), z: 11 });
+  // boxes of flowers on the railing
+  for (const [x, w, seed, c] of [[534, 58, 4, "#ff9a7a"], [200, 46, 7, "#ffd06a"], [252, 42, 9, "#ff8aa8"]] as const) {
+    put(K.planter(w, seed, hex(c)), x, RAIL.top + 20, 16);
+    for (const a of [x + 6, x + w - 8]) R.tube([[a, RAIL.top - 1, 1], [a, RAIL.top + 14, 1]], { c: hex("#4a3a68"), z: 20 });
+  }
+  // the shelf where the hourglass stands
+  R.poly([[474, RAIL.top - 3], [516, RAIL.top - 3], [516, RAIL.top + 2], [474, RAIL.top + 2]], { c: (x, y) => mul(hex("#a8745a"), y < RAIL.top - 1 ? 1.25 : (x - 474) % 14 === 0 ? 0.7 : 0.95), z: 14 });
+  // locks that couples leave, and a card about a lost cat
+  const r = rng(8);
+  for (let i = 0; i < 9; i++) { const x = r.int(392, 432), y = RAIL.top + 10 + r.int(0, 6); R.stamp(new Px(4, 6).rect(1, 0, 2, 1, hex("#d8d0e6")).rect(0, 2, 4, 4, r.pick(ramp("#e8b04a", "#d86a7a", "#7ab0d8", "#c0b8d0"))), x, y, { z: 13 }); }
+  const lost = new Px(20, 26).rect(0, 0, 20, 26, hex("#efe6f0")).rect(4, 9, 12, 10, hex("#c8b0d8")).poly([[6, 19], [6, 13], [7, 10], [9, 12], [11, 12], [13, 10], [14, 13], [14, 19]], hex("#241536")).rect(3, 21, 14, 1, hex("#8a78a8")).rect(3, 23, 9, 1, hex("#8a78a8"));
+  R.stamp(text(lost, "s8", "迷猫", 2, 0, hex("#c23f55"), { gap: 0 }), 440, RAIL.top + 14, { z: 13 });
+
+  // ── the stair house ──
+  const X = 604;
+  const win = K.sash(34, 26, 12, { lit: hex("#ffcf86"), frame: hex("#4a3a68"), sill: true });
+  R.stamp(win.img, 672, 322, { z: 29 });
+  if (win.emit) win.emit.each((x, y, i) => { if (win.emit!.d[i + 3]) R.dot(672 + x, 322 + y, 0, 0, 1, 30, { c: win.img.get(x, y), emit: 0.55, group: "lamp" }, -9); });
+  R.stamp(S.acUnit(30, 22, hex("#a89cc0")), 618, 316, { z: 40 });
+  R.poly([[616, 338], [650, 338], [650, 341], [616, 341]], { c: hex("#4a3a68"), z: 38 });
+  R.tube([[646, 330, 1.4], [660, 330, 1.4], [660, 299, 1.4]], { c: hex("#cfc4e0"), z: 36 });
+  R.stamp(K.gasMeter(), X + 6, 396, { z: 34 });
+  R.stamp(K.fuseBox(14, 20, hex("#9a8cb8")), 671, 394, { z: 34 });
+  R.tube([[678, 394, 1], [678, 352, 1], [664, 352, 1], [664, 299, 1]], { c: hex("#8a78ac"), z: 32 });
+  const note = S.poster(20, 28, 9, ["花火"]);
+  R.stamp(note, 670, 420, { z: 31 });
+  R.stamp(S.poster(18, 24, 14, ["祭"]), X + 1, 426, { z: 33 });
+  R.stamp(K.plate("立入注意", hex("#f0c84a"), hex("#3a2350")), 736, 372, { z: 31 });
+  R.stamp(K.stickers(new Px(20, 26), 0, 0, 20, 26, 6, 5), 636, 424, { z: 31 });
+  R.stamp(K.stickers(new Px(24, 14), 0, 0, 24, 14, 5, 9), 700, 452, { z: 37 });
+  // broom, bucket and crates by the door
+  R.tube([[690, 404, 1.2], [686, 456, 1.2]], { c: hex("#c98a5a"), z: 40 });
+  R.poly([[681, 454], [690, 454], [693, 470], [677, 470]], { c: (x) => mul(hex("#d8a860"), x % 3 ? 1 : 0.7), z: 41 });
+  put(K.crates(2, hex("#c23f55"), 6), 740, 470, 44);
+  put(K.crates(1, hex("#3d6f86"), 11), 766, 472, 46);
+  // the roof of it: aerial, dish, plants and ivy that has found its way down
+  R.stamp(K.aerial(44, hex("#6a5890")), 622, 242, { z: 18 });
+  R.stamp(K.dish(20), 602, 268, { z: 36 });
+  R.tube([[609, 226, 1.4], [609, 288, 1.4]], { c: hex("#5a4878"), z: 33 });
+  for (const [x, seed, c, bloom] of [[634, 5, "#b5623f", "#ff9ab8"], [716, 8, "#8a6ab0", "#ffd76a"], [748, 13, "#b5623f", "#ff7a8a"]] as const) put(potted(seed, hex(c), 20, 26, hex(bloom)), x, 287, 40);
+  R.stamp(vine(34, 74, 6, { strands: 6, min: 0.4, bloom: hex("#ff9ab8") }), 708, 296, { z: 42 });
+  R.stamp(vine(22, 50, 12, { strands: 4, min: 0.4 }), 590, 292, { z: 42 });
+  // the tank carries an old advert
+  const ad = new Px(108, 44), red = tomato(16);
+  for (let y = 0; y < red.h; y++) for (let x = 0; x < red.w; x++) if (red.alpha(x, y)) ad.rect(x * 2, 4 + y * 2, 2, 2, red.get(x, y));
+  ad.blit(bigText("s12", "トマト", hex("#fff0d8"), { gap: 1 }), 42, 4);
+  text(ad, "s10", "夕焼印", 46, 28, hex("#ffd274"), { gap: 5, bold: true });
+  R.stamp(ad.map((c, x, y) => (hash2(x >> 1, y >> 1, 8) > 0.93 ? null : c)), 665, 203, { z: 31 });
+}
+
+/** Clothes on the line, in the last light. */
+function laundry(): Px {
+  const p = new Px(128, 58), rimmed = hex("#ffb27a");
+  const cloth = (pts: [number, number][], c: RGB, stripe = 0) => p.poly(pts, (x, y) => mul(c, (stripe && y % stripe < 2 ? 0.72 : 1) * (0.94 + 0.1 * Math.sin(x * 0.7 + y * 0.09)) * (1 - y * 0.003)));
+  const shirt = (x: number, c: RGB, l: number, stripe = 0) => cloth([[x + 5, 1], [x + 9, 3], [x + 15, 3], [x + 19, 1], [x + 27, 7], [x + 24, 13], [x + 20, 11], [x + 20, l], [x + 4, l], [x + 4, 11], [x, 13], [x - 3, 7]], c, stripe);
+  cloth([[2, 1], [36, 2], [37, 48], [20, 51], [1, 47]], hex("#e8cfe0")); // sheet
+  for (const x of [10, 27]) p.rect(x, 3, 1, 42, mul(hex("#e8cfe0"), 0.82));
+  shirt(43, hex("#c98ab8"), 30); shirt(75, hex("#8a7ac8"), 28, 5);
+  cloth([[104, 1], [120, 1], [120, 36], [104, 37]], hex("#f0a89a"), 6);
+  p.rim(1, 0, () => rimmed);
+  for (const x of [4, 20, 34, 49, 61, 81, 93, 106, 118]) p.rect(x, 0, 2, 3, hex("#ffd274"));
+  return p;
+}
+
+/** Bulbs on a cable from the pole to the stair house: off, lit and the light around them. */
+function bulbs(): { off: Px; lit: Px; halo: Px } {
+  const off = new Px(W, 60), lit = new Px(W, 60), halo = new Px(W, 60), warm = glow(9, hex("#ffb45e"), 0.5);
+  const [x0, y0, x1, y1, sag] = [166, 6, 610, 30, 18];
+  off.cable(x0, y0, x1, y1, sag, hex("#3a2350"));
+  for (let x = x0 + 14; x < x1 - 8; x += 22) {
+    const u = (x - x0) / (x1 - x0), y = Math.round(y0 + (y1 - y0) * u + sag * 4 * u * (1 - u));
+    off.rect(x, y, 2, 3, hex("#2b1b45")).rect(x - 1, y + 3, 4, 4, hex("#c98a8a")).set(x, y + 4, hex("#ffd8b8")).rect(x, y + 7, 2, 1, hex("#a86a78"));
+    lit.rect(x - 1, y + 3, 4, 4, hex("#ffe6a0")).rect(x, y + 4, 2, 2, hex("#ffffff")).rect(x, y + 7, 2, 1, hex("#ffb45e"));
+    halo.blit(warm, x + 1 - (warm.w >> 1), y + 5 - (warm.h >> 1));
+  }
+  return { off, lit, halo };
+}
+
+/** Frame, posts and dark panel of the lit board; the sun behind it draws its right edge. */
+function board(): Px {
+  const { w, h } = BOARD, p = new Px(w, h + 44), frame = hex("#4a2a62"), warm = hex("#ffb072");
+  for (const x of [14, w - 18]) { p.rect(x, h, 4, 44, hex("#5c3070")).rect(x + 3, h, 1, 44, warm); }
+  p.line(16, h + 2, w - 18, h + 36, hex("#5c3070")).line(w - 18, h + 2, 16, h + 36, hex("#5c3070")).rect(8, h + 18, w - 16, 2, hex("#5c3070"));
+  p.rect(0, 0, w, h, frame).rect(0, 0, w, 1, warm).rect(w - 1, 0, 1, h, warm).rect(3, 3, w - 6, h - 6, (x, y) => (x % 2 && y % 2 ? hex("#1d1030") : hex("#160b26")));
+  for (const x of [20, 44, 68]) p.rect(x, -1, 1, 4, frame).rect(x - 2, h, 5, 2, hex("#3a2350"));
+  return p;
+}
+
+/** Signs and roofs of the blocks in the middle distance; `lights` is what shines after dark. */
+function town(img: Px, lights: Px, y0: number, far: number) {
+  const sign = (s: string, x: number, y: number, c: string, vertical = true) => {
+    const day = K.plate(s, mix(hex(c), hex("#a94a78"), far), mix(hex("#fff4e0"), hex("#e88a80"), far * 0.7), { vertical }), night = K.plate(s, hex(c), hex("#fff8ea"), { vertical });
+    img.blit(day, x, y - y0).rect(x + day.w, y - y0 + 1, 1, day.h - 1, hex("#5c3070")); lights.blit(night, x, y - y0);
+  };
+  return sign;
+}
+
 /** Light that comes between the bars and stretches across the floor. */
 function floorLight(): Px {
   const p = new Px(W, H);
@@ -150,6 +258,12 @@ function pole(): Px {
   // street sign
   const s = new Px(20, 54).rect(0, 0, 20, 54, hex("#3a5ca8")).frame(0, 0, 20, 54, hex("#cfd8f0"));
   text(s, "s10", "夕焼荘", 5, 6, hex("#eef2ff"), { vertical: true, gap: 4 });
+  // what a pole collects: a box, papers, a coil of cable and two crows
+  const dusky = { map: (c: RGB) => mix(c, hex("#4a2a62"), 0.45) };
+  p.blit(K.fuseBox(18, 28, hex("#a89cc0")), x - 12, 312, dusky).blit(K.fuseBox(12, 16, hex("#a89cc0")), x + 11, 326, dusky);
+  p.rect(x - 4, 340, 2, 60, dark).ellipse(x - 5, 232, 6, 8, dark).ellipse(x - 5, 232, 4, 6, mid).ellipse(x - 5, 232, 2, 4, dark);
+  p.blit(S.poster(16, 22, 6, ["猫"]), x - 3, 352, dusky).blit(S.poster(14, 18, 21, ["塾"]), x - 1, 380, dusky);
+  for (const [cx, f] of [[x - 44, 1], [x + 42, -1]] as const) p.ellipse(cx, 106, 6, 4, dark).ellipse(cx + 5 * f, 102, 3, 3, dark).rect(cx + (f > 0 ? 8 : -11), 102, 3, 1, hex("#e07a5c")).poly([[cx - 4 * f, 105], [cx - 13 * f, 110], [cx - 4 * f, 109]], dark).set(cx + 6 * f, 101, hex("#ffd274"));
   p.blit(s, x + 13, 250, { map: (c) => mix(c, hex("#4a2a62"), 0.42) });
   return p;
 }
@@ -176,9 +290,19 @@ export async function compose(q: Quality): Promise<SceneArt> {
   art.add("streak2", clouds(9, 1120, 74, 0.47, 15), { trim: false });
   art.add("streak3", clouds(14, 960, 40, 0.5, 9), { trim: false });
 
-  const far = skyline(W, 100, { seed: 11, min: 22, max: 84, wmin: 14, wmax: 34, detail: 0.3, glow: 0.5, sun: SUN.x, tones: { wall: hex("#e8716c"), shade: hex("#d9626c"), light: hex("#ffa070"), pane: hex("#da646c"), lit: ramp("#ffe0a0", "#ffd080") }, low: (x) => 0.55 + 0.45 * smooth(60, 260, Math.abs(x - SUN.x)) });
-  const mid = skyline(W, 110, { seed: 23, min: 26, max: 92, wmin: 24, wmax: 56, detail: 0.7, houses: 0.1, glow: 0.42, sun: SUN.x, tones: { wall: hex("#a94a78"), shade: hex("#8a3f78"), light: hex("#f08a6c"), pane: hex("#863c74"), lit: ramp("#ffdc92", "#ffc878", "#d8f0ff") }, low: (x) => 0.5 + 0.5 * smooth(40, 230, Math.abs(x - SUN.x + 20)) });
+  const far = skyline(W, 100, { seed: 11, min: 22, max: 84, wmin: 14, wmax: 34, detail: 0.8, glow: 0.5, sun: SUN.x, tones: { wall: hex("#e8716c"), shade: hex("#d9626c"), light: hex("#ffa070"), pane: hex("#cc5868"), lit: ramp("#ffe0a0", "#ffd080") }, low: (x) => 0.55 + 0.45 * smooth(60, 260, Math.abs(x - SUN.x)) });
+  const mid = skyline(W, 110, { seed: 23, min: 26, max: 92, wmin: 24, wmax: 56, detail: 1, houses: 0.1, glow: 0.42, sun: SUN.x, tones: { wall: hex("#a94a78"), shade: hex("#8a3f78"), light: hex("#f08a6c"), pane: hex("#6e2f6a"), lit: ramp("#ffdc92", "#ffc878", "#d8f0ff") }, low: (x) => 0.5 + 0.5 * smooth(40, 230, Math.abs(x - SUN.x + 20)) });
   const near = skyline(W, 104, { seed: 37, min: 28, max: 70, wmin: 30, wmax: 62, houses: 0.55, glow: 0.4, sun: SUN.x, tones: { wall: hex("#5c3070"), shade: hex("#472763"), light: hex("#d0667a"), pane: hex("#3c2158"), lit: ramp("#ffd684", "#ffbe66", "#cfeaff") } });
+  // a tower, cranes and signs, so that every part of the city is a place
+  const steel = mast(138, 40, hex("#d9626c"), hex("#ffd080"));
+  art.add("tower", steel.img, { x: 236, y: 226, trim: false }).add("towerLights", steel.lights, { x: 236, y: 226, trim: false });
+  for (const [x, y, dir] of [[352, 34, 1], [590, 22, -1]] as const) far.img.rect(x, y, 2, 66, hex("#d9626c")).rect(dir > 0 ? x - 8 : x - 26, y, 36, 1, hex("#d9626c")).line(x, y - 6, x + dir * 26, y, hex("#d9626c")).line(x, y - 6, x - dir * 8, y, hex("#d9626c")).rect(x + dir * 20, y, 1, 14, hex("#d9626c"));
+  const at = town(mid.img, mid.lights, 282, 0.42);
+  at("映画", 207, 328, "#d8405a"); at("本", 330, 330, "#3a78c8"); at("寿司", 444, 336, "#e07a3a"); at("湯", 513, 332, "#3a9aa8"); at("薬", 565, 342, "#4aa86a"); at("喫茶", 118, 326, "#8a5ac8"); at("歌", 285, 334, "#d85aa0");
+  const on = town(near.img, near.lights, 366, 0.3);
+  on("ラーメン", 180, 418, "#d8503a", false); on("酒", 351, 440, "#e8b04a"); on("花", 556, 424, "#e86a9a"); on("カラオケ", 460, 430, "#7a5ad8", false);
+  near.img.blit(K.tank(26, 30, hex("#6c3a7c")), 226, 22).blit(K.dish(10).map((c) => mix(c, hex("#5c3070"), 0.6)), 320, 40).blit(K.aerial(26, hex("#472763")), 400, 10).blit(K.aerial(22, hex("#472763")), 508, 16);
+  mid.img.blit(K.tank(18, 22, hex("#b45a80")), 262, 28).blit(K.aerial(24, hex("#8a3f78")), 418, 26);
   art.add("far", far.img, { x: 0, y: 262 }).add("farLights", far.lights, { x: 0, y: 262 });
   art.add("mid", mid.img, { x: 0, y: 282 }).add("midLights", mid.lights, { x: 0, y: 282 });
   art.add("near", near.img, { x: 0, y: 366 }).add("nearLights", near.lights, { x: 0, y: 366 });
@@ -198,6 +322,7 @@ export async function compose(q: Quality): Promise<SceneArt> {
   const R = new Relief(W, H);
   rooftop(R);
   stairhouse(R);
+  lived(R);
   const lit = R.light(LIGHTS, LIT);
   art.add("roof", lit.base);
   for (const [k, p] of Object.entries(lit.groups)) art.add(`roof+${k}`, p);
@@ -208,6 +333,18 @@ export async function compose(q: Quality): Promise<SceneArt> {
   }
   art.frames("cat", Array.from({ length: 8 }, (_, f) => A.sittingCat(hex("#241536"), hex("#ff9a5e"), f)));
 
+
+  art.add("laundry", laundry(), { trim: false });
+  const chain = bulbs();
+  art.add("bulbs", chain.off, { y: 192 }).add("bulbsLit", chain.lit, { y: 192 }).add("bulbsHalo", chain.halo, { y: 192 });
+
+  // the time left, in lamps
+  art.add("board", board(), { x: BOARD.x, y: BOARD.y, trim: false });
+  addFigures(art, (_, y) => (y < 9 ? hex("#ffe9a0") : hex("#ffc45a")));
+  art.add("boardGlow", haze(hex("#ff9a3a"), 0.3, 30, 9, 8), { trim: false });
+  art.add("boardName", bigText("s12", "夕焼け", hex("#ffd27a"), { gap: 1 }), { trim: false });
+  const mark = (jp: string, en: string, c: RGB) => { const p = new Px(BOARD.w - 8, 11), n = textWidth("s10", jp, 1), x = (p.w - n - 6 - textWidth("s10", en, 1)) >> 1; text(p, "s10", jp, x, 0, c, { gap: 1 }); return text(p, "s10", en, x + n + 6, 0, c, { gap: 1 }); };
+  art.add("phaseFocus", mark("集中", "FOCUS", hex("#ff8a6a")), { trim: false }).add("phaseShort", mark("休憩", "BREAK", hex("#7dffb0")), { trim: false }).add("phaseLong", mark("休息", "REST", hex("#9ac8ff")), { trim: false });
 
   art.add("pole", pole(), { x: 60, y: 0 });
   const wires = new Px(W, 240);

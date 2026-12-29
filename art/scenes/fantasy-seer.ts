@@ -1,6 +1,7 @@
 import { BALL, seer } from "../figures/seer";
 import { SceneArt } from "../lib/atlas";
 import { puffs, spark } from "../lib/bits";
+import { addCutFigures } from "../lib/brand";
 import { type RGB, bayer4, clamp, hex, mix, ramp, shade, smooth } from "../lib/color";
 import { Ink, type Stuff } from "../lib/ink";
 import { fbm, hash2, rng, vnoise } from "../lib/noise";
@@ -153,7 +154,6 @@ function things(p: Px, lit: boolean) {
   const f = new Ink(W, H), tealed = (a: string[], b: string[]) => ramp(...(lit ? b : a));
   f.light = lit ? { x: 0.8, y: 0.1, z: 0.5 } : { x: -0.4, y: -0.6, z: 0.5 };
   const wax: Stuff = { tones: tealed(["#6a4430", "#a87a52", "#dcb888", "#fbe8bc"], ["#2e3450", "#54708c", "#8cc0c4", "#d8fff4"]), mid: 0.55, gain: 0.6, line: hex("#12080c") };
-  const brass: Stuff = { tones: tealed(["#1c0f0a", "#4c2c14", "#8a5c26", "#cf9c48", "#fbe39c"], ["#10101e", "#2c3448", "#4f7484", "#86ccc8", "#e4fff8"]), mid: 0.42, gain: 0.7, shine: 0.5, line: hex("#0c0608") };
   // three candles in a puddle of wax
   f.move(-14, TY - 312);
   f.oval(150, 317, 24, 6, wax, { round: 4 });
@@ -162,16 +162,6 @@ function things(p: Px, lit: boolean) {
     f.band([[x - w / 2 + 2, 319 - h, 3], [x - w / 2 + 1, 326 - h, 2.6], [x - w / 2 + 1, 330 - h, 1]], wax, { round: 2 });
     f.dot(x - 0.5, 316 - h, hex("#1a0c0c"), 1, 2);
   }
-  // hourglass
-  const X = 494, Y = 322;
-  for (const y of [Y - 44, Y - 3]) f.piece([[X - 12, y, 1], [X + 12, y, 1], [X + 13, y + 5, 1], [X - 13, y + 5, 1]], brass, { round: 3 });
-  const glassy: Stuff = { tones: tealed(["#2a1a20", "#54404a", "#8d7474", "#d9c3b0"], ["#16243a", "#2f5a70", "#62a8ac", "#d2fff4"]), mid: 0.4, gain: 0.7, shine: 0.7, line: hex("#0c0608") };
-  f.piece([[X - 8, Y - 39, 1], [X + 8, Y - 39, 1], [X + 7, Y - 28], [X + 1.5, Y - 21], [X + 7, Y - 14], [X + 8, Y - 3, 1], [X - 8, Y - 3, 1], [X - 7, Y - 14], [X - 1.5, Y - 21], [X - 7, Y - 28]], glassy, { round: 5 });
-  const sand = hex(lit ? "#9ae8d8" : "#e0a850");
-  for (let j = 0; j < 7; j++) f.dot(X - 6 + j * 0.9, Y - 30 + j, sand, Math.max(1, 12 - Math.round(j * 1.8)), 1);
-  for (let j = 0; j < 7; j++) f.dot(X - 1 - j, Y - 10 + j, sand, 2 + j * 2, 1);
-  f.dot(X, Y - 23, sand, 1, 14);
-  for (const s of [-11, 10]) f.band([[X + s, Y - 40, 3], [X + s, Y - 1, 3]], brass, { round: 2 });
   p.blit(f.p, 0, 0);
 }
 
@@ -217,5 +207,7 @@ export async function compose() {
   a.frames("swirl", swirl()).frames("puff", puffs([220, 206, 210]));
   a.add("halo", glow(88, [70, 190, 190], 1, 8, 1.7), { trim: false }).add("fire", glow(46, [255, 150, 60], 0.9, 6, 1.9), { trim: false }).add("spark", spark(), { trim: false });
   a.frames("flame", [0, 1, 2, 3].map((i) => { const p = new Px(7, 12), s = [0, 1, 0, -1][i]; p.path([[3, 11], [3 + s * 0.5, 5], [3 + s, 1 + (i & 1)]], hex("#ffb648"), 3); p.rect(3, 6, 1, 5, hex("#fff6c8")); return p.set(3 + s, i & 1, hex("#ff7a2c")); }));
+  // the time left, inside the ball
+  addCutFigures(a, hex("#f6fffc"), { outline: hex("#0d3a4c") });
   return a;
 }

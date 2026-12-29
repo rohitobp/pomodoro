@@ -1,5 +1,6 @@
 import type { Batch } from "@/engine/batch";
-import { baked, clamp01, drift, halos, mixN, motes, passing, rand, steam } from "@/engine/effects";
+import { clock, hourglass } from "@/engine/brand";
+import { baked, clamp01, drift, halos, mixN, motes, passing, phaseMark, rand, steam } from "@/engine/effects";
 import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/anime/cafe.json";
 
@@ -13,10 +14,11 @@ const BUNCHES = [286, 318, 492, 516, 252, 542, 116, 226, 572, 676] as const;
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: { x: 322, y: 104, w: 156, h: 62 },
+  keep: { x: 330, y: 98, w: 140, h: 72 },
   look: { x: 400, y: 254 },
   lookTall: { x: 420, y: 250 },
   create(b: Batch): LiveScene {
+    const glass = hourglass(b, "large", [[490, 321]]);
     return {
       draw(c) {
         const { t, timer, rest, arc } = c;
@@ -26,11 +28,20 @@ const scene: SceneModule = {
         const back = passing(t, { every: 37, speed: 66, from: 760, to: -200, seed: 27, delay: 25 });
         if (back && !tram) b.sprite("tram", back.x, 236, { flipX: true });
 
+        for (const [k, every, dir] of [[0, 31, 1], [1, 43, -1]] as const) {
+          const w = passing(t, { every, speed: 15, from: dir > 0 ? 60 : 720, to: dir > 0 ? 720 : 60, seed: 51 + k, chance: 0.9, delay: k ? 3 : -16 });
+          if (w) b.sprite(`walker${k}_${Math.floor(t * 7) % 8}`, w.x - 32, 238, { flipX: dir < 0 });
+        }
+
         const cloud = 0.92 + 0.08 * Math.sin(t * 0.19) * Math.sin(t * 0.13 + 1);
         const lights = { sun: cloud };
         baked(b, "main", lights, { wet: { p1: 0, p2: H } });
 
-        b.sprite("cup", 352, 104);
+        if (clock(b, c, 400, 132, { gap: 2 })) {
+          b.sprite("mini", 377, 100);
+          b.sprite(phaseMark(c), 340, 155);
+        } else b.sprite("cup", 352, 104);
+        glass(c, { shade: 0.35 });
 
         // she reads; the cat watches the street from the sill
         const tail = Math.floor(t * 4) % 24;

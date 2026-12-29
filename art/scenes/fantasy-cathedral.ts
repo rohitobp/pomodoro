@@ -1,6 +1,7 @@
 import { hoods, pilgrim } from "../figures/pilgrim";
 import { SceneArt } from "../lib/atlas";
 import { spark } from "../lib/bits";
+import { addCutFigures } from "../lib/brand";
 import { type RGB, bayer4, clamp, hex, mix, ramp, shade, smooth } from "../lib/color";
 import { Ink, type Stuff } from "../lib/ink";
 import { fbm, hash2, rng, vnoise } from "../lib/noise";
@@ -242,5 +243,7 @@ export async function compose() {
   a.frames("hood", hoods()).frames("crow", crows());
   a.add("mist", mistBank(512, 90, [104, 126, 176], 5, { cover: 0.36 }), { trim: false }).add("mist2", mistBank(512, 60, [140, 158, 200], 9, { cover: 0.42 }), { trim: false });
   a.add("rose", glow(76, [255, 150, 60], 0.8, 8, 1.8), { trim: false }).add("lamp", glow(26, [255, 160, 70], 0.9, 5, 1.8), { trim: false }).add("little", glow(9, [255, 170, 80], 1, 4, 1.4), { trim: false }).add("spark", spark(), { trim: false });
+  // the time left, written on the moon
+  addCutFigures(a, hex("#1a2346"), { outline: hex("#eef0e0") });
   return a;
 }

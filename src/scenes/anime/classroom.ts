@@ -1,4 +1,5 @@
 import type { Batch } from "@/engine/batch";
+import { clock, hourglass } from "@/engine/brand";
 import { baked, clamp01, drift, mixN, motes, passing, phaseMark, ramp, rand, word } from "@/engine/effects";
 import type { LiveScene, SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/anime/classroom.json";
@@ -13,10 +14,11 @@ const DOODLE_AT = [[592, 186], [628, 190], [664, 184], [590, 220], [628, 224], [
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: { x: 418, y: 190, w: 164, h: 62 },
+  keep: { x: 420, y: 178, w: 160, h: 78 },
   look: { x: 424, y: 262 },
   lookTall: { x: 442, y: 270 },
   create(b: Batch): LiveScene {
+    const glass = hourglass(b, "large", [[519, 324]]);
     return {
       draw(c) {
         const { t, timer, rest, arc } = c;
@@ -30,8 +32,9 @@ const scene: SceneModule = {
 
         // blackboard
         b.sprite("duty", 388, 186, { a: 0.8 });
-        word(b, c, BOARD, 204, { a: 0.96 });
-        b.sprite(phaseMark(c), BOARD - 62, 240, { a: 0.95 });
+        const ticking = clock(b, c, BOARD, 213);
+        word(b, c, BOARD, ticking ? 181 : 204, { a: 0.96 });
+        b.sprite(phaseMark(c), BOARD - 62, 239, { a: 0.95 });
         const full = clamp01(arc) * DOODLE_AT.length;
         DOODLE_AT.forEach(([x, y], i) => b.sprite(`doodle${i}`, x, y, { a: 0.92 * clamp01((full - i) * 3) }));
         for (let i = 0; i < Math.min(10, timer.done); i++) b.sprite(`tally${i % 5}`, 562 + Math.floor(i / 5) * 18, 238, { a: 0.9 });
@@ -42,11 +45,12 @@ const scene: SceneModule = {
 
         // she writes, looks out of the window now and then, and stretches on a break
         const turn = Math.floor(t / 11);
-        const away = rand(turn, 3) > 0.66 || timer.state !== "running";
+        const away = rand(turn, 3) > 0.66 || timer.state === "idle";
         const pose = rest > 0.5 ? (t % 9 < 3.2 ? "stretch" : "dream") : away ? "dream" : "write";
         const beat = pose === "write" ? Math.floor(t * (rand(Math.floor(t * 0.7), 8) > 0.35 ? 5 : 1)) % 2 : Math.floor(t * 0.9) % 4;
         b.sprite(`${pose}${beat}`, GIRL.x, GIRL.y);
         baked(b, "chair", sun);
+        glass(c, { tint: [1, mixN(0.98, 0.86, gold), mixN(0.94, 0.72, gold)], shade: 0.4 });
 
         b.sprite("beam", 60, 96, { add: true, a: (0.75 + 0.2 * Math.sin(t * 0.4)) * cloud, tint: [1, mixN(1, 0.72, gold), mixN(1, 0.4, gold)] });
         motes(b, c, { n: 26, color: [1, mixN(0.96, 0.8, gold), mixN(0.8, 0.45, gold)], box: [120, 130, 420, 260], seed: 21, a: 0.7, speed: 0.5 });
@@ -54,7 +58,7 @@ const scene: SceneModule = {
         // paper planes, only on breaks
         if (rest > 0.4) {
           const p = passing(t, { every: 7, speed: 150, from: 60, to: 860, seed: 70, delay: 1 });
-          if (p) b.sprite(`plane${Math.floor(p.local * 5) % 4}`, p.x, 205 + Math.sin(p.local * 1.5) * 26 + p.local * 6 + (p.slot % 3) * 20, { a: rest });
+          if (p) b.sprite(`plane${Math.floor(p.local * 5) % 4}`, p.x, 276 + Math.sin(p.local * 1.5) * 12 + p.local * 3 + (p.slot % 3) * 8, { a: rest });
         }
         const shade: [number, number, number] = [1, mixN(1, 0.86, gold), mixN(1, 0.7, gold)];
         b.sprite(`curtain${Math.floor(t * 5) % 8}`, 92, 92, { tint: shade });

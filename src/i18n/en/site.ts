@@ -80,7 +80,7 @@ const site = {
     title: "Questions",
     items: [
       { q: "Is it free?", a: "Yes. The timer, all the sound and four scenes in each world work without an account. An account is free as well, and adds levels and the other two scenes of each world." },
-      { q: "Where is the clock?", a: "It is small on purpose, beside the button that starts the timer. While you focus the controls go away and the time waits in a corner. You can show it without seconds or hide it: the scene also tells you how far you are, with the rain, the sun or the flowers." },
+      { q: "Where is the clock?", a: "In the scene itself: on a neon sign, on the moon, on a blackboard. It is also beside the button that starts the timer, and in a corner while the controls are hidden. You can show it without seconds or hide it everywhere: the sand of the tomato hourglass still tells you how far you are." },
       { q: "Can I see how much I have worked?", a: "Yes. The statistics show your focus time today, this week, this month and this year, with or without an account." },
       { q: "What if I close the tab?", a: "Your session keeps its place. The time is measured against the clock of your device, so when you come back you see what is really left. The bell can only ring while the page is open." },
       { q: "Can I change how long a session lasts?", a: "Yes, from 1 minute to 3 hours. There are ready-made rhythms of 25/5, 50/10 and 90/15 minutes, and you choose how many sessions come before a long break." },

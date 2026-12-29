@@ -1,6 +1,7 @@
 import { knight, sword } from "../figures/knight";
 import { SceneArt } from "../lib/atlas";
 import { spark } from "../lib/bits";
+import { addCutFigures } from "../lib/brand";
 import { type RGB, clamp, hex, mix, ramp, shade, smooth } from "../lib/color";
 import { fbm, rng, vnoise } from "../lib/noise";
 import { Px } from "../lib/px";
@@ -101,5 +102,7 @@ export async function compose() {
   a.add("land-day", day).add("land-dusk", night);
   for (let i = 0; i < 2; i++) { a.add(`near${i}-day`, front(i, false), { x: 0, y: 330 }); a.add(`near${i}-dusk`, front(i, true), { x: 0, y: 330 }); }
   a.frames("bird", birds([34, 40, 48], [24, 28, 36])).add("spark", spark(), { trim: false });
+  // the time left, cut into the stone he sits on
+  addCutFigures(a, (_, y) => (y < 7 ? hex("#ffeec0") : hex("#e8b870")), { outline: hex("#17131a") });
   return a;
 }

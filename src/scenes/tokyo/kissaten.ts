@@ -1,4 +1,5 @@
 import type { Batch } from "@/engine/batch";
+import { clock, hourglass } from "@/engine/brand";
 import { baked, flame, halos, neonFlicker, phaseMark, ramp, rand, steam, wobble } from "@/engine/effects";
 import type { LiveScene, SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/tokyo/kissaten.json";
@@ -16,8 +17,9 @@ const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
   keep: { x: FLIP.x, y: FLIP.y, w: FLIP.w, h: FLIP.h },
   look: { x: 412, y: 262 },
-  lookTall: { x: 400, y: 262 },
+  lookTall: { x: 410, y: 262 },
   create(b: Batch): LiveScene {
+    const glass = hourglass(b, "large", [[490, 286]]);
     return {
       draw(c) {
         const { t, timer, rest, arc } = c;
@@ -43,10 +45,11 @@ const scene: SceneModule = {
         baked(b, "main", lights, { tint, wet: { p1: 0, p2: H } });
 
         b.sprite(phaseMark(c), FLIP.x + 5, FLIP.y + 6);
-        b.sprite("plate", FLIP.x + 23, FLIP.y + 6);
+        b.sprite(timer.clock ? "plateClock" : "plate", FLIP.x + 23, FLIP.y + 6);
+        clock(b, c, FLIP.x + 23 + 92, FLIP.y + 12);
 
         // the master
-        const pouring = rest > 0.5 || (rand(Math.floor(t / 13), 5) > 0.7 && timer.state === "running");
+        const pouring = rest > 0.5 || (rand(Math.floor(t / 13), 5) > 0.7 && timer.state !== "idle");
         const blink = t % 4.3 < 0.16;
         b.sprite(`${pouring ? "pour" : "polish"}${blink ? 3 : Math.floor(t * (pouring ? 1.1 : 2.6)) % 2}`, MASTER.x, MASTER.y);
         b.part("main", 0, COUNTER.y, 0, COUNTER.y - (b.meta.frames.main?.[5] ?? 0), 800, COUNTER.h);
@@ -75,10 +78,11 @@ const scene: SceneModule = {
 
         // a cup on the counter for every session of the day
         for (let i = 0; i < Math.min(8, timer.done); i++) {
-          const cx = 352 + (i % 4) * 21 + (i > 3 ? 100 : 0);
-          b.sprite(`cup${i % 4}`, cx, CUP_Y);
-          if (i === timer.done - 1) steam(b, c, { x: cx + 10, y: CUP_Y, n: 3, rise: 22, life: 3.4, a: 0.3, seed: 80 });
+          const cx = 352 + (i % 4) * 21;
+          b.sprite(`cup${i % 4}`, cx, CUP_Y - (i > 3 ? 8 : 0));
+          if (i === timer.done - 1) steam(b, c, { x: cx + 10, y: CUP_Y - (i > 3 ? 8 : 0), n: 3, rise: 22, life: 3.4, a: 0.3, seed: 80 });
         }
+        glass(c, { tint: [1, 0.9, 0.78] });
         // she sits on the stool: legs behind it, the rest of her in front
         const her = `guest-${rand(Math.floor(t / 10), 9) > 0.6 || rest > 0.5 ? "dream" : "write"}${Math.floor(t * 0.9) % 2}`;
         b.sprite(her, GUEST.x, GUEST.y);

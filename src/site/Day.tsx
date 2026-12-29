@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useCallback, useRef, useState } from "react";
 import type { TimerSignal } from "@/engine/types";
+import { clockText } from "@/timer/core";
 import { Scene } from "./Scene";
 import s from "./day.module.css";
 
@@ -21,10 +22,10 @@ export function Day({ title, beats, hint }: { title: string; beats: readonly { a
     const v = p.current;
     if (v < END) {
       const k = v / END;
-      return { phase: "focus", state: "running", progress: k, done: 0 };
+      return { phase: "focus", state: "running", progress: k, done: 0, clock: clockText((1 - k) * 1_500_000) };
     }
     const k = (v - END) / (1 - END);
-    return { phase: "short", state: "running", progress: k * 0.4, done: 1 };
+    return { phase: "short", state: "running", progress: k * 0.4, done: 1, clock: clockText((1 - k * 0.4) * 300_000) };
   }, []);
 
   useGSAP(

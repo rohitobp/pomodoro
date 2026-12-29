@@ -1,10 +1,11 @@
 import type { Batch } from "@/engine/batch";
-import { baked, clamp01, drift, mixN, passing, ramp, rand } from "@/engine/effects";
+import { clock, hourglass } from "@/engine/brand";
+import { baked, clamp01, drift, mixN, passing, phaseMark, ramp, rand, steam } from "@/engine/effects";
 import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/anime/seaside.json";
 
 /**
- * A street that goes down to the sea. The time is written in cloud, a summer cloud grows behind it and
+ * A street that goes down to the sea. A balloon carries the time, a summer cloud grows behind it and
  * a ferry crosses the bay in one session. On breaks the level crossing closes, a train goes by and a
  * rainbow stands over the water.
  */
@@ -17,17 +18,18 @@ const wire = (x: number) => { const t = (x + 10) / 562; return 138 + 84 * t + 11
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: { x: 308, y: 104, w: 184, h: 67 },
+  keep: { x: 335, y: 100, w: 130, h: 116 },
   look: { x: 400, y: 260 },
-  lookTall: { x: 400, y: 250 },
+  lookTall: { x: 405, y: 262 },
   create(b: Batch): LiveScene {
     /** Seconds since the break began, position of the bars (0 up, 1 down). */
     let since = 0;
+    const glass = hourglass(b, "large", [[348, 381]]);
     let bars = 0;
     return {
       draw(c) {
-        const { t, dt, timer, rest, arc } = c;
-        if (!dt) { since = rest > 0.5 ? 9 : 0; bars = rest > 0.5 ? 1 : 0; }
+        const { t, dt, photo, timer, rest, arc } = c;
+        if (photo) { since = rest > 0.5 ? 9 : 0; bars = rest > 0.5 ? 1 : 0; }
         else since = rest > 0.3 ? since + dt : 0;
         // one train every 40 seconds, first from the right and then from the left
         const lap = Math.floor(since / 40);
@@ -53,6 +55,17 @@ const scene: SceneModule = {
         b.layer("glitter", { fx: Fx.Shimmer, p1: 2.2, p2: 0.62, a: 0.85 });
         for (const [i, [x, y]] of ([[628, 303], [492, 308]] as const).entries()) b.sprite(`sail${i}`, x + Math.sin(t * 0.05 + i * 3) * 24, y + Math.round(Math.sin(t * 1.1 + i)));
 
+        // the balloon and its rope, which ends somewhere behind the crossing
+        const swing = Math.sin(t * 0.31) * 3 + Math.sin(t * 0.83) * 1.2;
+        const [bx, by] = [Math.round(400 + swing), Math.round(100 + Math.sin(t * 0.47) * 1.6)];
+        for (let y = by + 98; y < 330; y += 2) { const u = (y - by - 98) / (232 - by + 0); b.rect(bx + (384 - bx) * u + Math.sin(u * 3) * 5, y, 1, 2, 0.36, 0.42, 0.56, 0.8); }
+        b.sprite("kite", 236 + Math.sin(t * 0.5) * 7, 112 + Math.cos(t * 0.37) * 5, { fx: Fx.Sway, p1: 3, p2: -1 });
+        b.sprite("balloon", bx - 32, by - 1, { tint: warm(0.7) });
+        for (const s of [-1, 1]) for (let i = 0; i < 6; i++) b.rect(bx + s * (14 + i * 3), by + 50 + i, 3, 1, 0.45, 0.3, 0.3);
+        b.sprite("panel", bx - 47, by + 55, { tint: warm(0.7) });
+        if (!clock(b, c, bx, by + 60)) b.sprite("name", bx - b.meta.frames.name[2] / 2, by + 59);
+        b.sprite(phaseMark(c), bx - 44, by + 83);
+
         baked(b, "far", {});
         if (near) b.sprite("train", tx, 303 + (Math.sin(t * 9) > 0.7 ? 1 : 0), { flipX: lap % 2 === 1 });
         b.layer("main");
@@ -75,6 +88,8 @@ const scene: SceneModule = {
           if (w) b.sprite(`walker${k}_${Math.floor(t * 7) % 8}`, w.x - 32, 316, { flipX: dir < 0, tint: warm(0.7), a: ramp(0, 10, DOOR - w.x) });
         }
         b.sprite(`flag${Math.floor(t * (5 + rest * 2)) % 6}`, 293, 344, { tint: warm(0.7) });
+        glass(c, { tint: warm(0.7), shade: 0.4 });
+        steam(b, c, { x: 125, y: 146, n: 5, rise: 40, life: 7, a: 0.5, drift: 26, seed: 12 });
         const breath = Math.sin(t * 1.5) > 0 ? 1 : 0;
         const tail = Math.sin(t * 0.7) > 0.4 ? 2 : 0;
         const nap = `nap${breath + tail}`;

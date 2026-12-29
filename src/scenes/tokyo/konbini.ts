@@ -1,5 +1,6 @@
 import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import type { Batch } from "@/engine/batch";
+import { clock, hourglass } from "@/engine/brand";
 import { baked, flame, halos, neonFlicker, passing, phaseMark, rain, ramp, rand, splashes, steam } from "@/engine/effects";
 import meta from "@/scenes/data/tokyo/konbini.json";
 
@@ -10,8 +11,10 @@ const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
   keep: SIGN,
   look: { x: 398, y: 292 },
-  lookTall: { x: 318, y: 262 },
+  lookTall: { x: 331, y: 262 },
   create(b: Batch): LiveScene {
+    // it stands on the roof, like the figure of a brand
+    const glass = hourglass(b, "large", [[394, 247]]);
     return {
       draw(c) {
         const { t, timer, rest, arc } = c;
@@ -41,7 +44,9 @@ const scene: SceneModule = {
 
         // far side of the road first: people on the pavement are behind the traffic
         baked(b, "main", g);
-        b.sprite("ad", SIGN.x + 6, SIGN.y + 12);
+        b.sprite(timer.clock ? "adClock" : "ad", SIGN.x + 6, SIGN.y + 12);
+        clock(b, c, SIGN.x + 103, SIGN.y + 30);
+        glass(c, { tint: [0.86, 0.84, 1], glow: 0.55 });
         b.sprite(phaseMark(c), SIGN.x + 4, SIGN.y + SIGN.h - 20);
 
         steam(b, c, { x: 760, y: 288, n: 7, rise: 46, life: 5, a: 0.24, drift: 10 });
