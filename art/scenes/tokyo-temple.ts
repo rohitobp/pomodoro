@@ -3,16 +3,18 @@ import { SceneArt, addBaked } from "../lib/atlas";
 import { bake } from "../lib/bake";
 import { puffs } from "../lib/bits";
 import { mast, skyline } from "../lib/city";
+import * as D from "../lib/clutter";
 import { type RGB, hex, mix, mul, ramp, smooth } from "../lib/color";
 import { bigText, text } from "../lib/font";
 import * as N from "../lib/nature";
 import { fbm, hash2, rng } from "../lib/noise";
 import { Px, glow } from "../lib/px";
+import * as P from "../lib/props";
 import { type Quality, World } from "../lib/rt";
 import { pupil } from "../lib/school";
 import { cloudBank, moon, skyGradient } from "../lib/sky";
 import * as S from "../lib/street";
-import { type TempleTones, barrels, greatLantern, hall, pagoda, slabs, stall } from "../lib/temple";
+import { type TempleTones, barrels, greatLantern, hall, pagoda, slabs, stoneLantern } from "../lib/temple";
 
 /** Under the gate of a temple at night, after the rain. The great lantern tells the time. */
 export const W = 800;
@@ -21,6 +23,7 @@ const CX = 400;
 const HZ = 345;
 const EYE = 1.4;
 const F = 460;
+const px = (sx: number, z: number) => ((sx - CX) * z) / F;
 const Z = 12;
 const TOP = 7;
 export const LANTERN = { x: 296, y: 106, w: 208, h: 182 };
@@ -50,6 +53,10 @@ function world(): World {
   const pool = (n: number, a: number, b: number) => { const p = new Px(n, 400); return p.rect(0, 0, n, 400, (x, y) => { const v = Math.round(255 * (a + (b - a) * smooth(0.45, 0.6, fbm(x / 34, y / 26, 3, 14)))); return [v, v, v]; }); };
   w.floor(-3.4, 0, 3, 6.8, 42, { img: slabs(260, 1200, ramp("#8a86a0", "#7c7894", "#9894ac", "#868098"), 4), wet: pool(260, 0.22, 0.75) }, { noOutline: true });
   for (const x of [-20, 3.4]) w.floor(x, 0, 3, 16.6, 42, { img: slabs(600, 1200, ramp("#5c5874", "#66627e", "#544f6c"), 7, 26, 26), wet: pool(400, 0.12, 0.6) }, { noOutline: true });
+
+  const petals = new Px(900, 700), rr = rng(23);
+  for (let i = 0; i < 620; i++) petals.rect(rr.int(0, 899), rr.int(0, 699), 2, rr.int(2, 4), mul(rr.pick(ramp("#d86a5a", "#e8a04a", "#f0b8c8", "#b8503a")), rr.range(0.6, 1)));
+  w.floor(-10, 0.006, 4, 20, 16, { img: petals }, { noOutline: true, noShadow: true });
 
   // columns with bronze shoes on round stones
   for (const z of [Z, Z + 3.6]) for (const x of [-5.9, -3.1, 3.1, 5.9]) {
@@ -114,8 +121,20 @@ function world(): World {
   w.paste(pot, 372, 326, 20);
   w.bulb(0, 1.15, 19.6, 0.2, hex("#ff8a3a"), 0.5);
   // stalls beside the gate
-  const shop = (sx: number, z: number, name: string, c: RGB, seed: number) => { const h = Math.round((3 * F) / z); const v = Math.round((3.4 * F) / z); const foot = Math.round(HZ + (EYE * F) / z); w.paste(stall(v, h, name, c, seed), sx, foot - h, z, { gain: 0.7 }); w.area([(sx - CX) * z / F, 2, z - 0.1], [3.2, 0, 0], [0, -1, 0], hex("#ffc070"), 1.1); };
+  const shop = (sx: number, z: number, name: string, c: RGB, seed: number) => { const h = Math.round((3 * F) / z); const v = Math.round((3.4 * F) / z); const foot = Math.round(HZ + (EYE * F) / z); w.paste(P.market(v, h, name, c, seed, seed % 4 === 1 ? 1 : 0), sx, foot - h, z, { gain: 0.7 }); w.area([(sx - CX) * z / F, 2, z - 0.1], [3.2, 0, 0], [0, -1, 0], hex("#ffc070"), 1.1); };
   shop(62, 17, "お守り", hex("#c8402f"), 3); shop(648, 17, "だんご", hex("#2f6a8a"), 5); shop(-34, 15.2, "おみくじ", hex("#3a7a5a"), 9); shop(750, 15.2, "お茶", hex("#8a4a8a"), 11);
+  // between the stalls and the gate
+  const stand = (p: Px | S.Painted, sx: number, z: number, y = 0) => { const h = p instanceof Px ? p.h : p.img.h; w.paste(p, sx, Math.round(HZ + ((EYE - y) * F) / z) - h, z, { gain: 0.9 }); };
+  stand(P.emaRack(70, 76, 4), 664, 13.4); stand(P.fortunes(46, 58, 5), 104, 13.2);
+  stand(stoneLantern(92, hex("#8a8698"), hex("#ffca78")), 34, 10.4); stand(stoneLantern(92, hex("#8a8698"), hex("#ffca78")), 730, 10.4);
+  w.bulb(px(56, 10), 1.5, 9.9, 0.14, hex("#ffb868"), 0.6); w.bulb(px(752, 10), 1.5, 9.9, 0.14, hex("#ffb868"), 0.6);
+  stand(D.flag("お守り", hex("#c8402f"), hex("#fff0d8")), 78, 14.2); stand(D.flag("甘酒", hex("#2f6a8a"), hex("#fff0d8"), 2), 742, 14.4); stand(D.menuBoard("甘酒", 7), 626, 13); stand(D.planter(44, 6, hex("#f08ab0")), 60, 12.2); stand(D.planter(44, 8, hex("#f0b0d0")), 684, 12.2);
+  for (const [x, z, a, b] of [[214, 8.6, 0, 1], [232, 8.9, 1, 0], [246, 8.4, 0, 0], [560, 8.2, 1, 1], [586, 8.6, 1, 0], [604, 8.3, 0, 1], [330, 9.8, 0, 0]] as const) stand(P.pigeon(!!a, !!b), x, z);
+  // slips pasted on the pillars by people who came before us
+  for (const [x, y, h, s] of [[-5.9, 176, 120, 3], [-3.1, 190, 130, 5], [3.1, 186, 134, 7], [5.9, 180, 116, 9]] as const) { const [a] = w.project(x, 3, Z); w.paste(P.pilgrims(20, h, s), Math.round(a) - 10, y, Z - 0.37, { emit: 0.12 }, { noOutline: true }); }
+  // votive boards on the beam and lanterns in a row under the eaves
+  for (const [i, x] of [112, 160, 604, 652].entries()) w.paste(D.plate(["魚がし", "米問屋", "染物", "花火師"][i], hex("#e8d4a8"), hex("#2a1820"), { font: "s10", pad: 3 }), x, 86, Z - 0.4, { emit: 0.1 });
+  for (let i = 0; i < 9; i++) for (const s of [-1, 1]) { const sx = Math.round(400 + s * (252 + i * 17)) - 6; if (sx < -10 || sx > 800) continue; w.paste(S.lantern(11, 15, hex(i % 2 ? "#f0583a" : "#ffe0a8")), sx, 118 + Math.round(Math.sin((i / 8) * Math.PI) * 5), 10.6, { gain: 0.7, group: "way" }); }
   // moonlight from the right
   w.area([30, 34, -14], [0, 0, 8], [0, -8, 0], hex("#8aa4ff"), 34, "static", true);
   return w;

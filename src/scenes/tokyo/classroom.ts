@@ -80,6 +80,8 @@ const scene: SceneModule = {
         const f = pose === "write" ? Math.floor(t * (rand(Math.floor(t * 0.7), 8) > 0.35 ? 5 : 1)) % 2 : Math.floor(t * 0.8) % 4;
         b.sprite(`${pose}${f}`, BOY.x, BOY.y);
         baked(b, "chair", lights, { tint });
+        // the desks nearer to us
+        baked(b, "near", lights, { tint });
         halos(b, lights, { tint, a: 0.8 });
 
         // a paper star on the sill for every session of the day

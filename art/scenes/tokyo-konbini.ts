@@ -2,6 +2,7 @@ import * as A from "../lib/actors";
 import { SceneArt, addBaked } from "../lib/atlas";
 import { bake } from "../lib/bake";
 import { puffs } from "../lib/bits";
+import * as D from "../lib/clutter";
 import { type RGB, hex, mix, mul, ramp } from "../lib/color";
 import { bigText, text, textWidth } from "../lib/font";
 import { fbm, hash2, rng } from "../lib/noise";
@@ -69,8 +70,12 @@ function asphalt(w: number, h: number, ppm: number): { img: Px; wet: Px } {
   // stop line and centre dashes
   for (let x = -20; x < 20; x += 3) if (x < -4 || x > 3.4) img.rect(xr(x), zr(7.9), m(1.6), m(0.14), worn);
   img.rect(xr(-20), zr(12.05), m(40), m(0.12), worn);
-  // manhole
-  img.ellipse(xr(5.4), zr(9.1), m(0.42), m(0.42), (x, y) => mul(hex("#3b3f4d"), (x + y) % 5 < 2 ? 1.2 : 0.8));
+  // cracks filled with tar, a few leaves and what the rain has washed to the kerb
+  for (const [x, z, n, s] of [[-13, 9.4, 60, 1], [5, 10.6, 74, 2], [-6, 6.6, 52, 3], [9, 6.2, 64, 4]] as const) { let a = xr(x), b = zr(z); for (let k = 0; k < n; k++) { img.rect(a, b, 2, 1, mul(base, 0.58)); a += 1 + Math.floor(hash2(k, s, 6) * 2); b += Math.floor(hash2(k, s, 7) * 3) - 1; } }
+  for (let k = 0; k < 90; k++) img.rect(xr(-14 + hash2(k, 1, 12) * 27), zr(4 + hash2(k, 2, 12) ** 0.4 * 8.2), 3, 2, mul([hex("#a8552e"), hex("#c98a34"), hex("#7a4030")][k % 3], 0.7 + hash2(k, 3, 12) * 0.5));
+  // covers and drains
+  D.manhole(img, xr(-6.4), zr(9.2), m(0.5)); D.manhole(img, xr(3.3), zr(11), m(0.4));
+  for (const x of [-11.6, -5.2, 3.6, 8.4]) D.grate(img, xr(x), zr(12.02), m(1), m(0.26));
   // repairs
   for (const [x, z, a, b] of [[-9, 10.6, 3.4, 1.4], [7, 7.5, 4, 1.1], [-3, 5.6, 2.4, 0.9]] as const) img.rect(xr(x), zr(z), m(a), m(b), (i, j) => mul(img.get(i, j), 0.8));
   wet.rect(0, 0, w, h, (x, y) => {
@@ -98,7 +103,7 @@ function paving(w: number, h: number, tactileRow?: number): { img: Px; wet: Px }
 
 export function world(): World {
   const w = new World({ x: 0, y: EYE, f: F, cx: CX, horizon: HZ }, W, H);
-  w.sky = [0.05, 0.066, 0.13];
+  w.sky = [0.064, 0.08, 0.155];
   w.ground = [0.03, 0.032, 0.06];
   w.fog = { color: [30, 34, 66], density: 0.017, start: 13 };
 
@@ -153,7 +158,9 @@ export function world(): World {
   for (const [a, b] of [[144, 199], [201, 257], [259, 314], [408, 446]] as const) glass.rect(a - 128, 340 - 282, b - a, 2, BRAND[0]).rect(a - 128, 343 - 282, b - a, 1, BRAND[1]);
   glass.rect(330 - 128, 326 - 282, 31, 3, BRAND[2]).rect(363 - 128, 326 - 282, 31, 3, BRAND[2]);
   glass.blit(S.poster(20, 28, 31, ["新"]), 146 - 128, 288 - 282).blit(S.poster(16, 22, 34), 292 - 128, 312 - 282).blit(S.poster(18, 26, 37, ["肉"]), 424 - 128, 290 - 282).blit(S.poster(14, 18, 44), 412 - 128, 322 - 282);
-  w.paste(glass, 128, 282, Z - 0.015, {}, { noShadow: true });
+  glass.blit(S.poster(15, 20, 52), 168 - 128, 289 - 282).blit(S.poster(13, 18, 57), 146 - 128, 318 - 282).blit(S.poster(16, 12, 61), 280 - 128, 288 - 282).blit(D.plate("ATM", hex("#2f6fc0"), [255, 255, 255]), 262 - 128, 288 - 282).blit(D.plate("24時間", hex("#1fa58a"), [255, 255, 255]), 333 - 128, 291 - 282).blit(D.plate("宅配", hex("#f0c83a"), hex("#3a2a20")), 298 - 128, 302 - 282);
+  D.stickers(glass, 366 - 128, 292 - 282, 24, 12, 4, 8);
+  w.paste({ img: glass, emit: glass }, 128, 282, Z - 0.015, { gain: 0.3 }, { noShadow: true });
   w.paste(S.neon("OPEN", hex("#ff5a4a"), { font: "s10", frame: hex("#3fd0ff"), pad: 3, core: 0.4 }), 214, 290, Z - 0.02, { gain: 1.5 });
 
   // interior
@@ -176,6 +183,10 @@ export function world(): World {
   // counter with the till, seen through the left window
   w.box(-8.5, curb + 1.05, 15.3, 3.2, 1.05, 0.6, { front: { img: (() => { const c = S.tiles(96, 32, hex("#e9e2d0"), 16); c.rect(0, 4, 96, 3, BRAND[0]).rect(0, 8, 96, 2, BRAND[1]); return c; })() }, top: { color: hex("#8f7a5c") }, side: { color: hex("#cfc7b4") } });
   w.box(-6.2, curb + 1.45, 15.35, 0.55, 0.4, 0.3, { front: { color: hex("#2c3040") }, top: { color: hex("#4a5066") } });
+  w.paste(D.hotCase(), 170, 311, 15.2, { gain: 0.9 });
+  w.paste(D.clerk(hex("#f4efe4"), BRAND[0], hex("#2a1c24"), { cap: BRAND[2] }), 214, 306, 15.75);
+  w.paste(D.clerk(hex("#5a7a5a"), hex("#4a684a"), hex("#4a2c22"), { long: true }), 282, 312, 16.1);
+  w.paste(A.walker({ coat: hex("#c8783a"), trousers: hex("#33405e"), bag: hex("#e8e0d0") }, 1), 330, 285, 15.6);
   // magazine rack by the right window
   w.paste(S.shelves(40, 34, 95, { rows: 11 }), 408, 332, Z + 0.35);
   for (const z of [15.2, 17, 18.8]) {
@@ -215,21 +226,29 @@ export function world(): World {
   w.paste(S.acUnit(26, 18), 150, 226, Z + 1.4);
   w.paste(S.acUnit(26, 18), 178, 226, Z + 1.4);
   w.box(px(400, Z + 3), py(212, Z + 3), Z + 3, 1.5, 1.3, 1.2, { front: { img: S.plaster(38, 34, hex("#6b7288"), 9) } });
-  w.pole(px(430, Z + 1), Z + 1, 0.04, top, top + 3.4, { color: hex("#9aa0b4") });
+  w.paste(D.aerial(62), 424, 190, Z + 1).paste(D.dish(18), 440, 232, Z + 0.7).paste(D.parapet(334, hex("#7a8098")), 128, 241, Z + 0.3);
+  for (const [x, h] of [[136, 20], [394, 26], [408, 17]] as const) w.paste(new Px(9, h).rect(1, 4, 7, h - 4, (a) => mul(hex("#a8aebb"), a < 3 ? 1.2 : a > 6 ? 0.6 : 0.9)).rect(0, 0, 9, 5, (_, y) => mul(hex("#a8aebb"), 1.1 - y * 0.12)), x, 250 - h, Z + 0.9);
+  // lamps under the canopy, and the street lamp on our side of the road
+  w.area([L, top - 1.05, 13.1], [R - L, 0, 0], [0, 0, 0.5], WARM, 1.5);
+  w.area([-9, 5.4, 9.6], [19, 0, 0], [0, 0.7, 0.7], hex("#dfe6ff"), 0.34, "static", true);
+  // what stands and hangs outside the shop
+  const stand = (p: Px, sx: number, z: number, y = curb) => w.paste(p, sx, Math.round(HZ + ((EYE - y) * F) / z) - p.h, z);
+  stand(D.iceChest(), 158, 13.62); stand(D.umbrellas(3), 306, 13.7); stand(D.flag("おにぎり", BRAND[0], [255, 255, 255]), 128, 13.4); stand(D.flag("からあげ", hex("#f0b030"), hex("#7a2018"), 3), 446, 13.35);
+  stand(D.bicycle(hex("#3f8a8a")), 238, 12.95); stand(D.bicycle(hex("#c8553a"), { seat: hex("#2a2028") }), 262, 13.15);
+  stand(D.postbox(), 134, 12.95); stand(D.cone(), 466, 12.75); stand(D.trash(2, 6), 560, 12.7);
 
   // ── behind the shop ──
   const paper = (sx: number, sy: number, z: number, p: S.Painted, gain = 0.9) => w.paste(p, sx, sy, z, { gain });
-  paper(16, 92, 25, S.facade(150, 210, hex("#6a7190"), 5, { litChance: 0.4, col: 28, floor: 28 }), 0.7);
+  paper(16, 92, 25, D.block(150, 210, hex("#6a7190"), 5, { lit: 0.4, wash: 0.2 }), 0.7);
   w.side(px(166, 25), py(92, 25), 25, 33, py(92, 25), 1, { color: hex("#4a5070") });
-  paper(156, 132, 31, S.facade(128, 170, hex("#7d6472"), 17, { balcony: true, col: 30, floor: 30, litChance: 0.45 }), 0.7);
-  paper(276, 104, 36, S.facade(116, 190, hex("#5d6a86"), 23, { litChance: 0.45, col: 22, floor: 24 }), 0.7);
-  paper(384, 150, 27, S.facade(76, 140, hex("#746a80"), 29, { brick: ramp("#4a3440", "#584049", "#674c50"), litChance: 0.5, col: 24, floor: 27 }), 0.7);
+  paper(156, 132, 31, D.block(128, 170, hex("#7d6472"), 17, { balcony: 0.6, lit: 0.45, wash: 0.25 }), 0.75);
+  paper(276, 104, 36, D.block(116, 190, hex("#5d6a86"), 23, { lit: 0.45, col: 23, floor: 25, wash: 0.2 }), 0.75);
+  paper(384, 150, 27, D.block(76, 140, hex("#746a80"), 29, { skin: "brick", lit: 0.5, col: 24, floor: 27, wash: 0.2 }), 0.75);
   // water tank and railings on the roofs
-  w.pole(px(60, 25.5), 25.5, 0.9, py(92, 25.5), py(66, 25.5), { color: hex("#7c8296") });
-  w.pole(px(320, 36.5), 36.5, 1.1, py(104, 36.5), py(82, 36.5), { color: hex("#6c7288") });
+  w.paste(D.tank(38, 42), 296, 62, 36.5).paste(D.parapet(116, hex("#6a7490")), 276, 94, 35.9).paste(D.parapet(128, hex("#8a7480")), 156, 122, 30.9).paste(D.aerial(34), 176, 92, 31.4).paste(D.tank(28, 32), 214, 92, 31.6).paste(D.dish(14), 250, 112, 31.2).paste(D.aerial(28), 372, 78, 36.4).paste(D.parapet(76, hex("#6a5a6a")), 384, 141, 26.95).paste(D.aerial(24), 436, 118, 27.4);
 
   // ── side street: left row beyond the shop, right row ──
-  const row = (seed: number, base: RGB, len: number, h: number) => S.facade(len, h, base, seed, { litChance: 0.55, col: 30, floor: 30, ac: 0.4 });
+  const row = (seed: number, base: RGB, len: number, h: number) => D.block(len, h, base, seed, { lit: 0.55, wash: 0.2 });
   w.side(2.05, 9.4, 24, 38, 9.4, 1, { ...row(31, hex("#66708e"), 340, 240), gain: 0.8 });
   w.side(2.05, 13, 38, 60, 13, 1, { ...row(37, hex("#75697f"), 480, 300), gain: 0.8 });
   w.front(-1, 13, 38, 3.05, 13, { ...S.facade(36, 150, hex("#75697f"), 38, { col: 18 }), gain: 0.6 });
@@ -260,22 +279,19 @@ export function world(): World {
   hang(46, 214, S.neon("夢", hex("#6ff0d8"), { font: "s8" }), hex("#6ff0d8"), 1.4, "r");
   // big orange ramen sign on the left building
   sign(84, 118, 24.8, S.neon("拉麺", hex("#ff9a3c"), { vertical: true, font: "s12", scale: 2, pad: 5, frame: hex("#ff7a2c") }), hex("#ff8f35"), 1.2, "neonC");
+  hang(18.5, 262, S.lightbox("薬", { font: "s12", bg: hex("#e8f6ee"), fg: hex("#1f8a5a") }), hex("#c8ffe0"), 0.9, "l");
+  hang(21, 132, S.lightbox("カラオケ", { vertical: true, font: "s12", bg: hex("#2a4ad0"), fg: hex("#fff4d0") }), hex("#6a8aff"), 1.1, "r");
+  hang(31, 150, S.lightbox("まんが", { vertical: true, font: "s10", bg: hex("#f0a8c8"), fg: hex("#5a1a4a") }), hex("#ffa8d0"), 1.1, "r");
+  hang(41, 170, S.neon("バー", hex("#6ff0d8"), { font: "s8", vertical: true }), hex("#6ff0d8"), 1.3, "l");
+  for (const [z, y] of [[17, 292], [21, 294], [26, 296], [32, 297]] as const) { const h = Math.round(250 / z), l = S.lantern(Math.round(h * 0.75), h, hex("#f2603a")); w.paste(l, Math.round(CX + (F * 6.35) / z) - l.img.w, y, z, { group: "lantern", gain: 1.2 }); w.bulb(6.1, py(y + h / 2, z), z - 0.3, 0.12, hex("#ff8a4a"), 0.6, "lantern"); }
+  sign(160, 140, 30.6, S.neon("旅館", hex("#7affc8"), { vertical: true, font: "s12" }), hex("#7affc8"), 1.1);
   sign(300, 116, 35.8, S.neon("バー", hex("#ff5a70"), { vertical: true, font: "s12" }), hex("#ff5a70"), 1.3);
 
   // ── right corner: a small izakaya ──
   const zr = 13;
   const bx = px(613, zr);
-  const block = new S.Wall(S.plaster(190, 330, hex("#6f6478"), 61, { stain: 0.9 }));
-  // upper floors
-  for (let fl = 0; fl < 6; fl++) {
-    const y = 8 + fl * 38;
-    block.rect(0, y + 30, 190, 2, hex("#8a7f94")).rect(0, y + 32, 190, 1, hex("#332c3c"));
-    for (let c = 0; c < 4; c++) {
-      const on = hash2(c, fl, 5) > 0.45;
-      block.add(S.windowPane(24, 20, { lit: on ? [hex("#f6cf7c"), hex("#ffb45c"), hex("#cfe6f0")][(c + fl) % 3] : null, kind: (["curtain", "blind", "plain"] as const)[(c * 2 + fl) % 3], sill: true }), 14 + c * 44, y + 5);
-      if (hash2(c, fl, 9) > 0.55) block.add(S.acUnit(17, 12), 20 + c * 44, y + 20, { shadow: 2 });
-    }
-  }
+  const block = new S.Wall(new Px(190, 330));
+  block.add(D.block(190, 330, hex("#7c6f86"), 61, { floor: 38, col: 44, top: 9, balcony: 0.42, lit: 0.5, wash: 0.25 }), 0, 0);
   w.paste({ img: block.img.crop(0, 0, 190, 312), emit: block.emit.crop(0, 0, 190, 312) }, 613, 60, zr, { gain: 0.8 });
   sign(620, 104, zr - 0.3, S.lightbox("喫茶", { vertical: true, font: "s12", scale: 2, pad: 4, bg: hex("#1f7f88"), fg: hex("#ffeec4") }), hex("#5fd8d8"), 0.8, undefined, 0.7);
   // ground floor front
@@ -295,11 +311,13 @@ export function world(): World {
   sign(628, 292, zr - 0.14, board, hex("#ffcf80"), 0.7, undefined, 0.66);
   // ── left corner: vending machines in front of a shutter ──
   const zl = 13.7;
-  const left = new S.Wall(S.plaster(125, 330, hex("#5d6480"), 81, { stain: 0.9 }));
-  for (let fl = 0; fl < 6; fl++) for (let c = 0; c < 3; c++) left.add(S.windowPane(22, 18, { lit: hash2(c, fl, 33) > 0.6 ? [hex("#f6cf7c"), hex("#f2a850"), hex("#cfe0e8")][(c + fl) % 3] : null, kind: (["curtain", "blind", "plain"] as const)[(c + fl * 2) % 3], sill: true }), 12 + c * 40, 12 + fl * 40);
+  const left = new S.Wall(new Px(125, 330));
+  left.add(D.block(125, 330, hex("#6a7292"), 81, { floor: 40, col: 40, top: 12, balcony: 0.35, lit: 0.45, wash: 0.25 }), 0, 0);
   left.add(S.shutter(96, 74, hex("#7d8798")), 8, 252);
   w.paste({ img: left.img.crop(0, 0, 125, 329), emit: left.emit.crop(0, 0, 125, 329) }, -4, 40, zl, { gain: 0.75 });
-  w.side(px(121, zl), py(40, zl), zl, zl + 8, py(40, zl) - curb, 1, { ...S.facade(230, 300, hex("#5a6280"), 83, { litChance: 0.3, col: 32, floor: 36 }), gain: 0.7 });
+  w.side(px(121, zl), py(40, zl), zl, zl + 8, py(40, zl) - curb, 1, { ...D.block(230, 300, hex("#5a6280"), 83, { lit: 0.35, col: 32, floor: 36, wash: 0.2 }), gain: 0.7 });
+  w.paste(D.directory(["3F 占い", "2F バー", "B1 酒"], 12, 40), 84, 246, zl - 0.2, { gain: 0.8 });
+  sign(88, 96, zl - 0.3, S.neon("拉麺", hex("#ff9a3c"), { vertical: true, font: "s12", scale: 2, pad: 5, frame: hex("#ff7a2c") }), hex("#ff8f35"), 0.9, "neonC");
   [[18, "#c93a30", "ドリンク", 3], [54, "#2c6c9c", "つめたい", 8], [90, "#e9e5da", "コーヒー", 12]].forEach(([x, c, s, seed]) => {
     const v = S.vending(34, 66, hex(c as string), seed as number, s as string);
     w.paste(v, x as number, 304, zl - 0.75, { gain: 0.95 });
@@ -336,8 +354,14 @@ export function world(): World {
   const ux = px(600, zu);
   w.pole(ux, zu, 0.13, 0, 11, { color: hex("#6a6876") });
   for (const y of [9.6, 8.8]) w.front(ux - 1.2, y, zu - 0.12, 2.4, 0.12, { color: hex("#585666") });
-  w.pole(ux + 0.42, zu, 0.27, 6.7, 7.7, { color: hex("#8a8c9c") });
+  w.paste(D.transformer(), 606, 112, zu - 0.2).paste(D.transformer(), 572, 116, zu - 0.1).paste(D.fuseBox(18, 24), 591, 262, zu - 0.2).paste(D.mirror(), 566, 226, zu - 0.2).paste(D.plate("よる町二丁目", hex("#2f5aa8"), [255, 255, 255], { vertical: true }), 594, 196, zu - 0.2);
+  w.front(ux - 1.3, 5.1, zu - 0.1, 1.3, 0.07, { color: hex("#8a8c9c") });
+  w.paste(new Px(22, 7).round(0, 0, 22, 6, 2, hex("#c8ccd8")).rect(2, 5, 18, 2, hex("#fff2d0")), 548, 209, zu - 0.12, { emit: 0.7 }); w.bulb(px(558, zu), 4.9, zu - 0.2, 0.12, hex("#ffe8c0"), 2.6);
   w.front(ux - 0.2, 3.3, zu - 0.15, 0.4, 0.9, { img: S.poster(12, 27, 71) });
+  // the corner of the grilled chicken place
+  const by = (p: Px, sx: number, z: number) => w.paste(p, sx, Math.round(HZ + ((EYE - curb) * F) / z) - p.h, z);
+  by(D.crates(2, hex("#c8382e"), 4), 616, 12.85); by(D.crates(1, hex("#3a6ab0"), 9), 640, 12.8); by(D.menuBoard("本日", 3), 738, 12.7); by(D.scooter(hex("#d8d4c8"), hex("#d23a2e")), 756, 12.62); by(D.flag("やきとり", hex("#a82a24"), hex("#ffe8c0"), 2), 780, 12.9);
+  w.paste(D.gasMeter(), 662, 356, zr - 0.05).paste(D.plate("営業中", hex("#8a5a34"), hex("#fff0d0"), { vertical: true }), 668, 322, zr - 0.06);
   // bins and a sandwich board by the door
   w.box(px(402, Z - 0.6), curb + 0.95, Z - 0.6, 0.62, 0.95, 0.5, { front: { img: (() => { const p = new Px(19, 29); p.rect(0, 0, 19, 29, hex("#3f6fae")).rect(3, 4, 13, 5, hex("#14203a")).rect(5, 14, 9, 8, hex("#dfe8f2")); return p; })() }, top: { color: hex("#5a88c4") } });
   w.box(px(424, Z - 0.6), curb + 0.95, Z - 0.6, 0.62, 0.95, 0.5, { front: { img: (() => { const p = new Px(19, 29); p.rect(0, 0, 19, 29, hex("#c8503c")).rect(3, 4, 13, 5, hex("#3a1410")).rect(5, 14, 9, 8, hex("#f6e8dc")); return p; })() }, top: { color: hex("#e06a54") } });
@@ -391,6 +415,8 @@ export async function compose(q: Quality): Promise<SceneArt> {
   const wires = new Px(W, 260);
   const line = hex("#0b0d1c");
   for (const [y0, y1, sag] of [[64, 40, 26], [66, 52, 34], [92, 70, 30]] as const) wires.cable(-10, y1, 598, y0, sag, line).cable(601, y0, 812, y1 - 14, 12, line);
+  for (const [y0, y1, sag] of [[78, 58, 30], [81, 63, 38], [106, 96, 24]] as const) wires.cable(-10, y1, 598, y0, sag, line).cable(601, y0, 812, y1 - 8, 16, line);
+  wires.cable(601, 110, 640, 296, 10, line);
   wires.cable(598, 92, 455, 196, 20, line).cable(598, 66, 520, 150, 10, line).cable(598, 100, 455, 214, 26, line);
   for (const [x, y] of [[566, 64], [580, 64], [616, 64], [630, 64], [566, 90], [630, 90]] as const) wires.rect(x, y - 4, 2, 4, hex("#8a90a8"));
   art.add("wires", wires);

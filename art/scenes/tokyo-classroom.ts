@@ -2,12 +2,14 @@ import { sittingCat } from "../lib/actors";
 import { SceneArt, addBaked } from "../lib/atlas";
 import { bake } from "../lib/bake";
 import { mast, skyline } from "../lib/city";
+import * as D from "../lib/clutter";
 import { type RGB, bayer4, hex, mix, mul, ramp } from "../lib/color";
 import { bigText, text } from "../lib/font";
 import { house } from "../lib/furniture";
 import { hash2, rng } from "../lib/noise";
+import * as P from "../lib/props";
 import { type Pt, Px, glow } from "../lib/px";
-import { type Mat, type Quality, World } from "../lib/rt";
+import { type Mat, type PrimOpts, type Quality, World } from "../lib/rt";
 import { type Pupil, deskSet, pupilSide, turned } from "../lib/school";
 import { cloudBank, moon, skyGradient } from "../lib/sky";
 import * as S from "../lib/street";
@@ -100,8 +102,18 @@ function windowWall(): Px {
     for (let b = y(GLASS.y0); b < y(GLASS.y1); b++) for (let a = x0; a < x1; a++) p.erase(a, b);
     p.rect(x0 - 5, y(GLASS.y1) + 4, x1 - x0 + 10, 3, mul(frame, 1.25)).rect(x0 - 5, y(GLASS.y1) + 7, x1 - x0 + 10, 1, mul(frame, 0.5));
   }
+  p.blit(P.lockers(W, 88, 6, hex("#a8805c")), 0, y(313));
   p.rect(0, h - 6, W, 6, hex("#5a4438"));
   return p;
+}
+
+/** Pencil cases, bottles, notebooks, half a drink. */
+function belongings(w: World, x: number, z: number, seed: number, opt: PrimOpts) {
+  const c = ramp("#d8584a", "#4a86b8", "#e8b84a", "#5a9a6a", "#a86ab8", "#e88aa0"), k = (n: number) => hash2(seed, n, 17), y = 0.76;
+  if (k(1) > 0.3) w.box(x - 0.24 + k(2) * 0.1, y + 0.045, z - 0.12, 0.19, 0.045, 0.07, { front: { color: c[seed % 6] }, top: { color: mul(c[seed % 6], 1.25) }, side: { color: mul(c[seed % 6], 0.7) } }, opt);
+  if (k(3) > 0.45) { const q = c[(seed + 2) % 6], bx = x + 0.2; w.pole(bx, z + 0.1, 0.032, y, y + 0.16, { color: q }, opt).pole(bx, z + 0.1, 0.02, y + 0.16, y + 0.2, { color: hex("#e8e8f0") }, opt); }
+  if (k(4) > 0.4) for (let i = 0; i < 2 + Math.floor(k(5) * 3); i++) w.box(x - 0.02 + k(i + 6) * 0.03, y + 0.022 * (i + 1), z - 0.1, 0.18, 0.022, 0.24, { front: { color: hex("#f0ead8") }, top: { color: c[(seed + i) % 6] }, side: { color: hex("#d8d0c0") } }, opt);
+  if (k(7) > 0.5) w.box(x - 0.2, y + 0.004, z + 0.02, 0.2, 0.004, 0.14, { front: { color: hex("#f4f0e4") }, top: { img: new Px(26, 18).rect(0, 0, 26, 18, (a, b) => (b % 3 === 1 && a > 2 && a < 22 - (b % 4) ? hex("#8a90b0") : hex("#f4f0e4"))) } }, opt);
 }
 
 const GUPPY = { x: 676, y: 244, w: 92, h: 54 };
@@ -128,8 +140,21 @@ function room(seen: Px): World {
   for (const [j, z] of [4.2, 3.05, 2.1].entries()) for (const [i, x] of [-3.45, -2, -0.55, BOY.x - 0.42, 2.0, 3.4].entries()) {
     const his = j === 0 && i === 3;
     if (j === 2 && (i === 0 || i === 5)) continue;
-    deskSet(turned(w, x, z), x, z, j * 9 + i * 5 + 2, { things: his ? 2 : hash2(i, j, 6) > 0.8 ? 1 : 0, out: hash2(i, j, 3) * 0.05, chairOpt: his ? { layer: "chair" } : undefined });
+    deskSet(turned(w, x, z), x, z, j * 9 + i * 5 + 2, { things: his ? 2 : hash2(i, j, 6) > 0.45 ? 1 : 0, out: hash2(i, j, 3) * 0.05, opt: j ? { layer: "near" } : undefined, chairOpt: his ? { layer: "chair" } : j ? { layer: "near" } : undefined });
+    if (!his) belongings(w, x, z, j * 7 + i * 3, j ? { layer: "near" } : {});
   }
+  // the sill is where everything ends up
+  const zs = Z - 0.17;
+  const sill = (q: Px, sx: number) => w.paste(q, sx, Math.round(at(0, 1.0, zs)[1]) - q.h, zs);
+  sill(P.globe(), 118); sill(P.bookPile(4, 9), 82); sill(P.monstera(8, 44, 58), 28); sill(P.trophy(), 158); sill(P.bookPile(3, 14), 548); sill(P.vase(hex("#e8e0d0"), hex("#f0c04a"), 6), 520); sill(P.trophy(), 582); sill(P.monstera(12, 38, 48), 600); sill(P.bookPile(5, 21), 778);
+  // curtains tied at the pillars, and what the class has pinned there
+  const cloth = hex("#8a86a8");
+  for (const [i, x] of [178, 206, 406, 434, 634, 662].entries()) { const q = P.curtain(20, 208, cloth, i); w.paste(q, x - 4, 102, Z - 0.1); }
+  for (const [i, x] of [196, 424, 652].entries()) { w.paste(D.plate(["整理整頓", "静かに", "元気よく"][i], hex("#f0e8d4"), hex("#2a2438"), { vertical: true, font: "s10", pad: 2 }), x - 1, 128, Z - 0.215); w.paste(S.poster(14, 20, 31 + i), x - 1, 204, Z - 0.215); }
+  // a thousand cranes, begun and not finished
+  for (const [x, n, s] of [[232, 3, 3], [378, 4, 5], [452, 5, 7], [584, 4, 9], [676, 3, 11], [60, 4, 13], [40, 3, 15]] as const) w.paste(P.cranes(n, s), x, 97, Z - 0.3, {}, { noShadow: true });
+  // speaker and projector
+  w.box(-0.21, TOP - 0.1, 3.75, 0.42, 0.13, 0.32, { front: { color: hex("#b8b4c4") }, side: { color: hex("#8a8698") }, bottom: { color: hex("#a09cb0") } }); w.pole(0, 3.9, 0.025, TOP - 0.1, TOP, { color: hex("#8a8698") });
   // his lamp
   const lx = BOY.x - 0.62;
   const lz = BOY.z + 0.18;
@@ -179,7 +204,7 @@ export async function compose(q: Quality): Promise<SceneArt> {
   const seen = new Px(W, 200).blit(night, 0, -8).blit(c.base, 0, 0);
   for (const l of c.lights) seen.blit(l, 0, 0);
   seen.blit(c.signs, 0, 0).rect(SCREEN.x, SCREEN.y - c.y0, SCREEN.w, SCREEN.h, hex("#c85a78"));
-  addBaked(art, await bake(room(seen), ["main", "chair"], q, { exposure: 1.5, outline: 0.42, glow: 0.4 }));
+  addBaked(art, await bake(room(seen), ["main", "chair", "near"], q, { exposure: 1.5, outline: 0.42, glow: 0.4 }));
 
   const wide = "write up rest".split(" ") as ("write" | "up" | "rest")[];
   wide.forEach((p) => art.frames(p, [0, 1, 2, 3].map((f) => pupilSide(GUY, p, f, LIGHT))));

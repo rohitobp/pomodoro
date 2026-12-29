@@ -4,9 +4,11 @@ import { bake } from "../lib/bake";
 import { puffs } from "../lib/bits";
 import * as C from "../lib/coffee";
 import { type RGB, hex, mix, mul, ramp } from "../lib/color";
+import { vine } from "../lib/house";
 import { bigText, text } from "../lib/font";
 import { house, rug, wainscot } from "../lib/furniture";
 import { fbm, rng } from "../lib/noise";
+import * as P from "../lib/props";
 import { type Pt, Px, glow } from "../lib/px";
 import { type Quality, World } from "../lib/rt";
 import { type Pupil, pupil } from "../lib/school";
@@ -55,7 +57,10 @@ function backWall(): Px {
     else { q.rect(5, 5, pw - 10, ph - 10, hex("#b8453a")); text(q, "s12", "珈琲", pw / 2, 9, hex("#fff0d0"), { align: "center", bold: true }); q.blit(C.cup(hex("#fff4e0"), hex("#3a5a9a"), 1), pw / 2 - 10, ph - 24); }
     p.blit(q, X(x), Y(y));
   };
-  print(606, 104, 50, 38, 0); print(612, 152, 40, 50, 1);
+  print(602, 100, 50, 38, 0); print(607, 146, 40, 50, 1);
+  p.blit(P.slips(["ココア", "紅茶", "ソーダ", "プリン", "トースト"], 3), X(664), Y(98));
+  p.blit(P.record(hex("#d86a4a"), hex("#f0c84a")), X(664), Y(176)).blit(P.record(hex("#3a6a8a"), hex("#f0e0c0")), X(706), Y(180));
+  p.blit(S.poster(30, 42, 34), X(774), Y(110));
   return p;
 }
 
@@ -99,15 +104,15 @@ function room(): World {
   // stools with red velvet
   for (const [i, x] of [-1.42, -0.5, 0.42, 1.2].entries()) {
     const z = 2.55;
-    w.pole(x, z, 0.03, 0.03, 0.7, { color: hex("#c9973f") }, { layer: i === 1 ? "stool" : "main" });
+    w.pole(x, z, 0.03, i === 1 ? 0.062 : 0.03, 0.7, { color: hex("#c9973f") }, { layer: i === 1 ? "stool" : "main" });
     w.ball(x, 0.03, z, 0.18, 0.03, 0.18, { color: hex("#a87a34") });
     w.pole(x, z, 0.19, 0.66, 0.7, { color: hex("#d8a84a") }, { layer: i === 1 ? "stool" : "main" });
     w.ball(x, 0.72, z, 0.19, 0.055, 0.19, { color: hex("#b82c38") }, { layer: i === 1 ? "stool" : "main" });
   }
 
   // on the counter: siphons, sugar and the cloche with cake
-  const put = (img: Px, sx: number, z: number) => { const y = at(0, BAR.h, z)[1]; w.paste(img, sx, Math.round(y) - img.h, z, {}, { hidden: true }); };
-  put(C.siphon(0.5), 520, 3.2); put(C.siphon(0.5), 560, 3.2);
+  const put = (img: Px, sx: number, z: number, hidden = false) => { const y = at(0, BAR.h, z)[1]; w.paste(img, sx, Math.round(y) - img.h, z, {}, { hidden }); };
+  put(C.siphon(0.5), 520, 3.2, true); put(C.siphon(0.5), 560, 3.2, true);
   const zk = 3.22;
   const [cx0, cy0] = at(-1.62, BAR.h, zk);
   const cake = new Px(56, 44);
@@ -142,6 +147,13 @@ function room(): World {
     w.pole(x, z, 0.008, 2.24, 3.05, { color: hex("#8a6428") });
     w.bulb(x, 1.97, z, 0.05, hex("#ffb866"), 1.35, "lamp");
   }
+  // the till, sugar and flowers at the ends of the counter
+  put(P.register(), 588, 3.18); put(P.tableSet(), 196, 3.16); put(P.vase(hex("#5a8ab0"), hex("#f08a9a"), 3), 134, 3.24); put(P.bookPile(3, 5), 424, 3.42);
+  // on the floor: the board, somebody's coat, a plant and an umbrella
+  const stand = (p: Px, sx: number, z: number) => w.paste(p, sx, Math.round(at(0, 0, z)[1]) - p.h, z);
+  { const q = P.chalkBoard(); w.paste(q, 366, Math.round(at(0, 0, 2.86)[1]) - q.h, 2.86, { emit: 0.06 }); } stand(P.coatStand(), 738, 4.05); stand(P.monstera(3), 4, 2.9); stand(P.longUmbrella(hex("#34508a")), 716, 3.72);
+  // ivy that has been climbing over the shelves for years
+  w.paste(vine(120, 34, 5, { bushy: 2.4 }), 214, 84, 4.28).paste(vine(90, 44, 9, { bushy: 2.4 }), 500, 84, 4.28).paste(vine(40, 70, 13), 186, 96, 4.4);
   // jukebox on the right
   const jb = C.jukebox();
   const zj = 4.0;

@@ -31,6 +31,7 @@ const scene: SceneModule = {
           sign: 0.97 + 0.03 * Math.sin(t * 31),
           neonA: neonFlicker(t, 5, 11),
           neonB: neonFlicker(t, 23, 17),
+          neonC: neonFlicker(t, 41, 23),
           lantern: flame(t, 8, 0.22),
           stop: paused ? 0 : 1 - go,
           go: paused ? 0 : go,

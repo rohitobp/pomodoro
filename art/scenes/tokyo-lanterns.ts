@@ -2,6 +2,7 @@ import { SceneArt, addBaked } from "../lib/atlas";
 import { bake } from "../lib/bake";
 import { puffs, spark } from "../lib/bits";
 import { mast, skyline } from "../lib/city";
+import * as D from "../lib/clutter";
 import { type RGB, hex, mix, mul, ramp } from "../lib/color";
 import { rooftiles, stonework, sunlight } from "../lib/daylight";
 import { neonText } from "../lib/neon";
@@ -41,6 +42,7 @@ const CYAN = hex("#4fd8ff");
 const LAMP = hex("#ffb45a");
 const WOOD = hex("#6d4c44");
 
+const INK = hex("#12141f");
 const near = { layer: "near" } as const;
 
 function board(): S.Painted {
@@ -90,6 +92,13 @@ export function world(): World {
   wall.add(S.windowPane(46, 44, { lit: hex("#ffc674"), kind: "plain", frame: hex("#33283c"), sill: true }), 200, 398 - y0).add(S.windowPane(40, 44, { lit: hex("#f4a860"), kind: "curtain", frame: hex("#33283c"), sill: true }), 22, 400 - y0);
   wall.add(S.acUnit(34, 25), 150, 396 - y0, { shadow: 3 }).add(S.acUnit(34, 25), 150, 430 - y0, { shadow: 3 });
   for (const [x, a, b] of [[190, 388, 520], [144, 388, 520], [270, 210, 520]] as const) wall.rect(x, a - y0, 3, b - a, (i, j) => mul(hex("#7f8aa6"), (i - x === 0 ? 1.15 : i - x === 1 ? 0.9 : 0.55) * (j % 26 < 2 ? 1.3 : 1)));
+  // everything a kitchen and four tenants need on the outside
+  wall.add(D.sash(30, 30, 14, { lit: hex("#bfe0e8"), sill: true, bars: true }), 74, 404 - y0).add(D.sash(38, 34, 21, { lit: hex("#ffc674"), sill: true }), 22, 460 - y0).add(D.sash(34, 34, 33, { lit: null, sill: true }), 204, 462 - y0);
+  wall.add(D.ventHood(), 250, 388 - y0).add(D.ventHood(), 126, 470 - y0).add(D.gasMeter(), 206, 500 - y0).add(D.gasMeter(), 222, 500 - y0).add(D.fuseBox(18, 24), 254, 420 - y0).add(D.fuseBox(14, 18), 126, 404 - y0);
+  wall.add(D.plate("麺処", hex("#8a3a2c"), hex("#ffe8c0"), { vertical: true, font: "s12", pad: 4 }), 258, 452 - y0).add(S.poster(18, 26, 34, ["祭"]), 124, 434 - y0).add(S.poster(16, 22, 41), 106, 440 - y0).add(D.washing(48, 18, 9), 18, 444 - y0);
+  for (const [c, pts] of [["#8a94b0", [[72, 372], [72, 448], [118, 448], [118, 519]]], ["#7a5a50", [[138, 372], [138, 500], [200, 500]]], ["#8a94b0", [[250, 372], [250, 500], [236, 500]]], ["#5a6488", [[4, 102], [4, 200]]]] as [string, Pt[]][]) D.pipe(wall.img, pts.map(([x, y]) => [x, y - y0] as Pt), hex(c), 2);
+  D.stickers(wall.img, 256, 422 - y0, 14, 20, 4, 3); D.stickers(wall.img, 74, 200 - y0, 30, 10, 4, 5);
+  wall.add(D.sash(18, 16, 45, { lit: hex("#ffd9a0"), sill: true }), 66, 136 - y0).add(S.acUnit(20, 14), 62, 166 - y0, { shadow: 2 });
   const cut = (x0: number, a: number, x1: number, b: number) => { for (let y = a; y < b; y++) for (let x = x0; x < x1; x++) { wall.img.erase(x - 236, y - y0); wall.emit.erase(x - 236, y - y0); } };
   cut(318, 90, 524, 206);
   cut(296, 272, 496, 360);
@@ -119,6 +128,10 @@ export function world(): World {
   dish.ellipse(13, 13, 11, 12, (x, y) => mul(hex("#a9b0c8"), 1.1 - (x + y) * 0.018)).ellipse(14.5, 14, 8, 9, (x, y) => mul(hex("#8088a8"), 0.7 + (x + y) * 0.012)).line(14, 14, 22, 6, hex("#d8deee")).rect(21, 5, 3, 3, hex("#e8ecf6")).rect(12, 24, 2, 6, hex("#5a6284"));
   w.paste(dish, 300, 58, 14.2);
   for (const [x, a, b] of [[420, 4.8, 7.2], [508, 4.8, 6.4]] as const) { w.pole(px(x, 14), 14, 0.035, a, b, { color: hex("#8a92b0") }); for (let k = 0; k < 3; k++) w.front(px(x, 14) - 0.4 + k * 0.09, b - 0.12 - k * 0.24, 13.98, 0.8 - k * 0.18, 0.035, { color: hex("#8a92b0") }); }
+  w.paste(D.tank(36, 42), 466, 52, 14.6).paste(D.parapet(130, hex("#6a6488")), 372, 82, 14.8).paste(D.washing(46, 16, 12), 340, 76, 14.5).paste(D.dish(14), 446, 78, 14.3);
+  // the terrace is somebody's garden
+  for (const [x, s, c] of [[352, 41, "#8a5a4a"], [372, 43, "#5a6a8a"], [446, 45, "#b85a3c"], [470, 47, "#6a5a7a"]] as const) w.paste(potted(s, hex(c), 18, 22, s === 45 ? hex("#ffd070") : undefined), x, 184, 13.7);
+  w.paste(D.washing(54, 20, 31), 462, 122, 15.4).paste(D.crates(2, hex("#c8382e"), 8), 326, 170, 14.4);
   w.paste(railing(204, 31, hex("#51405a"), { gap: 5, post: 51 }), 332, 170, 12.55, {}, near);
 
   // ── the sign that tells the time ──
@@ -147,6 +160,7 @@ export function world(): World {
   // stove with its pots
   w.box(-1.2, FY + 0.92, 15.5, 3.9, 0.92, 0.7, { front: { color: hex("#8d97a8") }, top: { color: hex("#b8c0cc") } });
   for (const [x, r, h] of [[1.2, 0.34, 0.52], [2.1, 0.26, 0.36], [-0.5, 0.24, 0.3]] as const) w.pole(x, 15.8, r, FY + 0.92, FY + 0.92 + h, { color: hex("#aab4c4") });
+  w.paste(D.bottleRow(60, 15, 4), 318, 340, 14.05).paste(D.bottleRow(28, 12, 7), 462, 343, 14.05);
   const front = boards(196, 31, hex("#a4643e"), 41, { upright: true, pitch: 8 });
   front.rect(0, 0, 196, 3, hex("#d89a5c")).rect(0, 3, 196, 1, hex("#5a3024"));
   w.box(k0 + 0.1, FY + 1, 13.75, k1 - k0 - 0.2, 1, 0.5, { front: { img: front }, top: { img: boards(196, 16, hex("#dca068"), 42) }, side: { color: WOOD } });
@@ -161,6 +175,9 @@ export function world(): World {
   w.paste(S.lightbox("ラーメン", { vertical: true, font: "s12", bg: hex("#e8c07a"), fg: hex("#2c1a1a"), edge: hex("#6a4028"), pad: 4 }), 514, 290, 12.9, { gain: 0.6 }, near);
   w.paste(vine(64, 54, 5, { min: 0.3 }), 224, 98, 12.05, {}, near).paste(vine(40, 40, 8), 508, 98, 12.05, {}, near);
   w.paste(vine(50, 42, 15), 486, 376, 11.45, {}, near).paste(vine(34, 30, 17), 300, 376, 11.45, {}, near).paste(vine(26, 34, 19), 236, 205, 12.55);
+
+  w.paste(vine(90, 70, 61, { bushy: 3.4 }), 420, 372, 11.44, {}, near).paste(vine(60, 60, 63, { bushy: 3 }), 468, 96, 12.04, {}, near).paste(vine(44, 74, 65), 232, 96, 12.52);
+  w.paste(D.menuBoard("本日", 5), 476, 334, 11.8, {}, near).paste(potted(71, hex("#8a4a3a"), 22, 28), 300, 346, 11.75, {}, near).paste(D.crates(1, hex("#3a6ab0"), 12), 448, 350, 11.8, {}, near);
 
   // ── iron stairs ──
   const iron = hex("#5c6a8c");
@@ -223,6 +240,14 @@ export function world(): World {
   w.paste(railing(240, 30, hex("#4a4466"), { gap: 8, post: 48, mid: true }), 548, 374, 11.85);
   w.paste(potted(21, hex("#7a6a8a"), 26, 34, hex("#ffb0d0")), 572, 344, 14).paste(potted(25, hex("#8a5a4a"), 24, 30), 680, 348, 14);
   w.paste(vine(70, 50, 27, { bloom: hex("#ff9ac8") }), 560, 402, 11.7).paste(vine(60, 40, 29), 680, 402, 11.7);
+  // the yard: a machine with cold milk, a bicycle, a flag and the firewood
+  const milk = S.vending(34, 58, hex("#e8e4da"), 14, "牛乳");
+  w.paste(milk, 744, 318, 13.6, { gain: 0.8 }); w.area([px(746, 13.5), py(330, 13.5), 13.5], [0.9, 0, 0], [0, -0.8, 0], hex("#eaf6ff"), 0.5);
+  w.paste(D.bicycle(hex("#4a8a9a")), 700, 348, 12.6).paste(D.flag("ゆ", hex("#2c5aa8"), [255, 255, 255]), 556, 314, 13).paste(D.gasMeter(), 716, 342, 15.1).paste(D.plate("営業中", hex("#c23a30"), hex("#fff0d0"), { vertical: true }), 697, 318, 15.1);
+  const logs = new Px(40, 22); for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) logs.ellipse(4 + x * 6 + (y % 2) * 3, 18 - y * 6, 3.2, 3.2, (a, b) => mul(hex("#c89a68"), 0.7 + 0.4 * hash2(a, b, 5))).ellipse(4 + x * 6 + (y % 2) * 3, 18 - y * 6, 1.4, 1.4, hex("#8a5a3a"));
+  w.paste(logs, 600, 356, 12.4).paste(D.dish(14), 716, 236, 15).paste(D.aerial(28), 600, 196, 17.4);
+  w.paste(vine(120, 84, 81, { bushy: 3.2 }), 600, 398, 11.68).paste(vine(50, 100, 83, { bloom: hex("#ff9ac8") }), 752, 398, 11.68);
+  for (const x of [590, 716]) { const q = new Px(9, 60).rect(1, 0, 6, 6, hex("#5a5470")).rect(2, 1, 4, 4, INK).rect(2, 6, 4, 54, (a, b) => (hash2(a, b >> 2, 7) > 0.3 ? mul(hex("#4a5a50"), 1 - (b - 6) / 90) : null)); w.paste(q, x, 446, 11.72); }
   // chimney
   const zc = 21;
   const ch = px(682, zc);
@@ -231,13 +256,14 @@ export function world(): World {
 
   // ── the house down on the left ──
   w.quad([px(52, 18), -2.1, 18], [6.4, 0, 0], [0, -1.7, -3.4], { img: rooftiles(196, 60, hex("#4f5880"), 91, 8, 6) });
-  w.box(px(50, 14.8), -3.8, 14.7, 6, 5, 3, { front: S.facade(170, 142, hex("#7a6a7c"), 93, { floor: 44, col: 42, litChance: 0.8 }), side: { color: hex("#5a4a62") } });
+  w.box(px(50, 14.8), -3.8, 14.7, 6, 6, 3, { front: D.block(170, 170, hex("#86758a"), 93, { floor: 40, col: 40, lit: 0.75, balcony: 0.55, top: 12 }), side: { color: hex("#5a4a62") } });
   // utility pole
   const zu = 13.2;
   const ux = px(110, zu);
   w.pole(ux, zu, 0.13, -9, 6.5, { color: hex("#7a708a") });
   for (const y of [5.9, 5.1]) w.front(ux - 1.1, y, zu - 0.14, 2.2, 0.11, { color: hex("#6a6080") });
-  w.pole(ux + 0.4, zu, 0.26, 2.9, 3.9, { color: hex("#8a8aa4") });
+  w.paste(D.transformer(), 113, 138, zu - 0.2).paste(D.transformer(), 82, 142, zu - 0.1).paste(D.fuseBox(16, 22), 102, 226, zu - 0.2).paste(D.plate("坂の上", hex("#2f5aa8"), [255, 255, 255], { vertical: true }), 104, 186, zu - 0.2);
+  const notes = new Px(9, 60); D.stickers(notes, 0, 0, 9, 60, 9, 4); w.paste(notes, 106, 262, zu - 0.18);
   return w;
 }
 
@@ -276,10 +302,10 @@ export async function compose(q: Quality): Promise<SceneArt> {
   const far = skyline(W, 96, { seed: 12, tones: tones("#7c4a98", "#6a4190", "#b0609c", "#5e3a86"), min: 22, max: 88, wmin: 14, wmax: 34, detail: 0.4, glow: 0.42, sun: 260 });
   const mid = skyline(W, 110, { seed: 27, tones: tones("#553680", "#452d74", "#8a4a92", "#3a2766"), min: 26, max: 96, wmin: 20, wmax: 46, detail: 1, glow: 0.45, sun: 260 });
   // roofs going down the hill, the nearest ones last
-  const low = { img: new Px(W, 230), lights: new Px(W, 230) };
+  const low = { img: new Px(W, 258), lights: new Px(W, 258) };
   [["#4a3474", "#3a2a66", "#7a4888", "#2e2256"], ["#3e2c68", "#30235a", "#6a3f82", "#261c4c"], ["#33255c", "#271d4e", "#583674", "#1e163e"]].forEach(([a, c, d, e], i) => {
     const foot = 76 + i * 56;
-    low.img.rect(0, foot - 30, W, 260 - foot, hex(c));
+    low.img.rect(0, foot - 30, W, 290 - foot, hex(c));
     const row = skyline(W, 120, { seed: 41 + i * 7, tones: tones(a, c, d, e), min: 50 + i * 8, max: 74 + i * 26, wmin: 26 + i * 8, wmax: 44 + i * 14, houses: 0.8, detail: 1, glow: 0.5, sun: 260 });
     for (let y = 0; y < 120; y++) for (let x = 0; x < W; x++) if (row.img.alpha(x, y)) low.lights.erase(x, y + foot - 120);
     low.img.blit(row.img, 0, foot - 120);
@@ -331,12 +357,16 @@ export async function compose(q: Quality): Promise<SceneArt> {
 
   const tree = sakura(270, 300, 7, [[[30, 300], [70, 170], 15, 9], [[70, 172], [150, 84], 8, 3], [[70, 172], [20, 70], 8, 3], [[66, 200], [176, 160], 6, 2], [[92, 140], [100, 40], 5, 2]], [[150, 84, 34], [112, 58, 36, 4], [60, 44, 40, 2], [14, 78, 36], [172, 126, 28, 3], [196, 162, 24, 5], [130, 120, 30, 8], [84, 100, 34, 10], [36, 126, 34, 8], [150, 176, 26, 9], [210, 190, 15, 6], [10, 176, 30, 6]]);
   art.add("tree", tree.base, { x: -40, y: 250 }).add("tree+", tree.lamp, { x: -40, y: 250 });
-  const bough = sakura(300, 130, 19, [[[0, 6], [120, 40], 6, 3], [[120, 40], [230, 44], 3, 1], [[70, 26], [110, 90], 3, 1], [[150, 42], [190, 84], 2, 1]], [[30, 14, 26], [76, 24, 24, 3], [118, 38, 24, 5], [104, 74, 20, 4], [160, 40, 22, 2], [204, 46, 17, 4], [186, 78, 15, 3], [236, 48, 10, 2], [10, 46, 20]]);
-  art.add("bough", bough.base, { x: 40, y: 40 }).add("bough+", bough.lamp, { x: 40, y: 40 });
+  // it comes in from beyond the left edge and is drawn with room to spare, so that no blossom is cut
+  const M = 60;
+  const bough = sakura(360, 200, 19, ([[[-60, -6], [120, 40], 7, 3], [[120, 40], [230, 44], 3, 1], [[70, 26], [110, 90], 3, 1], [[150, 42], [190, 84], 2, 1]] as [Pt, Pt, number, number][]).map(([a, b, r0, r1]) => [[a[0] + M, a[1] + M], [b[0] + M, b[1] + M], r0, r1] as const), ([[-40, 4, 30], [-14, -10, 24, 2], [30, 14, 26], [76, 24, 24, 3], [118, 38, 24, 5], [104, 74, 20, 4], [160, 40, 22, 2], [204, 46, 17, 4], [186, 78, 15, 3], [236, 48, 10, 2], [10, 46, 20]] as [number, number, number, number?][]).map(([x, y, s, d]) => [x + M, y + M, s, d ?? 0] as N.Clump));
+  art.add("bough", bough.base, { x: 40 - M, y: 40 - M }).add("bough+", bough.lamp, { x: 40 - M, y: 40 - M });
 
   const wires = new Px(W, 200);
   const line = hex("#160f2c");
   for (const [a, z, sag] of [[78, 52, 22], [78, 66, 30], [100, 92, 26]] as const) wires.cable(-10, z, 110, a, 8, line).cable(110, a, 262, z + 20, sag * 0.5, line);
+  for (const [a, z, sag] of [[84, 58, 26], [88, 72, 34], [118, 104, 30]] as const) wires.cable(-10, z, 110, a, 10, line).cable(110, a, 262, z + 26, sag * 0.6, line);
+  wires.cable(110, 90, 560, 60, 40, line).cable(110, 120, 236, 170, 18, line).cable(520, 100, 812, 60, 30, line).cable(520, 106, 812, 72, 34, line);
   art.add("wires", wires);
   const cars = new Px(150, 7);
   for (let i = 0; i < 5; i++) { cars.rect(i * 30, 0, 29, 7, hex("#4a3a78")).rect(i * 30, 5, 29, 1, hex("#ff8fb8")); for (let k = 2; k < 27; k += 5) cars.rect(i * 30 + k, 1, 4, 3, hex("#ffe6a8")); }

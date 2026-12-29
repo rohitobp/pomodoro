@@ -5,6 +5,7 @@ import { skyline } from "../lib/city";
 import { type RGB, bayer4, clamp, hex, mix, mul, ramp, smooth, toLinear } from "../lib/color";
 import { bigText, text, textWidth } from "../lib/font";
 import { fbm, hash2, rng } from "../lib/noise";
+import * as P from "../lib/props";
 import { Px, glow } from "../lib/px";
 import { guitarCase, reader, sleeper } from "../lib/riders";
 import { type Mat, type Quality, World } from "../lib/rt";
@@ -108,6 +109,7 @@ function panelling(): Px {
   for (let b = y(DOOR.y0); b < 266; b++) for (let a = DOOR.x0; a < DOOR.x1; a++) p.erase(a, b);
   // notices on the pillars
   p.rect(480, y(214), 8, 22, hex("#e8e2d2")).rect(481, y(216), 6, 5, hex("#d8453a")).rect(481, y(223), 6, 1, hex("#8a8478")).rect(481, y(226), 6, 1, hex("#8a8478")).rect(481, y(229), 4, 1, hex("#8a8478"));
+  p.blit(P.intercom(), 304, y(236)).blit(P.intercom(), 484, y(244));
   p.rect(313, y(214), 8, 22, hex("#e8e2d2")).rect(314, y(216), 6, 6, hex("#f0b93c")).rect(314, y(225), 6, 1, hex("#8a8478")).rect(314, y(228), 6, 1, hex("#8a8478"));
   return p;
 }
@@ -146,6 +148,7 @@ const moquette = (w: number, h: number): Px => {
 function linoleum(w: number, h: number): Px {
   return new Px(w, h).rect(0, 0, w, h, (x, y) => {
     const n = hash2(x, y, 31);
+    if (x % 128 === 0 || y % 110 === 0) return hex("#4a4844");
     return n > 0.965 ? hex("#8a867a") : n < 0.04 ? hex("#4c4b4c") : mul(hex("#6a675f"), 0.93 + fbm(x / 40, y / 40, 2, 4) * 0.14);
   });
 }
@@ -160,7 +163,11 @@ export function car(): World {
   // shell
   w.paste(panelling(), 0, 129, Z);
   const ceil = S.plaster(400, 190, hex("#e2d9c6"), 9, { stain: 0.1 });
-  for (let x = 24; x < 400; x += 88) ceil.rect(x, 0, 1, 190, hex("#b6ab96"));
+  for (let x = 24; x < 400; x += 88) ceil.rect(x, 0, 1, 190, hex("#b6ab96")).rect(x + 1, 0, 1, 190, hex("#f0e8d6"));
+  // air ducts, loudspeakers, screws and hatches
+  for (const v of [96, 150]) ceil.rect(0, v, 400, 11, (x, y) => ((y - v) % 3 === 1 && x % 44 > 2 ? hex("#6a6458") : hex("#cfc6b2")));
+  for (let x = 46; x < 400; x += 88) { ceil.ellipse(x + 20, 128, 7, 7, hex("#b8ae9a")); for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) if (Math.hypot(a - 2, b - 2) < 2.5) ceil.rect(x + 15 + a * 2, 123 + b * 2, 1, 1, hex("#5a5448")); ceil.frame(x - 14, 114, 22, 28, hex("#a89e8a")).rect(x - 5, 127, 4, 2, hex("#8a8272")); }
+  for (let x = 28; x < 400; x += 22) for (const v of [92, 112, 146, 166]) ceil.rect(x, v, 1, 1, hex("#8a8272"));
   w.ceil(-3.6, 2.29, 0.4, 7.2, 3, { img: ceil });
   for (const z of [2.68, 1.5]) {
     w.box(-3.6, 2.29, z - 0.04, 7.2, 0.035, 0.27, { front: { color: hex("#cfc6b2") }, bottom: { color: hex("#cfc6b2") }, top: { color: hex("#cfc6b2") }, side: { color: hex("#cfc6b2") } });
@@ -221,6 +228,16 @@ export function car(): World {
     w.front(x0, 1.935, 2.7, len, 0.034, tube(true));
     for (let k = 0; k < 3; k++) w.front(x0 + 0.3 + k * 1.08, 2.29, 2.71, 0.026, 0.36, tube(false));
   }
+  // what hangs from the ceiling: magazines that nobody has printed
+  for (const [i, sx] of [36, 146, 562, 672].entries()) { const z = 2.36, q = P.hanger(i); w.front(at(sx + 8, z), 2.29, z + 0.01, at(sx + q.w - 8, z) - at(sx + 8, z), 0.06, { color: hex("#8f949c") }); w.paste(q, sx, Math.round(HZ - ((2.24 - EYE) * F) / z), z, {}, { noOutline: true }); }
+  // on the floor and on the seats
+  const drop = (q: Px, sx: number, z: number, y = 0) => w.paste(q, sx, Math.round(HZ + ((EYE - y) * F) / z) - q.h, z);
+  drop(P.shopping(), 52, 2.98, 0.43); drop(P.briefcase(), 258, 2.72); drop(P.longUmbrella(hex("#34508a")), 292, 2.94);
+  w.floor(-1.02, 0.003, 2.62, 0.36, 0.2, { color: hex("#5a5a60"), wet: 0.9 }, { noOutline: true });
+  const carton = new Px(58, 40).rect(0, 0, 58, 40, (x, y) => mul(hex("#c8a06a"), 0.9 + hash2(x >> 2, y, 3) * 0.14)).rect(26, 0, 7, 40, hex("#e0c890")).rect(6, 24, 14, 10, hex("#f4f0e4")).rect(8, 27, 9, 1, hex("#5a4a40")).rect(8, 30, 6, 1, hex("#5a4a40")).rect(40, 6, 11, 11, hex("#d8483a")).rect(43, 9, 5, 5, hex("#c8a06a")).frame(0, 0, 58, 40, hex("#8a6a40"));
+  w.box(-3.35, 2.12, 3.02, 0.46, 0.31, 0.3, { front: { img: carton }, side: { color: hex("#9a7a4c") }, top: { color: hex("#d8b47c") } });
+  w.box(2.62, 2.12, 3.02, 0.44, 0.31, 0.3, { front: { img: carton }, side: { color: hex("#9a7a4c") }, top: { color: hex("#d8b47c") } });
+  w.box(1.06, 2.03, 3.02, 0.5, 0.22, 0.3, { front: { color: hex("#8a3a4a") }, side: { color: hex("#6a2a3a") }, top: { color: hex("#a84a5a") } });
   // things people left on the racks
   const leather = new Px(76, 40).rect(0, 0, 76, 40, (x, y) => mul(hex("#8a5230"), 0.9 + fbm(x / 9, y / 9, 2, 5) * 0.24)).frame(0, 0, 76, 40, hex("#4a2a1a")).rect(12, 0, 5, 40, hex("#b9814a")).rect(59, 0, 5, 40, hex("#b9814a")).rect(13, 18, 3, 4, hex("#f0d890")).rect(60, 18, 3, 4, hex("#f0d890"));
   w.box(-2.42, 2.13, 3.02, 0.6, 0.32, 0.3, { front: { img: leather }, side: { color: hex("#6a3e26") }, top: { color: hex("#a5683e") } });
