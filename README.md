@@ -24,30 +24,24 @@ Con esto funciona todo menos las cuentas. No hace falta ninguna base de datos.
 
 Las cuentas añaden los niveles, las dos últimas escenas de cada mundo y los ajustes y sesiones en todos los dispositivos.
 Si están apagadas, todas las escenas quedan abiertas y no hay niveles.
-Necesitan PostgreSQL. Con [Docker](https://www.docker.com/products/docker-desktop/) abierto, una sola orden lo prepara todo:
+Las lleva otro proyecto, `mi-pomodoro-backend`, con su propio repositorio. Con él en marcha (su README lo explica),
+escribe dónde está en `.env.local` y arranca la web en otra terminal:
 
-```bash
-npm run setup      # escribe .env.local con claves nuevas, arranca PostgreSQL y crea las tablas
-npm run dev
+```
+API_URL=http://127.0.0.1:4310
 ```
 
-Mientras no pongas un servidor de correo, las cartas (confirmar la dirección, contraseña olvidada) no se envían:
-se guardan en la carpeta `.mail` para que puedas abrir sus enlaces.
-
-Para apagarlas basta con quitar `ACCOUNTS=on` de `.env.local`.
+Para apagarlas basta con quitar esa línea.
 
 ## Órdenes
 
 | Orden | Qué hace |
 | --- | --- |
-| `npm run dev` | Abre la web y su backend para trabajar en ellos |
+| `npm run dev` | Abre la web para trabajar en ella |
 | `npm run build` y `npm start` | La construye y la abre tal como se verá publicada |
 | `npm run check` | Revisa el código, las pruebas rápidas y las licencias |
 | `npm run test:e2e` | Prueba la web en Chrome: reloj, escenas, sonido y buscadores |
-| `npm run test:db` | Prueba el backend con un PostgreSQL de usar y tirar (necesita Docker) |
-| `npm run test:accounts` | Prueba en Chrome una cuenta entera: crearla, confirmarla, olvidar la contraseña… (necesita Docker) |
-| `npm run plus -- correo@ejemplo.com` | Da acceso a todo a una cuenta. Con `--days 30`, `--what tokyo/konbini` o `--remove` |
-| `npm run db:generate` y `npm run db:migrate` | Prepara y aplica un cambio en las tablas |
+| `npm run test:accounts` | Prueba en Chrome una cuenta entera: crearla, confirmarla, olvidar la contraseña… Necesita Docker y el backend instalado en `../mi-pomodoro-backend`, o donde diga `BACKEND` |
 | `npm run art`, `npm run posters` | Vuelve a pintar las escenas y sus imágenes fijas |
 | `npm run licences` | Comprueba que cada archivo de otra persona tiene su licencia |
 
@@ -57,37 +51,34 @@ Todos son opcionales y están explicados en [.env.example](.env.example). En un 
 
 | Variable | Para qué |
 | --- | --- |
-| `SITE_URL` | La dirección pública. Tiene que estar **al construir y al abrir** la web: la usan los buscadores, las imágenes para redes y el inicio de sesión |
-| `ACCOUNTS`, `DATABASE_URL`, `APP_SECRET` | Las cuentas. Hacen falta las tres |
-| `SMTP_URL`, `MAIL_FROM` | Enviar las cartas: confirmar la dirección, cambiar la contraseña y avisar de los cambios |
-| `TRUST_PROXY` | Cuántos servidores hay delante. De ello depende el límite de intentos |
-| `API_PORT` | El puerto interno del backend. Por defecto, 4310 |
+| `SITE_URL` | La dirección pública. La usan los buscadores y las imágenes para redes |
+| `API_URL` | Dónde está el backend. Sin ella no hay cuentas |
 | `CONTACT_EMAIL` | El correo que aparece en la página de privacidad |
-| `GOOGLE_CLIENT_ID` y `_SECRET` | Entrar con Google |
 
-El nombre de la web se cambia en [src/content/site.ts](src/content/site.ts).
+Tienen que estar **al construir y al abrir** la web, porque quedan escritas en las páginas.
+
+El nombre de la web se cambia en [src/content/site.ts](src/content/site.ts), y en las cartas, en `src/site.ts` del backend.
 
 ## Publicarla
 
-Son dos programas que van juntos: Next.js, que sirve las páginas, y un backend de Express, que solo escucha a Next.js.
-`npm start`, la carpeta que se copia y Docker arrancan los dos.
+La web y el backend son dos programas y pueden estar en sitios distintos. El navegador solo habla con la web, que pasa
+`/api` al backend, así que las cuentas funcionan igual en los dos casos.
 
-**Con Docker.** `docker compose --env-file .env.local --profile site up -d --build` levanta la web y su base de datos.
+**En Vercel o parecido.** Conecta el repositorio y pon `SITE_URL` y, si hay cuentas, `API_URL` con la dirección HTTPS del backend.
 
 **En tu servidor.** `npm run build:standalone` deja en `.next/standalone` una carpeta que solo necesita Node.
-Cópiala y ejecuta dentro `node start.mjs`. Con cuentas, ejecuta antes `npm run db:migrate` con esa `DATABASE_URL`.
+Cópiala y ejecuta dentro `node server.js`.
 
-**En Vercel o parecido** solo funciona sin cuentas, porque ahí no hay un proceso de Express siempre abierto.
-Conecta el repositorio y pon `SITE_URL`.
+**Con Docker.** Levanta primero el backend con su `docker-compose.yml` y después, aquí,
+`docker compose --env-file .env.local up -d --build`.
 
 Con cuentas, pon la web detrás de un proxy (nginx, Caddy, Cloudflare…) que use HTTPS y escriba la cabecera
-`X-Forwarded-For`: el límite de intentos de contraseña depende de ella. Si hay más de uno, dilo en `TRUST_PROXY`.
+`X-Forwarded-For`: el límite de intentos de contraseña depende de ella. El README del backend explica `TRUST_PROXY`.
 
 ### Antes de abrirla al público
 
 - [ ] `SITE_URL` con la dirección definitiva y `CONTACT_EMAIL`.
-- [ ] Si hay cuentas: `SMTP_URL` y `MAIL_FROM`, o nadie podrá recuperar su contraseña.
-- [ ] Copias de seguridad de la base de datos.
+- [ ] Si hay cuentas, la lista del README del backend.
 - [ ] Textos legales. Una web comercial en España necesita aviso legal con los datos de su responsable, y la página de
       privacidad tiene que nombrarlo. Los textos incluidos describen lo que hace el código, pero no los ha revisado un abogado.
 
@@ -98,18 +89,14 @@ La web está preparada para una suscripción, pero **aún no cobra**: falta cone
 - En [src/content/scenes.ts](src/content/scenes.ts), el último dato de una escena dice quién la abre: sin nada, cualquiera; `"account"`, quien tenga cuenta.
   Poner `"plus"` la cierra para quien no tenga acceso.
 - [src/content/access.ts](src/content/access.ts) es el único sitio que decide qué puede usar cada persona.
-- La tabla `grants` guarda los accesos y su caducidad. Un servicio de pagos solo tendría que escribir ahí, como hace `npm run plus`.
+- Los accesos de cada persona los guarda el backend, en su tabla `grants`.
 
 El cierre está en la interfaz: los archivos de una escena siguen siendo públicos para quien conozca su dirección.
 
 ## Seguridad
 
-- Las contraseñas se guardan con scrypt. Se rechazan las cortas, las más usadas y las que contienen el correo.
-- Hay que confirmar la dirección antes de entrar, y la web nunca dice si un correo tiene cuenta o no.
-- Los intentos tienen límite por dirección IP y por cuenta. Los enlaces de las cartas caducan y sirven una sola vez.
-- Cambiar la contraseña cierra la sesión en los demás dispositivos y envía un aviso.
-- El backend solo acepta peticiones de la propia web, comprueba cada dato que recibe y limita su tamaño.
 - La web envía CSP, HSTS (con HTTPS) y las demás cabeceras de protección. El contenedor de Docker no puede escribir en su disco.
+- No tiene ninguna clave: las de la base de datos, el correo y las sesiones están solo en el backend, que explica su parte en su README.
 
 Ningún sistema es invulnerable: antes de cobrar o de guardar más datos conviene que alguien de fuera lo revise.
 
@@ -138,7 +125,7 @@ La versión para leer es [licenses/CERTIFICATES.md](licenses/CERTIFICATES.md), y
 
 ## Cómo está hecha
 
-Next.js 16 y React 19 para las páginas, un backend de Node con Express 5, y PostgreSQL con Drizzle, todo en TypeScript. Las escenas usan un motor propio de WebGL2 que dibuja en un hilo aparte.
+Next.js 16 y React 19, todo en TypeScript. El backend es otro proyecto, `mi-pomodoro-backend`. Las escenas usan un motor propio de WebGL2 que dibuja en un hilo aparte.
 
 | Carpeta | Qué hay |
 | --- | --- |
@@ -150,7 +137,6 @@ Next.js 16 y React 19 para las páginas, un backend de Node con Express 5, y Pos
 | `src/audio` | La música y los sonidos de fondo |
 | `src/level` | Puntos, niveles, títulos y logros |
 | `src/timer`, `src/state` | El reloj, los ajustes guardados y su copia en la cuenta |
-| `server` | El backend de Express: cuentas, correo, límites y base de datos |
 | `src/i18n` | Todos los textos, en inglés y en español |
 | `art/scenes` | El código que pinta las escenas, píxel a píxel |
 | `art/figures` | Los personajes de Dark Fantasy, dibujados con contornos y pocos tonos |

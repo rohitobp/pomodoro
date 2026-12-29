@@ -1,37 +1,42 @@
 import { type ChildProcess, execFileSync, spawn } from "node:child_process";
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
-import { mailServer } from "../db/mail";
-import { freshDatabase } from "../db/postgres";
+import { existsSync, mkdirSync } from "node:fs";
+import { resolve } from "node:path";
 
 const URL = "http://127.0.0.1:3220";
-export const LETTERS = "test-results/letters.txt";
+const API = "4320";
+/** The other project, with its packages installed. */
+const BACKEND = resolve(process.env.BACKEND || "../mi-pomodoro-backend");
+export const LETTERS = resolve("test-results/letters.txt");
 
-/** Builds the site and starts it whole, with accounts. */
+/** Builds the site and starts it with a backend that has a database and a mail server of its own. */
 export default async function setup() {
-  const [db, mail] = await Promise.all([freshDatabase(), mailServer((l) => appendFileSync(LETTERS, `${l}\n\0`))]);
+  if (!existsSync(`${BACKEND}/node_modules`)) throw new Error(`These tests need the backend, installed, in ${BACKEND}. If it is somewhere else, say where in BACKEND.`);
   mkdirSync("test-results", { recursive: true });
-  writeFileSync(LETTERS, "");
-  const env = { ...process.env, NODE_ENV: "production" as const, SITE_URL: URL, ACCOUNTS: "on", APP_SECRET: "a-secret-only-for-tests-0123456789", DATABASE_URL: db.url, API_PORT: "4320", TRUST_PROXY: "", SMTP_URL: mail.url, MAIL_FROM: "Pomodoro <hello@example.com>", GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" };
-  const all: ChildProcess[] = [];
-  const stop = () => {
-    for (const c of all) c.kill();
-    mail.close();
-    db.stop();
+  const env = { ...process.env, NODE_ENV: "production" as const, SITE_URL: URL, API_URL: `http://127.0.0.1:${API}` };
+  const next = "node_modules/next/dist/bin/next";
+  // BUILT=1 uses what the last run built
+  if (!process.env.BUILT) execFileSync(process.execPath, [next, "build"], { env, stdio: ["ignore", "ignore", "inherit"] });
+  const all: ChildProcess[] = [
+    // it cleans up after itself when we let go of it
+    spawn(process.execPath, ["--import", "tsx", "tests/whole.ts"], { cwd: BACKEND, env: { ...process.env, SITE_URL: URL, API_PORT: API, LETTERS }, stdio: ["ignore", "ignore", "inherit", "ipc"] }),
+    spawn(process.execPath, [next, "start", "-H", "127.0.0.1", "-p", "3220"], { env, stdio: ["ignore", "ignore", "inherit"] }),
+  ];
+  const stop = async () => {
+    const [backend, site] = all;
+    site.kill();
+    if (!backend.connected) return;
+    const gone = new Promise((r) => backend.once("exit", r));
+    backend.disconnect();
+    await gone;
   };
-  try {
-    const next = "node_modules/next/dist/bin/next";
-    // BUILT=1 uses what the last run built
-    if (!process.env.BUILT) execFileSync(process.execPath, [next, "build"], { env, stdio: ["ignore", "ignore", "inherit"] });
-    execFileSync(process.execPath, ["--import", "tsx", "scripts/bundle.ts", "api"], { env, stdio: "inherit" });
-    for (const args of [["build/api.mjs"], [next, "start", "-H", "127.0.0.1", "-p", "3220"]]) all.push(spawn(process.execPath, args, { env, stdio: ["ignore", "ignore", "inherit"] }));
-    for (let i = 0; ; i++) {
-      if (await fetch(`${URL}/api/health`).then((r) => r.ok, () => false)) break;
-      if (i > 100) throw new Error("The site did not start");
-      await new Promise((r) => setTimeout(r, 200));
+  const up = (at: string) => fetch(`${at}/api/health`).then((r) => r.ok, () => false);
+  for (let i = 0; ; i++) {
+    // first the backend by itself, then through the site
+    if ((await up(env.API_URL)) && (await up(URL))) return stop;
+    if (i > 150) {
+      await stop();
+      throw new Error("The site did not start");
     }
-  } catch (e) {
-    stop();
-    throw e;
+    await new Promise((r) => setTimeout(r, 200));
   }
-  return stop;
 }

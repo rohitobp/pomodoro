@@ -5,8 +5,8 @@ const month = "public, max-age=2592000, stale-while-revalidate=86400";
 
 const dev = process.env.NODE_ENV === "development";
 const https = (process.env.SITE_URL ?? "").startsWith("https://");
-/** The backend (server/), which only listens on this computer. The address is fixed when the site is built. */
-const api = `http://127.0.0.1:${process.env.API_PORT?.trim() || 4310}`;
+/** Where the backend is, a project of its own (mi-pomodoro-backend). The address is fixed when the site is built. Without one there are no accounts. */
+const api = process.env.API_URL?.trim().replace(/\/+$/, "");
 
 /**
  * What a page may load: only what comes from here. The pages are made beforehand, so the small scripts that
@@ -38,9 +38,9 @@ const config: NextConfig = {
     // the site has one root layout per language, so the 404 page is its own document
     globalNotFound: true,
   },
-  // everything under /api is answered by Express
+  // everything under /api is answered by the backend, before looking at src/app/api, which speaks when there is none
   async rewrites() {
-    return [{ source: "/api/:path*", destination: `${api}/api/:path*` }];
+    return { beforeFiles: api ? [{ source: "/api/:path*", destination: `${api}/api/:path*` }] : [], afterFiles: [], fallback: [] };
   },
   async headers() {
     return [

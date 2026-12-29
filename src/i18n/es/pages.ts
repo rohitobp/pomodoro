@@ -45,43 +45,6 @@ const pages: PagesText = {
     contact: { title: "Contacto", text: "Escribe a {email} si tienes cualquier pregunta sobre tus datos." },
     updated: "Última actualización: {date}.",
   },
-  mail: {
-    copy: "Si el botón no funciona, copia esta dirección:",
-    letters: {
-      reset: {
-        subject: "Elige una contraseña nueva para {site}",
-        title: "Elige una contraseña nueva",
-        text: "Alguien ha pedido una contraseña nueva para tu cuenta de {site}. El enlace funciona una sola vez y durante una hora.",
-        button: "Elegir una contraseña nueva",
-        ignore: "Si no has sido tú, no hagas caso de este mensaje. Tu contraseña no cambia.",
-      },
-      confirm: {
-        subject: "Confirma tu dirección para {site}",
-        title: "Un paso más",
-        text: "Confirma que esta dirección es tuya y tu cuenta estará lista. El enlace funciona durante un día.",
-        button: "Confirmar mi dirección",
-        ignore: "Si no has creado una cuenta en {site}, no hagas caso de este mensaje y no pasará nada.",
-      },
-      exists: {
-        subject: "Ya tienes una cuenta en {site}",
-        title: "Ya tienes una cuenta",
-        text: "Alguien ha intentado crear una cuenta en {site} con tu dirección, pero ya tienes una. Si has sido tú, entra como siempre, o pide allí una contraseña nueva si la has olvidado.",
-        ignore: "Si no has sido tú, no tienes que hacer nada. Nadie ha entrado.",
-      },
-      changed: {
-        subject: "Tu contraseña de {site} ha cambiado",
-        title: "Tu contraseña ha cambiado",
-        text: "Se acaba de cambiar la contraseña de tu cuenta de {site}.",
-        ignore: "Si no has sido tú, abre la web, elige «He olvidado mi contraseña» y pon una nueva. Así se cierra la sesión en todos los dispositivos.",
-      },
-      deleted: {
-        subject: "Tu cuenta de {site} está borrada",
-        title: "Tu cuenta está borrada",
-        text: "Tu cuenta de {site} y todo lo que guardaba han desaparecido, como pediste.",
-        ignore: "No recibirás más mensajes nuestros. Gracias por el tiempo que has pasado aquí.",
-      },
-    },
-  },
 };
 
 export default pages;

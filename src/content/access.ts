@@ -1,6 +1,6 @@
 import type { SceneInfo } from "./scenes";
 
-/** What someone may use: `account` is true for whoever has signed in, "plus" opens everything, `only` lists single scenes and recordings. */
+/** What someone may use, as the backend says it (its src/access.ts): `account` is true for whoever has signed in, "plus" opens everything, `only` lists single scenes and recordings. */
 export type Access = { account: boolean; plus: boolean; only: readonly string[] };
 export const FREE: Access = { account: false, plus: false, only: [] };
 /** On a site without accounts nobody could open what needs one, so it is open. */

@@ -3,7 +3,6 @@ node_modules
 .next
 out
 dist
-build
 *.tsbuildinfo
 next-env.d.ts
 
@@ -13,9 +12,6 @@ next-env.d.ts
 
 # scratch space of the art studio
 art/tmp
-
-# letters written while developing without a mail server
-.mail
 
 # test output
 coverage

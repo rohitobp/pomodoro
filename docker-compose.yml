@@ -1,48 +1,20 @@
-# The database alone, for working on this computer:   npm run setup
-# The whole site in containers:                       docker compose --env-file .env.local --profile site up -d --build
-name: mi-pomodoro
+# The site in a container, next to the backend of mi-pomodoro-backend. Start that one first:
+#   docker compose --env-file .env.local --profile api up -d --build     (there)
+#   docker compose --env-file .env.local up -d --build                   (here)
+name: mi-pomodoro-web
 
 services:
-  db:
-    image: postgres:17
-    restart: unless-stopped
-    environment:
-      POSTGRES_USER: pomodoro
-      POSTGRES_DB: pomodoro
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run "npm run setup" or set it yourself}
-    ports:
-      # only reachable from this computer
-      - "127.0.0.1:5433:5432"
-    volumes:
-      - data:/var/lib/postgresql/data
-    security_opt: ["no-new-privileges:true"]
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U pomodoro -d pomodoro"]
-      interval: 2s
-      timeout: 3s
-      retries: 30
-
   web:
-    profiles: [site]
     build:
       context: .
       args:
         SITE_URL: ${SITE_URL:-http://127.0.0.1:3000}
+        CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+        # its name inside the network of Docker, not the one of .env.local
+        API_URL: http://api:4310
     restart: unless-stopped
-    depends_on:
-      db:
-        condition: service_healthy
     environment:
       SITE_URL: ${SITE_URL:-http://127.0.0.1:3000}
-      DATABASE_URL: postgres://pomodoro:${POSTGRES_PASSWORD}@db:5432/pomodoro
-      APP_SECRET: ${APP_SECRET:-}
-      ACCOUNTS: ${ACCOUNTS:-}
-      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
-      SMTP_URL: ${SMTP_URL:-}
-      MAIL_FROM: ${MAIL_FROM:-}
-      TRUST_PROXY: ${TRUST_PROXY:-}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     ports:
       - "127.0.0.1:3000:3000"
     # nothing inside can write to the site, become someone else or eat the whole machine
@@ -55,5 +27,8 @@ services:
     pids_limit: 200
     mem_limit: 1g
 
-volumes:
-  data:
+networks:
+  default:
+    # made by the docker-compose.yml of the backend
+    name: mi-pomodoro_default
+    external: true

@@ -1,6 +1,6 @@
 import { defineConfig } from "@playwright/test";
 
-/** What a person does with an account, in a browser, against the real backend, a database made for it and a mail server that keeps the letters. It needs Docker. */
+/** What a person does with an account, in a browser, against the real backend, a database made for it and a mail server that keeps the letters. It needs Docker and the backend, in ../mi-pomodoro-backend or where BACKEND says. */
 export default defineConfig({
   testDir: "tests/accounts",
   globalSetup: "./tests/accounts/setup.ts",
