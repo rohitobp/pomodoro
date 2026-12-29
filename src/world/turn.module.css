@@ -148,7 +148,7 @@
   font-weight: 700;
   line-height: 1.3;
 }
-.tomato {
+.logo {
   flex: none;
   display: block;
   line-height: 0;
@@ -157,7 +157,7 @@
   .anime {
     height: 132px;
   }
-  .tomato svg {
+  .logo svg {
     width: 48px;
     height: 48px;
   }

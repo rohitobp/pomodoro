@@ -5,7 +5,7 @@ import { type RefObject, useRef } from "react";
 import type { World } from "@/content/worlds";
 import type { Phase } from "@/engine/types";
 import { fill } from "@/i18n";
-import { Tomato } from "@/ui/Tomato";
+import { Logo } from "@/ui/Logo";
 import { useHere } from "./context";
 import * as led from "./led";
 import s from "./turn.module.css";
@@ -106,8 +106,8 @@ const Card = ({ title, line }: Words) => (
     <i className={s.sweep} />
     <i className={s.sweep} />
     <div className={s.card}>
-      <span className={s.tomato}>
-        <Tomato size={64} />
+      <span className={s.logo}>
+        <Logo size={64} />
       </span>
       <div>
         <p className={s.shout}>
@@ -178,10 +178,10 @@ const verse: Move = (tl) => {
 
 const card: Move = (tl) => {
   tl.fromTo(`.${s.sweep}`, { xPercent: -104 }, { xPercent: 0, duration: 0.55, ease: "power3.inOut", stagger: 0.08 })
-    .from(`.${s.tomato}`, { x: "-60vw", rotation: -540, duration: 0.8, ease: "power2.out" }, 0.4)
+    .from(`.${s.logo}`, { x: "-60vw", rotation: -540, duration: 0.8, ease: "power2.out" }, 0.4)
     .from(`.${s.letter}`, { y: 46, scale: 0, rotation: () => random(-25, 25), duration: 0.5, ease: "back.out(2.6)", stagger: 0.035 }, 0.55)
     .from(`.${s.small}`, { autoAlpha: 0, y: 12, duration: 0.35 }, 1.15)
-    .to(`.${s.tomato}`, { y: -20, rotation: 14, duration: 0.24, ease: "power2.out", yoyo: true, repeat: 3 }, 1.7)
+    .to(`.${s.logo}`, { y: -20, rotation: 14, duration: 0.24, ease: "power2.out", yoyo: true, repeat: 3 }, 1.7)
     .to(`.${s.card}`, { x: "110vw", duration: 0.5, ease: "power3.in" }, 3.9)
     .to(`.${s.sweep}`, { xPercent: 104, duration: 0.5, ease: "power3.in", stagger: { each: 0.07, from: "end" } }, 4);
 };

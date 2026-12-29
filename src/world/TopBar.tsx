@@ -6,7 +6,7 @@ import { href } from "@/i18n";
 import { LanguageSelect } from "@/ui/LanguageSelect";
 import { Icon, type IconName } from "@/ui/icons";
 import { IconButton } from "@/ui/kit";
-import { Tomato } from "@/ui/Tomato";
+import { Logo } from "@/ui/Logo";
 import { useHere } from "./context";
 import { ProfileButton } from "./ProfileButton";
 import { useBlocked, useFullscreen } from "./hooks";
@@ -30,7 +30,7 @@ export function TopBar({ open, quiet, onOpen }: { open: PanelName | null; /** No
     <header className={s.bar}>
       <div className={s.group}>
         <Link href={href(locale)} prefetch={false} className={`${kit.button} ${kit.icon} ${s.home}`} aria-label={text.bar.home} title={text.bar.home}>
-          <Tomato size={32} />
+          <Logo size={32} />
         </Link>
         <button type="button" className={`${kit.button} ${s.world}`} aria-expanded={open === "worlds"} aria-label={`${text.worlds[world]}. ${text.bar.worlds}`} title={text.bar.worlds} onClick={() => onOpen("worlds")} data-panel="worlds">
           {text.worlds[world]}

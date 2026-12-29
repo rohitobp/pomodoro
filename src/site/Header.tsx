@@ -3,7 +3,7 @@ import { SITE_NAME } from "@/content/site";
 import { type Locale, appText, href } from "@/i18n";
 import type { SiteText } from "@/i18n/site";
 import { LanguageSelect } from "@/ui/LanguageSelect";
-import { Tomato } from "@/ui/Tomato";
+import { Logo } from "@/ui/Logo";
 import { Running } from "./Running";
 import { Who } from "./Who";
 import s from "./chrome.module.css";
@@ -14,7 +14,7 @@ export function Header({ locale, site, path = "/" }: { locale: Locale; site: Sit
   return (
     <header className={s.header}>
       <Link href={home} className={s.brand}>
-        <Tomato size={32} />
+        <Logo size={32} />
         {SITE_NAME}
       </Link>
       <nav className={s.nav} aria-label={site.nav.label}>
@@ -37,7 +37,7 @@ export function Footer({ locale, site, path = "/" }: { locale: Locale; site: Sit
     <footer className={s.footer}>
       <div className={s.columns}>
         <Link href={href(locale)} className={s.brand}>
-          <Tomato size={32} />
+          <Logo size={32} />
           {SITE_NAME}
         </Link>
         <div>

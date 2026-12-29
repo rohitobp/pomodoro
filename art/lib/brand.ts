@@ -9,7 +9,7 @@ import { bigText, text } from "./font";
 import { type Fill, Px, glow } from "./px";
 
 const INK = hex("#1a0d14");
-/** The same tomato as the logo in src/ui/Tomato.tsx, and a smaller one. */
+/** The same tomato as in src/ui/Tomato.tsx, and a smaller one. */
 const TOMATO = {
   16: ".......g........|.......gG.......|...gg..gg..gg...|....gggGggggG...|..rrrgGgggGrrr..|.rrhhrgrrgGrrrr.|.rhhrrrrrrrrrrr.|rrhrrrrrrrrrrrdr|rrrrrrrrrrrrrrdd|rrrrrrrrrrrrrrdd|rrrrrrrrrrrrrddd|rrrrrrrrrrrrrddd|.rrrrrrrrrrrddd.|.ddrrrrrrrddddd.|..dddddddddddd..|....dddddddd....",
   12: ".....gG.....|..gg.gg.gg..|...gggGgG...|.rrrgGgGrrr.|rrhhrgrGrrrr|rhhrrrrrrrrr|rrrrrrrrrrdr|rrrrrrrrrrdd|rrrrrrrrrddd|.rrrrrrrrdd.|.ddrrrrdddd.|...dddddd...",
