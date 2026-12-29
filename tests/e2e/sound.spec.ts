@@ -67,3 +67,22 @@ test("each scene remembers its own mix", async ({ page }) => {
   await page.getByRole("button", { name: "Back to this scene’s own mix" }).click();
   expect((await saved<{ mixes: object }>(page, "sound")).mixes).toEqual({});
 });
+
+test("each scene comes with its own theme, and changing scene changes the music", async ({ page }) => {
+  await listen(page);
+  await open(page, "/tokyo");
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  const theme = async (title: string) => {
+    await page.getByRole("button", { name: "Sound", exact: true }).click();
+    const panel = page.getByRole("dialog", { name: "Sound" });
+    await expect(panel.getByRole("button", { name: title })).toHaveAttribute("aria-pressed", "true");
+    await expect(panel.getByText(`Now playing: ${title}`)).toBeVisible();
+    await expect.poll(() => loud(page)).toBeGreaterThan(HEARD);
+    await page.keyboard.press("Escape");
+  };
+  await theme("Soft as a dry pillow");
+  await page.getByRole("button", { name: "Scenes", exact: true }).click();
+  await page.getByRole("dialog", { name: "Scenes" }).getByRole("button", { name: /Last Train/i }).click();
+  await page.keyboard.press("Escape");
+  await theme("Crying those tears I've kept so long");
+});
