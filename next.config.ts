@@ -32,7 +32,7 @@ const config: NextConfig = {
   partialPrefetching: true,
   poweredByHeader: false,
   typedRoutes: true,
-  // a small self-contained server for Docker
+  // a small self-contained server, for npm run build:standalone
   output: process.env.BUILD_STANDALONE ? "standalone" : undefined,
   experimental: {
     // the site has one root layout per language, so the 404 page is its own document

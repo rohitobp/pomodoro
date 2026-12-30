@@ -1,6 +1,6 @@
 /**
  * Builds the site as one folder that only needs Node: npm run build:standalone
- * Copy .next/standalone to a server and run "node server.js" inside it. The Dockerfile does the same.
+ * Copy .next/standalone to a server and run "node server.js" inside it.
  */
 import { execFileSync } from "node:child_process";
 import { cpSync, rmSync } from "node:fs";

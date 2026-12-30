@@ -69,10 +69,7 @@ La web y el backend son dos programas y pueden estar en sitios distintos. El nav
 **En tu servidor.** `npm run build:standalone` deja en `.next/standalone` una carpeta que solo necesita Node.
 Cópiala y ejecuta dentro `node server.js`.
 
-**Con Docker.** Levanta primero el backend con su `docker-compose.yml` y después, aquí,
-`docker compose --env-file .env.local up -d --build`.
-
-Con cuentas, pon la web detrás de un proxy (nginx, Caddy, Cloudflare…) que use HTTPS y escriba la cabecera
+Con cuentas, pon la web detrás de un proxy (Apache, nginx, Caddy, Cloudflare…) que use HTTPS y escriba la cabecera
 `X-Forwarded-For`: el límite de intentos de contraseña depende de ella. El README del backend explica `TRUST_PROXY`.
 
 ### Antes de abrirla al público
@@ -95,7 +92,7 @@ El cierre está en la interfaz: los archivos de una escena siguen siendo públic
 
 ## Seguridad
 
-- La web envía CSP, HSTS (con HTTPS) y las demás cabeceras de protección. El contenedor de Docker no puede escribir en su disco.
+- La web envía CSP, HSTS (con HTTPS) y las demás cabeceras de protección.
 - No tiene ninguna clave: las de la base de datos, el correo y las sesiones están solo en el backend, que explica su parte en su README.
 
 Ningún sistema es invulnerable: antes de cobrar o de guardar más datos conviene que alguien de fuera lo revise.
