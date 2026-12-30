@@ -12,7 +12,7 @@ html {
 }
 
 /* the worlds fill the window and nothing on them scrolls, except what is inside a panel */
-html:has([data-world][data-run]) {
+html:has([data-onscreen]) {
   overflow: hidden;
   overscroll-behavior: none;
 }

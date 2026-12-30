@@ -1,6 +1,6 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { player } from "@/audio/player";
 import { FREE, canUse } from "@/content/access";
 import { sceneById, scenesOf } from "@/content/scenes";
@@ -60,6 +60,12 @@ export function WorldApp({ world, locale, text, script }: { world: World; locale
   const full = useFullscreen();
   const here = useMemo(() => ({ world, locale, text }), [world, locale, text]);
 
+  // Next keeps the page in the document, hidden, after leaving it: the mark goes, so that the next page can scroll
+  useLayoutEffect(() => {
+    const el = view.current!;
+    el.dataset.onscreen = "";
+    return () => void delete el.dataset.onscreen;
+  }, []);
   useEffect(() => runClock(), []);
   useEffect(() => where.set(scene), [scene]);
   useEffect(() => onFinish(({ next }) => setTurn({ at: Date.now(), phase: next.phase, minutes: Math.round(next.total / 60_000), waits: next.run !== "running" })), []);
@@ -149,7 +155,7 @@ export function WorldApp({ world, locale, text, script }: { world: World; locale
 
   return (
     <Provide value={here}>
-      <div ref={view} className={s.view} data-world={world} data-phase={phase} data-run={run} data-hidden={idle || undefined} data-open={panel ?? undefined}>
+      <div ref={view} className={s.view} data-world={world} data-phase={phase} data-run={run} data-onscreen="" data-hidden={idle || undefined} data-open={panel ?? undefined}>
         <Backdrop id={scene} signal={signal} calm={calm} note={text.fallback} />
         <div className={s.shadeTop} />
         <div className={s.shadeBottom} />

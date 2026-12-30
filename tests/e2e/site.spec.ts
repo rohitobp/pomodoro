@@ -52,6 +52,30 @@ test("from the home page to a world and to the other language", async ({ page })
   await expect(page.getByRole("button", { name: "Empezar", exact: true })).toBeVisible();
 });
 
+test("the home page scrolls after visiting a world, and the world still does not", async ({ page }) => {
+  await open(page, "/");
+  const locked = () => page.evaluate(() => getComputedStyle(document.documentElement).overflowY === "hidden");
+  const scrolls = async () => {
+    await expect(page.getByRole("heading", { level: 1, name: /pomodoro/i })).toBeVisible();
+    await page.mouse.move(640, 400);
+    await page.mouse.wheel(0, 600);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(300);
+  };
+  await page.getByRole("navigation").getByRole("link", { name: "Tokyo" }).first().click();
+  await expect(page.locator('[data-run] [data-state="ready"]')).toBeAttached();
+  expect(await locked()).toBe(true);
+  // by the link of the world, which leaves it hidden in the document
+  await page.locator('[data-run] a[href="/"]').first().click();
+  await expect(page).toHaveURL(/\/$/);
+  await scrolls();
+  // and with the buttons of the browser
+  await page.goBack();
+  await expect(page.locator("[data-run]")).toBeVisible();
+  expect(await locked()).toBe(true);
+  await page.goForward();
+  await scrolls();
+});
+
 test("coming back to the home page, its scene moves again", async ({ page }) => {
   await open(page, "/");
   await page.getByRole("navigation").getByRole("link", { name: "Tokyo" }).first().click();
