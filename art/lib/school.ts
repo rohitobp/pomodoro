@@ -1,7 +1,8 @@
 import { Cel } from "./cel";
 import { type RGB, hex, mul, ramp } from "./color";
+import { text } from "./font";
 import { house } from "./furniture";
-import { fbm, hash2 } from "./noise";
+import { fbm, hash2, rng, vnoise } from "./noise";
 import { type Pt, Px } from "./px";
 import type { PrimOpts, World } from "./rt";
 
@@ -11,21 +12,85 @@ const STEEL = hex("#9aa6ae");
 
 export const plank = (w: number, h: number, c: RGB, seed: number) => house(w, h, c, seed);
 
+/** What bored pupils have drawn on a desk top over the years: a star, a heart, a cat, a tally, a spiral. */
+const DOODLES: readonly (readonly (readonly Pt[])[])[] = [
+  [[[4, 0], [6, 8], [0, 3], [8, 3], [2, 8], [4, 0]]], [[[4, 8], [0, 3], [1, 0], [3, 0], [4, 2], [5, 0], [7, 0], [8, 3], [4, 8]]],
+  [[[0, 8], [0, 0], [2, 2], [6, 2], [8, 0], [8, 8], [0, 8]], [[2, 5], [3, 5]], [[5, 5], [6, 5]], [[4, 6], [4, 6]]],
+  [[[0, 0], [0, 8]], [[2, 0], [2, 8]], [[4, 0], [4, 8]], [[6, 0], [6, 8]], [[-1, 7], [8, 1]]], [[[4, 4], [5, 3], [6, 5], [3, 6], [2, 2], [7, 1], [8, 6], [4, 8], [0, 6]]],
+  [[[0, 8], [3, 0], [5, 8]], [[1, 5], [4, 5]], [[7, 3], [7, 7]], [[5, 5], [9, 5]], [[11, 0], [11, 8]], [[15, 0], [11, 4], [15, 8]]],
+];
+export function scribbled(p: Px, seed: number): Px {
+  for (let i = 0; i < 3; i++) {
+    const x = Math.floor(6 + hash2(seed, i, 41) * (p.w - 26)), y = Math.floor(5 + hash2(seed, i, 43) * (p.h - 18)), k = 0.66 + hash2(seed, i, 47) * 0.12;
+    for (const l of DOODLES[Math.floor(hash2(seed, i, 53) * DOODLES.length)]) p.path(l.map(([a, b]): Pt => [x + a, y + b]), (a, b) => (p.alpha(a, b) ? mul(p.get(a, b), k) : null));
+  }
+  // a ring left by a cup, and scratches
+  const cx = 14 + hash2(seed, 5, 41) * (p.w - 28), cy = 10 + hash2(seed, 6, 41) * (p.h - 20);
+  if (hash2(seed, 7, 41) > 0.5) p.each((x, y) => { const d = Math.hypot(x - cx, y - cy); if (d > 5 && d < 6.2 && hash2(x, y, seed) > 0.3) p.set(x, y, mul(p.get(x, y), 0.82)); });
+  for (let i = 0; i < 5; i++) { const x = hash2(seed, i, 61) * p.w, y = hash2(seed, i, 67) * p.h, n = 4 + hash2(seed, i, 71) * 12; p.line(x, y, x + n, y + (hash2(seed, i, 73) - 0.5) * 6, (a, b) => (p.alpha(a, b) ? mul(p.get(a, b), 1.14) : null)); }
+  return p;
+}
+
+/** The open tray under a desk top, seen from the chair, with what its owner left in it. */
+function tray(seed: number): Px {
+  const w = 108, h = 24, p = new Px(w, h), r = rng(seed * 31 + 7), covers = ramp("#d8584a", "#4a86b8", "#e8b84a", "#5a9a6a", "#8a6ab0", "#e88aa0");
+  p.rect(0, 0, w, h, (x, y) => mul(STEEL, 0.17 + y * 0.007 + (x < 9 ? 0.06 : 0)));
+  let top = h - 3;
+  for (let i = 0, n = r.int(1, 4); i < n && top > 8; i++) {
+    const t = r.int(3, 5), len = r.int(38, 62), x = r.int(5, w - len - 6), c = r.pick(covers), y0 = top - t;
+    p.rect(x, y0, len, t, (a, y) => (y === y0 || y === top - 1 || a === x ? c : mul(hex("#f2ead8"), y % 2 ? 1 : 0.84)));
+    top = y0;
+  }
+  const y = top;
+  if (r.chance(0.55)) { const x = r.int(10, w - 36); p.poly([[x, y], [x + 4, y - 5], [x + 21, y - 4], [x + 26, y]], (_, b) => mul(hex("#fbf7ec"), b < y - 3 ? 1 : 0.85)); }
+  else p.rect(r.int(12, 40), y - 3, 44, 3, (_, b) => mul(hex("#c98a5a"), b === y - 3 ? 1.3 : 0.9));
+  return p.rect(0, 0, w, 2, mul(STEEL, 0.44)).rect(0, h - 3, w, 3, (_, b) => mul(STEEL, b === h - 3 ? 1.05 : 0.66)).rect(0, 0, 2, h, mul(STEEL, 0.86)).rect(w - 2, 0, 2, h, mul(STEEL, 0.55));
+}
+
+/** Bent plywood: its layers show at the rim, the varnish is worn, two rivets on each side hold it. */
+function bent(w: number, h: number, c: RGB, seed: number, label = false): Px {
+  const p = plank(w, h, c, seed), r = rng(seed * 17 + 3);
+  p.rect(0, 0, w, h, (x, y) => mul(p.get(x, y), 1 + Math.max(0, fbm(x / 26, y / 11, 3, seed + 60) - 0.54) * 0.9));
+  p.frame(0, 0, w, h, mul(c, 0.7)).rect(1, 1, w - 2, 1, mul(c, 1.24)).rect(1, h - 2, w - 2, 1, mul(c, 0.82));
+  for (let i = 0; i < 7; i++) { const x = r.int(4, w - 24), y = r.int(5, h - 6); p.line(x, y, x + r.int(4, 18), y + r.range(-3, 3), (a, b) => mul(p.get(a, b), i % 2 ? 0.74 : 1.18)); }
+  for (const x of [w * 0.09, w * 0.91]) for (const y of [h * 0.3, h * 0.7]) p.ellipse(x, y + 0.6, 2.4, 2.4, mul(c, 0.55)).ellipse(x, y, 2, 2, (a, b) => mul(STEEL, a + b < x + y - 0.6 ? 1.35 : 0.8));
+  if (label) { const x = (w >> 1) - 10, y = h - 15; p.rect(x, y, 20, 10, (a, b) => mul(hex("#f4f0e2"), a + b > x + y + 26 ? 0.8 : 1)); text(p, "s8", String(1 + (seed % 38)), x + 10, y + 1, hex("#3a4a7a"), { align: "center" }); }
+  return p;
+}
+
+/** A school bag that hangs from the hook of a desk: flap, two straps with buckles, seams and a charm. */
+function satchel(c: RGB, seed: number): Px {
+  const w = 60, h = 68, p = new Px(w, h), charm = ramp("#e8505a", "#f0c050", "#7ac8e8", "#f4a0b8", "#8ad08a")[seed % 5];
+  p.rect(0, 0, w, h, (x, y) => mul(c, 0.84 + vnoise(x / 7, y / 7, seed) * 0.24 + (y < 3 ? 0.3 : 0) - (y > h - 5 ? 0.24 : 0)));
+  const flap: Pt[] = [[1, 1], [58, 1], [58, 34], [50, 43], [9, 43], [1, 34]];
+  p.poly(flap, (x, y) => mul(c, 1.06 + vnoise(x / 9, y / 9, seed + 4) * 0.22 + (y < 4 ? 0.3 : 0)));
+  p.path([[1, 35], [9, 44], [50, 44], [58, 35]], mul(c, 0.5)).path([[4, 32], [11, 40], [48, 40], [55, 32]], (x) => (x % 3 ? mul(c, 1.8) : null));
+  for (const x of [13, 42]) p.rect(x, 2, 5, 50, (a) => mul(c, a === x ? 1.34 : 0.7)).rect(x - 1, 44, 7, 7, hex("#c9a95c")).rect(x + 1, 46, 3, 3, mul(c, 0.5)).rect(x - 1, 44, 7, 1, hex("#f0dc9a"));
+  p.rect(26, 17, 8, 9, mul(c, 1.7)).rect(28, 19, 4, 5, mul(c, 0.9));
+  return p.rect(35, 0, 1, 24, hex("#d8d4c8")).ellipse(35.5, 28, 4.4, 4.4, (x, y) => mul(charm, x + y < 62 ? 1.12 : 0.8)).set(34, 27, INK).set(37, 27, INK).rect(33, 23, 2, 2, charm).rect(37, 23, 2, 2, charm);
+}
+const INK = hex("#2a2430");
+
 /** One school desk with its chair. (x, z) is the middle of the desk top. `out` is how far the chair stands back. */
-export function deskSet(w: World, x: number, z: number, seed: number, o: { out?: number; turn?: number; chair?: boolean; things?: number; dim?: number; opt?: PrimOpts; chairOpt?: PrimOpts } = {}) {
+export function deskSet(w: World, x: number, z: number, seed: number, o: { out?: number; turn?: number; chair?: boolean; things?: number; dim?: number; /** What only shows from near: the open tray, rivets, bags with straps, rubber feet */ fine?: boolean; opt?: PrimOpts; chairOpt?: PrimOpts } = {}) {
   const k = o.dim ?? 1;
   const wood = mul(WOOD, k * (0.92 + hash2(seed, 3) * 0.14));
   const steel = { color: mul(STEEL, k) };
   const id = w.id();
   const opt = { ...o.opt, id };
-  w.box(x - 0.33, 0.73, z - 0.22, 0.66, 0.03, 0.44, { front: { color: mul(wood, 0.8) }, top: { img: plank(80, 50, wood, seed) }, side: { color: mul(wood, 0.72) } }, opt);
-  w.box(x - 0.27, 0.7, z - 0.2, 0.54, 0.12, 0.36, { front: { color: mul(STEEL, 0.55 * k) }, side: { color: mul(STEEL, 0.62 * k) }, bottom: { color: mul(STEEL, 0.4 * k) } }, o.opt);
+  w.box(x - 0.33, 0.73, z - 0.22, 0.66, 0.03, 0.44, { front: { color: mul(wood, 0.8) }, top: { img: scribbled(plank(80, 50, wood, seed), seed) }, side: { color: mul(wood, 0.72) } }, opt);
+  w.box(x - 0.27, 0.7, z - 0.2, 0.54, 0.12, 0.36, { front: o.fine ? { img: tray(seed) } : { color: mul(STEEL, 0.55 * k) }, side: { color: mul(STEEL, 0.62 * k) }, bottom: { color: mul(STEEL, 0.4 * k) } }, o.opt);
   for (const sx of [-0.29, 0.29]) {
     for (const sz of [-0.18, 0.18]) w.pole(x + sx, z + sz, 0.014, 0.02, 0.7, steel, o.opt);
     w.box(x + sx - 0.014, 0.05, z - 0.2, 0.028, 0.03, 0.4, { front: steel, top: steel }, o.opt);
   }
   // hook with a bag on some of them
-  if (hash2(seed, 9) > 0.55) w.box(x + 0.31, 0.62, z - 0.16, 0.1, 0.34, 0.3, { front: { color: mul(hex("#2f3a5e"), k) }, side: { color: mul(hex("#28304e"), k) }, top: { color: mul(hex("#4a5680"), k) } }, o.opt);
+  if (hash2(seed, 9) > 0.55 && o.fine) {
+    const c = mul(hex("#2f3a5e"), k), gusset = new Px(20, 68).rect(0, 0, 20, 68, (a, b) => mul(c, a === 0 || a === 19 ? 1.5 : a > 7 && a < 12 ? (b % 4 ? 0.7 : 0.95) : 0.92 - (b > 62 ? 0.3 : 0)));
+    const lid = new Px(20, 60).rect(0, 0, 20, 60, (a, b) => mul(hex("#4a5680"), (a % 19 === 0 ? 0.8 : 1) * k * (b % 15 === 7 ? 0.8 : 1))).rect(7, 18, 6, 24, mul(c, 0.55)).rect(8, 20, 3, 20, mul(c, 1.5));
+    w.box(x + 0.31, 0.62, z - 0.16, 0.1, 0.34, 0.3, { front: { img: gusset }, side: { img: satchel(c, seed) }, top: { img: lid } }, o.opt);
+    w.pole(x + 0.36, z - 0.01, 0.008, 0.6, 0.68, steel, o.opt);
+  } else if (hash2(seed, 9) > 0.55) w.box(x + 0.31, 0.62, z - 0.16, 0.1, 0.34, 0.3, { front: { color: mul(hex("#2f3a5e"), k) }, side: { color: mul(hex("#28304e"), k) }, top: { color: mul(hex("#4a5680"), k) } }, o.opt);
   if (o.things) {
     const c = ramp("#d8584a", "#4a86b8", "#e8b84a", "#5a9a6a")[seed % 4];
     w.box(x - 0.2, 0.755, z - 0.12, 0.22, 0.025, 0.28, { front: { color: hex("#f4efe2") }, top: { color: mul(c, k) }, side: { color: hex("#e4dccb") } }, o.opt);
@@ -35,9 +100,17 @@ export function deskSet(w: World, x: number, z: number, seed: number, o: { out?:
   const co = o.chairOpt ?? o.opt;
   const cz = z - 0.42 - (o.out ?? 0);
   const cx = x + (o.turn ?? 0);
-  w.box(cx - 0.19, 0.44, cz - 0.18, 0.38, 0.025, 0.36, { front: { color: mul(wood, 0.8) }, top: { img: plank(44, 40, wood, seed + 7) }, side: { color: mul(wood, 0.7) } }, co);
+  w.box(cx - 0.19, 0.44, cz - 0.18, 0.38, 0.025, 0.36, { front: { color: mul(wood, 0.8) }, top: { img: o.fine ? bent(88, 60, wood, seed + 7) : plank(44, 40, wood, seed + 7) }, side: { color: mul(wood, 0.7) } }, co);
   // back rest, on two bent tubes
-  w.box(cx - 0.19, 0.8, cz - 0.2, 0.38, 0.17, 0.02, { front: { img: plank(50, 22, mul(wood, 1.04), seed + 8) }, top: { color: mul(wood, 1.1) }, side: { color: mul(wood, 0.7) } }, co);
+  w.box(cx - 0.19, 0.8, cz - 0.2, 0.38, 0.17, 0.02, { front: { img: o.fine ? bent(108, 48, mul(wood, 1.04), seed + 8, true) : plank(50, 22, mul(wood, 1.04), seed + 8) }, top: { color: mul(wood, 1.1) }, side: { color: mul(wood, 0.7) } }, co);
+  if (o.fine) {
+    // the ends of the frame stand on rubber, or on an old tennis ball so that they make no noise
+    const quiet = hash2(seed, 31) > 0.74, foot = { color: quiet ? hex("#c4d648") : hex("#2b2f36") };
+    for (const sx of [-0.165, 0.165]) for (const sz of [-0.185, 0.165]) {
+      if (quiet) w.ball(cx + sx, 0.034, cz + sz, 0.034, 0.033, 0.034, foot, co);
+      else w.box(cx + sx - 0.017, 0.05, cz + sz - 0.02, 0.034, 0.05, 0.04, { front: foot }, co);
+    }
+  }
   for (const sx of [-0.165, 0.165]) {
     w.pole(cx + sx, cz - 0.175, 0.013, 0.02, 0.8, steel, co);
     w.pole(cx + sx, cz + 0.15, 0.013, 0.02, 0.42, steel, co);

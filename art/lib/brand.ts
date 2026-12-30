@@ -136,6 +136,25 @@ export function addCutFigures(art: SceneArt, fill: Fill, o: { prefix?: string; o
   text(min, "s8", "min", 1, 3, fill, { gap: 0 });
   art.add(`${pre}min`, finish(min), { trim: false });
 }
+/**
+ * A smooth panel for the figures, sunk into the stone or the wood that is already painted there. Its upper lip
+ * keeps the shade and the lower one catches the light.
+ */
+export function sunk(p: Px, x: number, y: number, w: number, h: number, o: { corner?: number; dark?: RGB; light?: RGB; /** How dark the bottom is, 0..1 */ deep?: number; /** How much of the grain is gone, 0..1 */ smooth?: number } = {}) {
+  const { corner = 3, dark = hex("#0b0c10"), light = hex("#a9a892"), deep = 0.42, smooth: even = 0.62 } = o, src = p.clone();
+  const inside = (a: number, b: number) => { const i = Math.min(a - x, x + w - 1 - a), j = Math.min(b - y, y + h - 1 - b); return i >= 0 && j >= 0 && i + j >= corner; };
+  let sum: RGB = [0, 0, 0], n = 0;
+  for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) if (inside(a, b)) { const c = src.get(a, b); sum = [sum[0] + c[0], sum[1] + c[1], sum[2] + c[2]]; n++; }
+  const mean = mul(sum, 1 / n);
+  return p.rect(x - 1, y - 1, w + 2, h + 2, (a, b) => {
+    const c = src.get(a, b);
+    if (!inside(a, b)) return inside(a + 1, b) || inside(a, b + 1) ? mix(c, light, 0.42) : inside(a - 1, b) || inside(a, b - 1) ? mix(c, dark, 0.4) : null;
+    const m = mul(mix(c, mean, even), 1 - deep);
+    if (!inside(a, b - 1) || !inside(a - 1, b)) return mix(m, dark, 0.85);
+    if (!inside(a, b - 2) || !inside(a - 2, b)) return mix(m, dark, 0.45);
+    return !inside(a, b + 1) || !inside(a + 1, b) ? mix(m, light, 0.4) : m;
+  });
+}
 /** Light behind a line of figures, in dithered steps. Its middle is the middle of the picture. */
 export function haze(c: RGB, k = 0.42, w = 27, h = 7, reach = 7): Px {
   const W = Math.round((w + reach * 3) * 2), H = Math.round((h + reach * 3) * 2);

@@ -7,17 +7,24 @@ import meta from "@/scenes/data/anime/sunset-rooftop.json";
 /** A girl and a cat watch the sun go down over the city. It sets as the session goes on; breaks bring fireworks. */
 const GIRL = { x: 328, y: 350 };
 const CAT = { x: 436, y: 363 };
-/** Lit board on a roof; the same as in art/scenes/anime-rooftop.ts. */
-const BOARD = { x: 348, y: 250, w: 88, h: 42 };
+/** Sign on the roof of the department store and the space between its bulbs; the same as in art/scenes/anime-rooftop.ts. */
+const BOARD = { x: 307, y: 241, w: 106, h: 56 };
+const PITCH = 5;
+/** Its bulbs, from the upper left corner and with the hands of a clock. */
+const BULBS: [number, number][] = [];
+for (let x = 2; x < BOARD.w - 4; x += PITCH) BULBS.push([x, 2]);
+for (let y = 2; y < BOARD.h - 4; y += PITCH) BULBS.push([BOARD.w - 4, y]);
+for (let x = BOARD.w - 4; x > 2; x -= PITCH) BULBS.push([x, BOARD.h - 4]);
+for (let y = BOARD.h - 4; y > 2; y -= PITCH) BULBS.push([2, y]);
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: { x: 330, y: 250, w: 170, h: 124 },
+  keep: { x: 306, y: 240, w: 186, h: 134 },
   look: { x: 412, y: 290 },
-  lookTall: { x: 416, y: 320 },
+  lookTall: { x: 408, y: 320 },
   create(b: Batch): LiveScene {
-    // on the railing, next to the cat
-    const glass = hourglass(b, "large", [[496, 402]]);
+    // on a crate on the railing, next to the cat
+    const glass = hourglass(b, "large", [[496, 392]]);
     return {
       draw(c) {
         const { t, timer, rest, arc: p } = c;
@@ -50,15 +57,17 @@ const scene: SceneModule = {
         b.layer("towerLights", { a: ramp(0.3, 0.9, dusk) });
         b.layer("far", { tint: cool(0.85) });
         b.layer("farLights", { a: ramp(0.3, 0.9, dusk) * 0.8 });
-        b.layer("mid", { tint: cool() });
-        b.layer("midLights", { a: 0.1 + 0.9 * ramp(0.2, 0.85, dusk) });
-        // the board on a roof across the street
+        // the sign on the department store, beside the sun; one bulb more for every part of the session that has passed
         b.layer("board", { tint: cool(0.8) });
         const mid = BOARD.x + BOARD.w / 2;
         const lamps = 0.96 + 0.04 * neonFlicker(t, 9, 17);
-        if (timer.clock) b.sprite("boardGlow", mid - 54, BOARD.y + 14 - 33, { add: true, a: 0.5 + 0.5 * dusk });
-        if (!clock(b, c, mid, BOARD.y + 6, { a: lamps, gap: 2 })) b.sprite("boardName", mid - b.meta.frames.boardName[2] / 2, BOARD.y + 5, { a: lamps });
-        b.sprite(phaseMark(c), BOARD.x + 4, BOARD.y + 27, { a: lamps });
+        if (timer.clock) b.sprite("boardGlow", mid - 70, BOARD.y + 21 - 41, { add: true, a: 0.6 + 0.4 * dusk });
+        const on = timer.progress * BULBS.length;
+        for (let i = 0; i < Math.ceil(on); i++) b.sprite("boardBulb", BOARD.x + BULBS[i][0] - 2, BOARD.y + BULBS[i][1] - 2, { a: Math.min(1, on - i) });
+        if (!clock(b, c, mid, BOARD.y + 8, { a: lamps, gap: 0 })) b.sprite("boardName", mid - b.meta.frames.boardName[2] / 2, BOARD.y + 9, { a: lamps });
+        b.sprite(phaseMark(c), BOARD.x + 6, BOARD.y + 37, { a: lamps });
+        b.layer("mid", { tint: cool() });
+        b.layer("midLights", { a: 0.1 + 0.9 * ramp(0.2, 0.85, dusk) });
         b.layer("haze", { tint: cool() });
         for (const [dir, every, seed] of [[1, 37, 21], [-1, 52, 28]] as const) {
           const tr = passing(t, { every, speed: 74, from: dir > 0 ? -300 : 810, to: dir > 0 ? 810 : -300, seed, chance: 0.9, delay: dir > 0 ? -30 : -8 });

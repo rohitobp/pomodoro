@@ -45,13 +45,31 @@ export function roundTable(w: World, x: number, z: number, r: number, h: number,
   w.ball(x, 0.03, z, r * 0.55, 0.035, r * 0.55, leg, opt);
 }
 
+/** Plaited straw in a wooden hoop. On a flat ball the picture runs from its middle (top row) to its rim (half way down). */
+function plaited(straw: RGB, wood: RGB): Px {
+  return new Px(96, 96).rect(0, 0, 96, 96, (x, y) => {
+    const r = Math.sqrt(Math.max(0, 1 - (1 - (2 * (y + 0.5)) / 96) ** 2));
+    if (y > 47 || r > 0.93) return mul(wood, r > 0.97 ? 1.2 : 0.95);
+    if (r > 0.9) return mul(wood, 0.5);
+    const ring = Math.floor(r * 13), over = (ring + Math.floor(x / 5)) % 2;
+    return mul(straw, (over ? 1.06 : 0.86) * (0.95 + hash2(x >> 1, ring, 6) * 0.1) * ((r * 13) % 1 < 0.2 ? 0.8 : 1));
+  });
+}
+
 /** Bentwood chair seen from any side: ring back towards the camera (dir -1) or away from it (dir 1). */
 export function cafeChair(w: World, x: number, z: number, dir: -1 | 1, wood: RGB, seat: RGB, opt: PrimOpts = {}) {
   const m = { color: wood };
-  w.ball(x, 0.45, z, 0.21, 0.035, 0.2, { color: seat }, opt);
+  w.ball(x, 0.45, z, 0.21, 0.035, 0.2, { img: plaited(seat, wood) }, opt);
   for (const a of [-0.15, 0.15]) for (const b of [-0.14, 0.14]) w.pole(x + a, z + b, 0.016, 0, 0.44, m, opt);
-  const back = new Px(40, 48);
-  back.each((i, j) => { const u = (i + 0.5 - 20) / 20; const v = (j + 0.5 - 20) / 20; const d = v < 0 ? Math.hypot(u, v) : Math.abs(u); const e = v < 0 ? Math.hypot(u * 1.7, v * 1.35) : Math.abs(u * 1.7); if ((d > 0.84 && d <= 1) || (e > 0.84 && e < 1.02)) back.set(i, j, mul(wood, i < 20 ? 1.15 : 0.9)); });
+  const back = new Px(100, 120);
+  back.each((i, j) => {
+    const u = (i + 0.5 - 50) / 50, v = (j + 0.5 - 50) / 50, d = v < 0 ? Math.hypot(u, v) : Math.abs(u), e = v < 0 ? Math.hypot(u * 1.7, v * 1.35) : Math.abs(u * 1.7);
+    // two steamed rods, round: light on their upper left, dark on the other side
+    const k = d > 0.84 && d <= 1 ? (d - 0.84) / 0.16 : e > 0.84 && e < 1.02 ? (e - 0.84) / 0.18 : -1;
+    if (k < 0) return;
+    const side = u < 0 || v < -0.5 ? k : 1 - k, grain = fbm(v < 0 ? Math.atan2(v, u) * 16 : j / 9, k * 3, 2, 19);
+    back.set(i, j, mul(wood, (0.66 + side * 0.72) * (0.86 + grain * 0.3) * (i < 50 ? 1.08 : 0.94)));
+  });
   w.front(x - 0.2, 0.93, z + dir * 0.19, 0.4, 0.5, { img: back }, opt);
 }
 

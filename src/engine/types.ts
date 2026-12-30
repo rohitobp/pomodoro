@@ -63,6 +63,9 @@ export type View = {
   /** Top-left of the visible area in the scene. */
   x: number;
   y: number;
+  /** What the controls cover, where they are at first: rows from the bottom, and as much as `side` to each side of the middle. 0 without controls. */
+  foot: number;
+  side: number;
 };
 
 export type SceneCtx = {

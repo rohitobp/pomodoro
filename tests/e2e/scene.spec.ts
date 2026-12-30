@@ -1,4 +1,5 @@
-import { expect, open, test } from "./page";
+import { frame } from "../../src/engine/frame";
+import { WORLDS, expect, open, test } from "./page";
 
 /** What the canvas looks like: how many different colours there are in a small copy of it. */
 const colours = (page: import("@playwright/test").Page) =>
@@ -64,6 +65,20 @@ test("the poster is exactly under the live scene, so nothing jumps", async ({ pa
     await open(page, "/tokyo?scene=last-train");
     expect(before).toContain("px");
     expect(await page.locator("[data-state] > img").first().evaluate((i: HTMLElement) => i.style.cssText)).toBe(before);
+  }
+});
+
+test("the controls cover no more of a scene than its framing counts on", async ({ page }) => {
+  for (const world of WORLDS) {
+    await open(page, `/${world}`);
+    for (const [width, height] of [[390, 664], [320, 568], [768, 1024], [1024, 768], [844, 390], [1280, 720]]) {
+      await page.setViewportSize({ width, height });
+      // any scene with pixels of that size will do
+      const { foot, scale } = frame({ size: [800, 520], rows: world === "dark-fantasy" ? 270 : 360, keep: [350, 200, 100, 100], look: [400, 260], tall: [400, 260] }, width, height, 1);
+      const panel = await page.locator("[data-dock]").evaluate((e) => innerHeight - e.getBoundingClientRect().top);
+      expect(panel, `${world} ${width}×${height}`).toBeGreaterThan(80);
+      expect(panel, `${world} ${width}×${height}`).toBeLessThanOrEqual(foot! * scale + 1);
+    }
   }
 });
 

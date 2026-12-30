@@ -101,7 +101,7 @@ export class Batch {
   private quad: WebGLBuffer;
   private u: Record<"view" | "atlas" | "time" | "origin", WebGLUniformLocation | null>;
   private tex: WebGLTexture;
-  view: View = { w: 1, h: 1, x: 0, y: 0 };
+  view: View = { w: 1, h: 1, x: 0, y: 0, foot: 0, side: 0 };
 
   /** `prog` is VERT and FRAG, already built. It belongs to the stage, which uses it for every scene. */
   constructor(private gl: WebGL2RenderingContext, private prog: WebGLProgram, readonly meta: SceneMeta, image: TexImageSource) {

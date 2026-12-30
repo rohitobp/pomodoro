@@ -5,18 +5,21 @@ import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/anime/cafe.json";
 
 /**
- * An old corner cafe in the morning. Wisteria comes into bloom over the window while you work and a
+ * An old corner cafe in the morning. The time is set in amber glass in the arch over the big window; the pieces
+ * around it light up one after another as the session goes on. Wisteria comes into bloom while you work and a
  * tram goes by now and then. On a break the gramophone plays and the petals fall.
  */
 const H = 520;
 const NOTES = [[1, 0.8, 0.4], [1, 0.6, 0.66], [0.6, 0.9, 0.7], [0.7, 0.8, 1]] as const;
+/** Pieces of coloured glass around the arch, as art/scenes/anime-cafe.ts cuts them. */
+const RIM = 22;
 const BUNCHES = [286, 318, 492, 516, 252, 542, 116, 226, 572, 676] as const;
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: { x: 330, y: 98, w: 140, h: 72 },
-  look: { x: 400, y: 254 },
-  lookTall: { x: 420, y: 250 },
+  keep: { x: 330, y: 102, w: 140, h: 68 },
+  look: { x: 400, y: 252 },
+  lookTall: { x: 420, y: 256 },
   create(b: Batch): LiveScene {
     const glass = hourglass(b, "large", [[490, 321]]);
     return {
@@ -37,9 +40,16 @@ const scene: SceneModule = {
         const lights = { sun: cloud };
         baked(b, "main", lights, { wet: { p1: 0, p2: H } });
 
-        if (clock(b, c, 400, 132, { gap: 2 })) {
-          b.sprite("mini", 377, 100);
-          b.sprite(phaseMark(c), 340, 155);
+        // the sun reaches one more piece of the rim every twenty-second part of the session
+        const reach = clamp01(arc) * RIM;
+        for (let i = 0; i < RIM; i++) {
+          const on = clamp01(reach - i);
+          if (on > 0) b.layer(`rim${i}`, { add: true, a: on * (0.82 + 0.18 * Math.sin(t * 0.7 + i * 0.9)) * cloud });
+        }
+        if (timer.clock) b.sprite("shine", 325, 106, { add: true, a: 0.9 * cloud });
+        if (clock(b, c, 400, 123, { gap: -1 })) {
+          b.sprite("mini", 377, 92);
+          b.sprite(phaseMark(c), 340, 156);
         } else b.sprite("cup", 352, 104);
         glass(c, { shade: 0.35 });
 

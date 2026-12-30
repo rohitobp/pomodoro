@@ -1,14 +1,15 @@
-import { sittingCat } from "../lib/actors";
+import { furred, sittingCat } from "../lib/actors";
 import { SceneArt, addBaked } from "../lib/atlas";
-import { addFigures } from "../lib/brand";
 import { bake } from "../lib/bake";
 import { puffs } from "../lib/bits";
 import * as C from "../lib/coffee";
 import { type RGB, hex, mix, mul, ramp } from "../lib/color";
+import { etch } from "../lib/detail";
 import { vine } from "../lib/house";
 import { bigText, text } from "../lib/font";
 import { house, rug, wainscot } from "../lib/furniture";
-import { fbm, rng } from "../lib/noise";
+import { fbm, hash2, rng } from "../lib/noise";
+import { type Paint, numeral } from "../lib/numerals";
 import * as P from "../lib/props";
 import { type Pt, Px, glow } from "../lib/px";
 import { type Quality, World } from "../lib/rt";
@@ -72,6 +73,37 @@ function floorTiles(w: number, h: number): Px {
 const GUEST: Pupil = { hair: hex("#3a2a34"), shine: hex("#9a6a72"), top: hex("#5a7a8a"), skirt: hex("#4a3a3a"), tail: "bob", sock: hex("#2a2430"), shoe: hex("#5a2a22") };
 const LIGHT = { ambient: hex("#d0a098"), rim: hex("#ffd08a"), side: 1 as const, k: 1.55 };
 
+/** Papers, tins and bags that end up on the front of an old counter. */
+const morning = () => {
+  const p = new Px(58, 46).rect(0, 0, 58, 46, (x, y) => mul(hex("#f4e4bc"), 0.96 + fbm(x / 9, y / 9, 2, 5) * 0.08 - (x === 57 || y === 45 ? 0.2 : 0))).frame(1, 1, 55, 43, hex("#b8453a"));
+  text(p, "s10", "モーニング", 4, 4, hex("#a8302c"));
+  // toast with butter, a boiled egg and a cup
+  p.round(5, 18, 15, 14, 3, (x, y) => mul(hex("#d89a50"), x === 5 || y === 18 ? 1.2 : 1)).round(7, 20, 11, 10, 2, hex("#f2cc84")).rect(10, 23, 5, 4, hex("#fff2b0"));
+  p.ellipse(28, 26, 4, 5, hex("#fffaf0")).ellipse(29, 27, 2, 3, hex("#e8dcc8")).rect(24, 29, 9, 3, hex("#8fb4c8"));
+  p.blit(C.cup(hex("#fffaf0"), hex("#b8453a"), 1), 35, 18);
+  return text(p, "s8", "450円", 53, 34, hex("#4a2a24"), { align: "right" });
+};
+const soda = () => {
+  const p = new Px(42, 48).round(0, 0, 42, 48, 3, (x, y) => mul(hex("#d8ecdf"), y < 2 ? 1.1 : x > 39 || y > 45 ? 0.75 : 1)).frame(2, 2, 38, 44, hex("#2f8a62"));
+  p.poly([[6, 15], [22, 15], [19, 34], [9, 34]], (x) => mul(hex("#3fc07a"), x < 10 ? 1.25 : x > 18 ? 0.8 : 1)).ellipse(14, 13, 7, 5, hex("#fff6dc")).ellipse(16, 14, 4, 3, hex("#ecdcb8")).ellipse(12, 7, 2.4, 2.4, hex("#d8303c")).line(13, 5, 17, 2, hex("#5a3a2a")).rect(13, 34, 3, 3, hex("#b8d8d0")).rect(9, 37, 11, 2, hex("#b8d8d0"));
+  for (const [x, y] of [[10, 22], [15, 26], [12, 30], [17, 20]] as const) p.set(x, y, hex("#d0ffe4"));
+  // chipped enamel at the edges
+  for (let i = 0; i < 26; i++) { const e = Math.floor(hash2(i, 1, 3) * 88), x = e < 42 ? e : i % 2 ? 0 : 41, y = e < 42 ? (i % 2 ? 0 : 47) : e - 42; p.set(x, y, hex("#6a4030")); }
+  return text(p, "s8", "ソーダ水", 27, 6, hex("#1f6a48"), { vertical: true, gap: 1 });
+};
+const brass = (s: string, w: number) => text(new Px(w, 12).rect(0, 0, w, 12, (x, y) => mul(hex("#c9973f"), y === 0 ? 1.35 : y === 11 || x === w - 1 ? 0.6 : 0.95 + fbm(x / 6, y / 2, 2, 3) * 0.16)).set(1, 5, hex("#5a3a18")).set(w - 2, 5, hex("#5a3a18")), "s8", s, Math.round(w / 2), 2, hex("#4a2c14"), { align: "center" });
+const hook = () => new Px(5, 8).rect(1, 0, 3, 3, hex("#e8b85a")).rect(2, 3, 1, 4, hex("#c9973f")).rect(2, 6, 3, 1, hex("#c9973f")).set(4, 5, hex("#f0cc88"));
+const handbag = () => {
+  const p = new Px(22, 32), c = hex("#8a4a34");
+  p.path([[4, 16], [5, 6], [9, 1], [13, 1], [17, 6], [18, 16]], mul(c, 1.25), 1);
+  p.poly([[2, 15], [20, 15], [22, 30], [20, 32], [2, 32], [0, 30]], (x, y) => mul(c, (x < 4 ? 1.25 : x > 17 ? 0.7 : 1) * (y < 23 ? 1.12 : 0.92))).path([[2, 23], [11, 25], [20, 23]], mul(c, 0.55)).rect(9, 22, 4, 5, hex("#e8b85a")).rect(10, 24, 2, 1, hex("#6a4218"));
+  return p;
+};
+const newspaper = () => { const p = new Px(38, 10).poly([[2, 0], [36, 0], [38, 8], [0, 8]], hex("#ece4d2")).rect(0, 8, 38, 2, hex("#b8ae9c")); for (let i = 0; i < 9; i++) p.rect(4 + (i % 3) * 11, 2 + Math.floor(i / 3) * 2, 8 - (i % 2) * 2, 1, hex("#8a8290")); return p.rect(26, 1, 8, 5, hex("#a89c98")); };
+const water = () => new Px(9, 14).poly([[0, 0], [9, 0], [8, 14], [1, 14]], (x, y) => (y < 3 ? hex("#c8dce0") : mul(hex("#a8c8d4"), x < 2 ? 1.2 : x > 6 ? 0.75 : 0.95))).rect(0, 0, 9, 1, hex("#f0fafc")).rect(3, 5, 3, 3, hex("#dff0f4"));
+/** Somebody important in a small frame. */
+const photo = (seed: number) => { const p = new Px(15, 18).rect(0, 0, 15, 18, hex("#3a2218")).frame(0, 0, 15, 18, hex("#b8803c")).rect(2, 2, 11, 14, hex("#d8c8a4")), c = mix(hex("#6a5a4c"), hex("#4a3a3a"), hash2(seed, 1)); p.ellipse(7.5, 7, 2.6, 3, c).poly([[3, 16], [4, 11], [11, 11], [12, 16]], mul(c, 0.85)); if (seed % 2) p.rect(5, 3, 5, 2, mul(c, 0.7)); return p; };
+
 function room(): World {
   const w = new World({ x: 0, y: EYE, f: F, cx: CX, horizon: HZ }, W, H);
   w.sky = [0.2, 0.155, 0.14];
@@ -91,17 +123,33 @@ function room(): World {
   shelf(156, 220, 306); shelf(156, 494, 580);
   row(224, 227, 352, 28, 14, "mixed");
   row(224, 261, 352, 26, 15, "jars");
+  // prices on the edges of the shelves
+  const tags = rng(701);
+  for (const [sy, x0, x1] of [[120, 224, 574], [156, 224, 300], [156, 498, 574], [192, 224, 300], [192, 498, 574], [228, 224, 574], [262, 224, 574]] as const) for (let x = x0 + tags.int(2, 14); x < x1; x += tags.int(22, 50)) w.paste(new Px(9, 6).rect(0, 0, 9, 6, tags.pick(ramp("#d8caa8", "#d0b878", "#dcd2c0"))).rect(1, 2, tags.int(4, 7), 1, hex("#8a4a3a")).rect(1, 4, 5, 1, hex("#a89080")), x, sy - 1, 4.375, {}, { noOutline: true });
   // flip clock: a wooden case with a dark face
   const zc = 4.3;
   const face = house(FLIP.w + 12, FLIP.h + 12, hex("#9a5a34"), 17);
   face.frame(0, 0, face.w, face.h, hex("#d89a5a")).round(5, 5, FLIP.w + 2, FLIP.h + 2, 3, hex("#1a1418"));
+  // corners of brass, each with its screw
+  for (const [x, y, s, u] of [[0, 0, 1, 1], [face.w - 1, 0, -1, 1], [0, face.h - 1, 1, -1], [face.w - 1, face.h - 1, -1, -1]] as const) {
+    for (let j = 0; j < 9; j++) for (let i = 0; i < 9 - j; i++) if (i < 4 || j < 4) face.set(x + i * s, y + j * u, mul(hex("#d8a84a"), i === 0 || j === 0 ? 1.3 : i + j === 8 ? 0.6 : 0.95));
+    face.set(x + 2 * s, y + 2 * u, hex("#5a3a18"));
+  }
   w.box(px(FLIP.x - 6, zc), py(FLIP.y - 6, zc), zc, px(FLIP.x + FLIP.w + 6, zc) - px(FLIP.x - 6, zc), (face.h * zc) / F, 0.2, { front: { img: face }, side: { color: WOOD }, top: { color: hex("#c08050") } });
 
   // counter with a brass rail
   const front = wainscot(466, 158, hex("#a05a34"), 21, 58);
+  // carved diamonds in the panels, studs along the top, and the marks of sixty years of shoes
+  for (let x = 0; x < 466; x += 58) { const m = x + 29; for (const [r2, k] of [[12, 0.62], [11, 1.26], [6, 0.7], [5, 1.2]] as const) front.path([[m, 78 - r2 * 1.7], [m + r2, 78], [m, 78 + r2 * 1.7], [m - r2, 78]], (a, b) => (front.alpha(a, b) ? mul(front.get(a, b), k) : null), 1, true); front.rect(m - 1, 77, 2, 2, hex("#d8a84a")); }
+  for (let x = 5; x < 466; x += 9) front.rect(x, 4, 2, 2, hex("#8a5a24")).set(x, 4, hex("#f0c878"));
+  etch(front, 0, 100, 466, 58, (c, x, y) => { const n = fbm(x / 15, y / 3, 3, 71) - 0.66 + (y - 100) / 260; return n > 0 ? mix(c, hash2(x >> 2, y, 5) > 0.5 ? hex("#c88a58") : hex("#2c1610"), Math.min(0.5, n * 3)) : null; });
   w.box(-2.15, BAR.h, BAR.z0 - 0.06, 3.7, 0.05, 0.62, { front: { color: hex("#b87444") }, top: { img: house(700, 90, hex("#b06c3e"), 23), wet: 0.3 }, side: { color: WOOD }, bottom: { color: DARK } });
   w.box(-2.08, BAR.h - 0.05, BAR.z0, 3.56, BAR.h - 0.05, 0.5, { front: { img: front }, side: { img: wainscot(80, 158, hex("#8a4c2c"), 22, 40) } });
   w.box(-2.1, 0.17, BAR.z0 - 0.14, 3.6, 0.035, 0.035, { front: { color: hex("#e8b85a") }, top: { color: hex("#ffe08a") }, side: { color: hex("#e8b85a") } });
+  const pin = (p: Px, sx: number, sy: number) => w.paste(p, sx, sy, BAR.z0 - 0.02, {}, { noOutline: true });
+  pin(morning(), 196, 311); pin(soda(), 523, 309); pin(brass("SINCE 1962", 58), 368, 311);
+  for (const x of [183, 262, 361, 432, 512, 577]) pin(hook(), x, 303);
+  pin(handbag(), 429, 309); pin(P.longUmbrella(hex("#8a3a4a")).crop(0, 0, 20, 92), 353, 307);
   // stools with red velvet
   for (const [i, x] of [-1.42, -0.5, 0.42, 1.2].entries()) {
     const z = 2.55;
@@ -150,6 +198,10 @@ function room(): World {
   }
   // the till, sugar and flowers at the ends of the counter
   put(P.register(), 588, 3.18); put(P.tableSet(), 196, 3.16); put(P.vase(hex("#5a8ab0"), hex("#f08a9a"), 3), 134, 3.24); put(P.bookPile(3, 5), 424, 3.42);
+  put(newspaper(), 232, 3.18); put(water(), 272, 3.3);
+  // the family, over the records, and a switch by the window
+  for (const [i, x, y] of [[0, 606, 203], [1, 625, 206], [2, 644, 201]] as const) w.paste(photo(i + 4), x, y, Z - 0.02);
+  w.paste(new Px(7, 10).round(0, 0, 7, 10, 1, hex("#e8dcc4")).rect(3, 3, 2, 4, hex("#a89880")), 200, 214, Z - 0.02);
   // on the floor: the board, somebody's coat, a plant and an umbrella
   const stand = (p: Px, sx: number, z: number) => w.paste(p, sx, Math.round(at(0, 0, z)[1]) - p.h, z);
   { const q = P.chalkBoard(); w.paste(q, 366, Math.round(at(0, 0, 2.86)[1]) - q.h, 2.86, { emit: 0.06 }); } stand(P.coatStand(), 738, 4.05); stand(P.monstera(3), 4, 2.9); stand(P.longUmbrella(hex("#34508a")), 716, 3.72);
@@ -199,7 +251,7 @@ export async function compose(q: Quality): Promise<SceneArt> {
 
   (["polish", "pour"] as const).forEach((pose) => art.frames(pose, [0, 1, 2, 3].map((f) => C.master(pose, f, { shirt: hex("#f4ecdc"), vest: hex("#3a2a3a"), hair: hex("#b0a8a4") }, hex("#e8bc92")))));
   (["write", "dream"] as const).forEach((pose) => art.frames(`guest-${pose}`, [0, 1].map((f) => pupil(GUEST, pose, f, LIGHT))));
-  art.frames("cat", Array.from({ length: 8 }, (_, f) => sittingCat(hex("#c8783a"), hex("#ffd890"), f)));
+  art.frames("cat", Array.from({ length: 8 }, (_, f) => furred(sittingCat(hex("#c8783a"), hex("#ffd890"), f), { coat: "tabby", mark: hex("#8a4a24") })));
   art.frames("siphon", [0, 0.2, 0.4, 0.6, 0.8, 1].map((l) => C.siphon(l).map((c) => mul(c, 0.86))));
   art.frames("cup", [[hex("#f4ecdc"), hex("#b8453a"), 0], [hex("#8fb4c8"), hex("#f4ecdc"), 1], [hex("#e8c86a"), hex("#7a3a2a"), 3], [hex("#d87a5a"), hex("#fff0d8"), 4]].map(([a, b, s]) => C.cup(a as RGB, b as RGB, s as number).map((c) => mul(c, 0.94))));
   art.frames("puff", puffs(hex("#e8d8d0")));
@@ -214,19 +266,30 @@ export async function compose(q: Quality): Promise<SceneArt> {
   plate.frame(3, 3, plate.w - 6, 44, hex("#b8894a"));
   // with the clock, the name stands on the left and the figures turn on small cards
   const short = plate.clone();
-  text(short, "s12", "喫茶", 10, 6, hex("#fff6e2"), { gap: 1, bold: true });
-  text(short, "s12", "月光", 10, 20, hex("#ecd9b0"), { gap: 1, bold: true });
-  text(short, "s8", "COFFEE & MUSIC", Math.round(plate.w / 2), 36, hex("#d8a85a"), { align: "center", gap: 1 });
+  text(short, "s12", "喫茶", 9, 6, hex("#fff6e2"), { gap: 1, bold: true });
+  text(short, "s12", "月光", 9, 20, hex("#ecd9b0"), { gap: 1, bold: true });
+  text(short, "s8", "COFFEE", 22, 36, hex("#d8a85a"), { align: "center", gap: 0 });
+  short.rect(41, 8, 1, 34, hex("#6a5040"));
   art.add("plateClock", short, { trim: false });
-  addFigures(art, (_, y) => (y < 9 ? hex("#fff6e2") : hex("#e8d3a4")), { card: (f) => {
-    const p = new Px(f.w + 4, 27).round(0, 0, f.w + 4, 27, 2, (_, y) => mul(hex("#15101a"), y < 13 ? 1.7 : 1.15));
-    return p.rect(1, 0, f.w + 2, 1, hex("#5c4a58")).blit(f, 2, 4).rect(0, 13, f.w + 4, 1, hex("#08060c"));
-  } });
+  // each card is two leaves on a pin: the upper half of a figure (u) and the lower one (l)
+  const ivory: Paint = (_, y, o) => mul(hex("#fff4dc"), (y < 12 ? 1 : 0.9) * (o.side > 0.4 ? 0.9 : 1));
+  for (let d = 0; d < 10; d++) {
+    const p = new Px(20, 32).round(0, 0, 20, 32, 2, (_, y) => mul(hex("#2e2733"), y < 15 ? 1.32 - y * 0.024 : 0.86 - (y - 16) * 0.014));
+    p.rect(2, 0, 16, 1, hex("#75606e")).rect(0, 16, 20, 1, hex("#463a48")).rect(2, 31, 16, 1, hex("#120d15"));
+    p.blit(numeral(d, { w: 14, h: 24, t: 3, round: 4, foot: true, pad: 0, paint: ivory }), 3, 4).rect(0, 15, 20, 1, hex("#07050a"));
+    art.add(`u${d}`, p.crop(0, 0, 20, 16), { trim: false }).add(`l${d}`, p.crop(0, 16, 20, 16), { trim: false });
+  }
+  // the hole they turn in, with the leaves that wait under them, and the pins at its sides
+  const well = new Px(24, 38).round(0, 0, 24, 38, 2, hex("#0b080e")).rect(3, 34, 18, 1, hex("#5a4a58")).rect(4, 36, 16, 1, hex("#3a2f3c"));
+  const pins = new Px(24, 6); for (const x of [0, 22]) pins.rect(x, 0, 2, 6, (a, b) => mul(hex("#c9973f"), b === 0 ? 1.35 : b === 5 ? 0.6 : a === x ? 1.05 : 0.8));
+  const dots = new Px(5, 32); for (const y of [9, 20]) dots.rect(1, y, 3, 3, hex("#e8b85a")).set(1, y, hex("#fff0c0")).set(3, y + 2, hex("#8a6428"));
+  art.add("well", well, { trim: false }).add("pins", pins, { trim: false }).add("dots", dots, { trim: false });
+  art.add("minutes", text(new Px(24, 32), "s10", "min", 2, 19, hex("#ecd9b0"), { gap: 1 }), { trim: false });
   const name = bigText("s12", "喫茶 月光", (_, y) => (y < 12 ? hex("#fff6e2") : hex("#ecd9b0")), { gap: 1 });
   plate.blit(name, Math.round((plate.w - name.w) / 2), 7);
   text(plate, "s8", "COFFEE & MUSIC", Math.round(plate.w / 2), 35, hex("#d8a85a"), { align: "center", gap: 1 });
   art.add("plate", plate, { trim: false });
-  const mark = (jp: string, c: RGB) => { const p = new Px(16, 50).round(0, 0, 16, 50, 2, c).rect(1, 1, 14, 1, mix(c, [255, 255, 255], 0.35)); return text(p, "s12", jp, 2, 12, hex("#fff6e2"), { vertical: true, gap: 2, bold: true }); };
+  const mark = (jp: string, c: RGB) => { const p = new Px(16, 50).round(0, 0, 16, 50, 2, c).rect(1, 1, 14, 1, mix(c, [255, 255, 255], 0.35)); for (const y of [3, 45]) p.rect(7, y, 2, 2, mix(c, [255, 255, 255], 0.55)); return text(p, "s12", jp, 2, 12, hex("#fff6e2"), { vertical: true, gap: 2, bold: true }); };
   art.add("phaseFocus", mark("集中", hex("#b8382f")), { trim: false }).add("phaseShort", mark("休憩", hex("#2f7a5a")), { trim: false }).add("phaseLong", mark("休息", hex("#3a5a9a")), { trim: false });
   return art;
 }

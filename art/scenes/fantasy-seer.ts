@@ -1,14 +1,17 @@
 import { BALL, seer } from "../figures/seer";
 import { SceneArt } from "../lib/atlas";
 import { puffs, spark } from "../lib/bits";
-import { addCutFigures } from "../lib/brand";
+import { addCutFigures, haze } from "../lib/brand";
 import { type RGB, bayer4, clamp, hex, mix, ramp, shade, smooth } from "../lib/color";
+import { crack, etch, moss, web } from "../lib/detail";
 import { Ink, type Stuff } from "../lib/ink";
 import { fbm, hash2, rng, vnoise } from "../lib/noise";
 import { Px, glow } from "../lib/px";
 
 /** A wizard bent over a ball of glass in his library. The ball lights up while you work. */
 const W = 640, H = 400, CX = 320, TY = 304;
+/** The table goes on below what a wide screen shows, for phones with the panel of the timer. */
+const LOW = 440;
 const BX = CX + BALL.x, BY = TY + BALL.y;
 const CANDLE = { x: 136, y: 272 };
 
@@ -25,7 +28,9 @@ function light(p: Px, lit: boolean, k = 1) {
   });
 }
 
+type Book = [x: number, y: number, w: number, h: number, c: RGB];
 function shelves(p: Px, x0: number, x1: number, seed: number) {
+  const books: Book[] = [];
   const r = rng(seed), wood = ramp("#1c0f0e", "#33201a", "#4e3326", "#6e4a34", "#94694a");
   p.rect(x0, 0, x1 - x0, 330, (x, y) => shade(ramp("#0d0709", "#170d0e", "#221412"), 0.4 + (vnoise(x / 3, y / 30, seed) - 0.5) * 0.8, x, y));
   for (let y = 46, row = 0; y < 330; y += 47, row++) {
@@ -54,6 +59,7 @@ function shelves(p: Px, x0: number, x1: number, seed: number) {
         const sx = x + Math.round((lean * j) / h);
         for (let i = 0; i < w; i++) p.set(sx + i, y - 1 - j, i === 0 ? mul2(c, 1.45) : i >= w - 1 ? mul2(c, 0.42) : i === w - 2 ? mul2(c, 0.7) : mul2(c, 0.94 + (hash2(sx + i, j >> 2, 5) - 0.5) * 0.22));
       }
+      if (!lean) books.push([x, y, w, h, c]);
       const g = r.chance(0.65) ? hex("#c69a4c") : mul2(c, 1.7), top = y - h;
       if (!lean) { for (const at of [3, 5, h - 6]) if (r.chance(0.75)) p.rect(x + 1, top + at, w - 2, 1, g); if (w > 6 && r.chance(0.5)) { p.rect(x + 2, top + 10, w - 4, 7, mul2(c, 0.5)); p.rect(x + 3, top + 12, Math.max(1, w - 6), 1, g).rect(x + 3, top + 14, Math.max(1, w - 6), 1, g); } }
       x += w + lean + (r.chance(0.1) ? r.int(2, 5) : 0);
@@ -61,13 +67,63 @@ function shelves(p: Px, x0: number, x1: number, seed: number) {
     p.rect(x0, y, x1 - x0, 6, (a, b) => shade(wood, (b === y ? 0.95 : 0.5 - (b - y) * 0.07) + (vnoise(a / 9, b, seed + 3) - 0.5) * 0.35, a, b)).rect(x0, y + 6, x1 - x0, 3, hex("#0b0607"));
   }
   for (const x of [x0, x1 - 8]) { p.rect(x, 0, 8, 330, (a, b) => shade(wood, 0.62 - (a - x) * 0.075 + (vnoise(a / 1.5, b / 24, seed + 8) - 0.5) * 0.4, a, b)); p.rect(x + 8, 0, 2, 330, hex("#0b0607")); }
+  bindings(p, books, seed);
+  oddments(p, x0, x1, seed);
+}
+/** Raised bands, worn corners, titles and ribbons on the books. */
+function bindings(p: Px, books: Book[], seed: number) {
+  const r = rng(seed + 900);
+  for (const [x, y, w, h, c] of books) {
+    const top = y - h, gilt = r.chance(0.5) ? hex("#c69a4c") : mul2(c, 1.8);
+    for (let j = top + 8; j < y - 8; j += r.int(6, 9)) if (r.chance(0.7)) p.rect(x, j, w - 1, 1, mul2(c, 1.32)).rect(x, j + 1, w - 1, 1, mul2(c, 0.56));
+    // the title, too small to be read
+    if (w > 5 && r.chance(0.6)) for (let j = top + 11; j < top + 19 && j < y - 9; j++) if (r.chance(0.6)) p.set(x + r.int(2, w - 3), j, gilt);
+    p.set(x, top, mul2(c, 0.6)).set(x + w - 1, top, mul2(c, 0.3)).rect(x + 1, top, w - 2, 1, mul2(c, 1.6));
+    for (let i = 0; i < 3; i++) if (r.chance(0.5)) p.set(x + r.int(0, w - 2), y - 1 - r.int(0, h - 2), mul2(c, 1.7));
+    if (r.chance(0.12)) { const q = x + r.int(2, w - 3), n = r.int(3, 6); for (let j = 0; j < n; j++) p.set(q, y + j, j === n - 1 ? hex("#7a2430") : hex("#b0404a")); }
+  }
+}
+/** What a wizard leaves in the gaps: scrolls, ink, crystals, stubs of candle; and what the spiders leave. */
+function oddments(p: Px, x0: number, x1: number, seed: number) {
+  const r = rng(seed + 950), empty = (x: number, y: number) => { const [a, b, c] = p.get(x, y); return a <= 36 && b <= 22 && c <= 20; };
+  const free = (x: number, y: number, w: number, h: number) => { for (let j = 1; j <= h; j++) for (let i = 0; i < w; i++) if (!empty(x + i, y - j)) return false; return true; };
+  const PAPER = ramp("#6e5638", "#a88c5e", "#d8c092", "#f2e4bc");
+  const put = [
+    (x: number, y: number) => { for (const [a, b] of [[2, 3], [7, 3], [4.5, 7]] as const) p.ellipse(x + a + 0.5, y - b, 2.7, 2.7, (u, v) => shade(PAPER, clamp(0.72 - (u - x - a) * 0.12 - (v - y + b) * 0.12), u, v, 0.3)).set(x + a, y - b, PAPER[0]).set(x + a + 1, y - b - 1, PAPER[0]); },
+    (x: number, y: number) => { p.rect(x + 1, y - 5, 7, 5, (u) => (u < x + 3 ? hex("#4a5a78") : hex("#1c2338"))).rect(x + 3, y - 7, 3, 2, hex("#8a6a44")); p.line(x + 5, y - 7, x + 9, y - 16, hex("#e8e0cc")).line(x + 6, y - 9, x + 10, y - 16, hex("#a8a08c")); },
+    (x: number, y: number) => { for (const [a, h, k] of [[1, 7, 0], [3, 12, 1], [6, 9, 0]] as const) for (let j = 0; j < h; j++) p.rect(x + a + (j > h - 3 ? 1 : 0), y - 1 - j, j > h - 3 ? 1 : 3, 1, (u) => ramp("#2a4a72", "#5a8ec0", "#bfe6f6")[u === x + a ? 2 : u === x + a + 1 ? 1 : k ? 1 : 0]); },
+    (x: number, y: number) => { p.rect(x, y - 1, 10, 1, hex("#6a4a22")).rect(x + 1, y - 2, 8, 1, hex("#b98a40")).rect(x + 3, y - 9, 4, 7, (u) => (u === x + 3 ? hex("#f2e0b4") : u < x + 6 ? hex("#c8ac7c") : hex("#8a6e4c"))).set(x + 4, y - 10, hex("#1a0c0c")).set(x + 7, y - 6, hex("#c8ac7c")); },
+    (x: number, y: number) => { p.rect(x + 2, y - 1, 6, 1, hex("#8a6230")).rect(x + 4, y - 4, 2, 3, hex("#c8963e")).rect(x + 2, y - 10, 6, 6, (u) => (u < x + 4 ? hex("#f0cf7a") : u < x + 6 ? hex("#b98a40") : hex("#6a4a22"))).rect(x + 1, y - 10, 8, 1, hex("#f0cf7a")); },
+  ];
+  for (let y = 46, n = seed; y < 330; y += 47)
+    for (let x = x0 + 10; x < x1 - 20; x++) if (free(x, y, 11, 17)) { put[n++ % put.length](x, y); x += 12; }
+  // webs in the corners of the shelves
+  for (const [n, y] of [[0, 52], [1, 99], [0, 193], [1, 240]] as const) { const s = n ? -1 : 1, x = n ? x1 - 10 : x0 + 9; const q = p.clone(); web(q, x, y + 1, [[x, y + 13], [x + s * 6, y + 11], [x + s * 11, y + 6], [x + s * 15, y]], hex("#8a7f86"), 0.5); for (let b = y; b < y + 15; b++) for (let a = x - 16; a < x + 17; a++) if (empty(a, b)) p.set(a, b, q.get(a, b)); }
+  // dust on the edge of the boards
+  for (let y = 46; y < 330; y += 47) for (let x = x0 + 8; x < x1 - 8; x++) if (r.chance(0.2)) p.set(x, y, mix(p.get(x, y), hex("#c8b49a"), 0.35));
+}
+/** Cracks and damp on the walls, and a cloth with stars on the back of the chair. */
+function age(p: Px, lit: boolean) {
+  const r = rng(981), wall = (x: number) => x > 170 && x < 470 && Math.abs(x - 320) > 100;
+  for (let i = 0; i < 30; i++) crack(p, r, r.pick([r.range(172, 220), r.range(420, 468)]), r.range(6, 290), r.int(6, 22), r.range(0.8, 2.3), hex("#0e0910"), hex("#8a727c"), { where: wall, k: 0.6 });
+  moss(p, 170, 0, 52, 320, ramp("#1c2420", "#2c382c", "#46543c"), { seed: 982, least: 0.6, where: wall }); moss(p, 418, 0, 54, 320, ramp("#1c2420", "#2c382c", "#46543c"), { seed: 983, least: 0.6, where: wall });
+  // stars sewn into the cloth, in the lines of the constellations
+  etch(p, 238, 40, 164, 250, (c, x, y) => {
+    if (Math.hypot((x - 320) / 82, (y - 124) / 86) > 1 && y < 124) return null;
+    if (c[0] > 92) return null; // the carving in front of it
+    const u = (((x - 320 + (Math.floor(y / 15) % 2) * 8) % 16) + 16) % 16 - 8, v = (y % 15) - 7, d = Math.abs(u) + Math.abs(v);
+    if (d === 0) return lit ? hex("#e8fff6") : hex("#e0b468");
+    if (d === 1) return mix(c, lit ? hex("#8adcd4") : hex("#a87a40"), 0.62);
+    if (d === 2 && u * v === 0) return mix(c, lit ? hex("#5aa8a8") : hex("#7a5434"), 0.5);
+    return (x + y) % 16 === 0 || (x - y + 640) % 16 === 0 ? mix(c, hex("#0c070e"), 0.3) : null;
+  });
 }
 const mul2 = (c: RGB, k: number): RGB => [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)];
 
 function room(lit: boolean): Px {
-  const p = new Px(W, H), STONE = ramp("#17101a", "#2a1e2c", "#42313f", "#604a56", "#866c74", "#b19799", "#d9c4bb");
+  const p = new Px(W, LOW), STONE = ramp("#17101a", "#2a1e2c", "#42313f", "#604a56", "#866c74", "#b19799", "#d9c4bb");
   // wall of cut stone
-  p.rect(0, 0, W, H, (x, y) => {
+  p.rect(0, 0, W, LOW, (x, y) => {
     const row = Math.floor(y / 19), X = x + (row % 2) * 17, u = X % 34, v = y % 19, id = hash2(Math.floor(X / 34), row, 3);
     if (u === 0 || v === 0) return STONE[0];
     return shade(STONE, 0.36 + (id - 0.5) * 0.18 + (fbm(x / 9, y / 9, 3, 5) - 0.5) * 0.45 + (v === 1 || u === 1 ? 0.14 : 0) - (v === 18 || u === 33 ? 0.12 : 0), x, y, 0.5);
@@ -98,6 +154,7 @@ function room(lit: boolean): Px {
   }
   f.piece([[300, 30], [320, 14, 1], [340, 30], [320, 46, 1]], S, { round: 5 });
   f.oval(320, 30, 6, 6, { tones: lit ? ramp("#0c3038", "#1f7a80", "#5fd8d4", "#e0fff8") : ramp("#2a0a14", "#6a1a24", "#a8342e", "#eaa070"), mid: 0.5, gain: 0.8, shine: 0.5 }, { round: 5 });
+  age(f.p, lit);
   p.blit(f.p, 0, 0);
   // candles on iron arms at both sides
   for (const x of [212, 428]) { p.rect(x - 8, 150, 17, 2, hex("#1a1014")).rect(x - 1, 152, 2, 16, hex("#1a1014")); for (const d of [-7, 0, 7]) p.rect(x + d - 1, 140 - (d ? 0 : 5), 3, 10 + (d ? 0 : 5), shade(ramp("#8a7466", "#cbb79a"), 0.6, x, d)); }
@@ -116,7 +173,7 @@ function room(lit: boolean): Px {
 }
 
 function table(p: Px, lit: boolean) {
-  const q = new Px(W, H), S = ramp("#1d1420", "#33253a", "#513e52", "#76606e", "#a08a90", "#cbb6b2", "#ead9cc"), r = rng(5);
+  const q = new Px(W, LOW), S = ramp("#1d1420", "#33253a", "#513e52", "#76606e", "#a08a90", "#cbb6b2", "#ead9cc"), r = rng(5);
   const rx = 268, ry = 22, cy = TY + 6, deep = 40;
   // rim
   for (let x = CX - rx; x <= CX + rx; x++) {
@@ -126,6 +183,12 @@ function table(p: Px, lit: boolean) {
       q.set(x, y, shade(S, band - Math.abs(u) ** 3 * 0.25 + (fbm(x / 8, j / 6, 3, 9) - 0.5) * 0.42, x, y, 0.4));
     }
     for (let j = 0; j < 34; j++) q.set(x, Math.round(cy + e + deep + j), shade(S, 0.2 - Math.abs(u) * 0.1 + (fbm(x / 10, j / 7, 3, 4) - 0.5) * 0.3 - j * 0.004, x, j, 0.4));
+    // its foot, with flutes that get closer to each other towards the sides, and a step
+    const turn = Math.asin(clamp(u / 0.93, -1, 1)) * 15, flute = Math.abs(turn - Math.round(turn));
+    if (Math.abs(u) < 0.93) for (let j = 34; j < LOW; j++) {
+      const y = Math.round(cy + e + deep + j), ring = j < 37 ? 0.52 : j < 39 ? 0.06 : 0;
+      q.set(x, y, shade(S, (ring || 0.3 - flute * 0.42) - Math.abs(u) ** 3 * 0.2 + (fbm(x / 9, j / 7, 3, 4) - 0.5) * 0.3, x, y, 0.4));
+    }
   }
   // runes cut into it, narrower towards the sides
   const cut = (x: number, y: number, k = 1) => { const u = (x - CX) / rx, X = Math.round(CX + rx * Math.sin(Math.asin(clamp(u, -1, 1)))), Y = Math.round(cy + Math.sqrt(Math.max(0, 1 - u * u)) * ry + 9 + y); if (k) { q.set(X, Y, lit ? hex("#8ff4ea") : S[0]); q.set(X, Y + 1, lit ? hex("#2f8f96") : S[5]); } };
@@ -163,6 +226,29 @@ function things(p: Px, lit: boolean) {
     f.dot(x - 0.5, 316 - h, hex("#1a0c0c"), 1, 2);
   }
   p.blit(f.p, 0, 0);
+  work(p, lit);
+}
+/** What he has been working with, at both sides of the table. */
+function work(p: Px, lit: boolean) {
+  const q = new Px(W, H), PAPER = ramp("#5c4630", "#94784e", "#cbb184", "#ecdcb0"), INK = hex("#3a2620");
+  // a map of the sky on parchment, its corners rolled up
+  q.poly([[446, 300], [474, 296], [483, 310], [452, 316]], (x, y) => shade(PAPER, 0.74 + (vnoise(x / 4, y / 3, 5) - 0.5) * 0.4 - (x - 446) / 180, x, y, 0.4));
+  q.line(446, 300, 452, 316, PAPER[3]).line(452, 316, 483, 310, PAPER[0]).line(474, 296, 483, 310, PAPER[1]);
+  q.ellipse(464, 306, 9, 5, (x, y) => (Math.abs(Math.hypot((x + 0.5 - 464) / 9, (y + 0.5 - 306) / 5) - 0.86) < 0.13 ? INK : null));
+  q.line(458, 305, 463, 303, INK).line(463, 303, 469, 307, INK).set(458, 305, hex("#a8342e")).set(463, 303, hex("#a8342e")).set(469, 307, hex("#a8342e"));
+  // a pot of ink with its feather
+  q.ellipse(541, 304, 6, 5, (x, y) => shade(ramp("#0c0f1e", "#1c2440", "#3a4a74", "#8aa0c4"), 0.55 - (x - 541) * 0.09 - (y - 304) * 0.06, x, y, 0.3)).rect(538, 297, 6, 3, hex("#8a6a44")).rect(538, 297, 6, 1, hex("#c8a468"));
+  q.taper([[541, 297], [546, 284], [554, 272]], 1, 4, (x, y) => ((x + y) % 5 === 0 ? hex("#a89e8c") : hex("#efe8d4"))).line(541, 298, 553, 272, hex("#8a7f6c"));
+  // stones with runes, a key and some coins
+  for (const [x, y] of [[176, 306], [187, 311], [167, 313]] as const) { q.ellipse(x, y, 5, 3.6, (a, b) => shade(ramp("#2a2230", "#4c4152", "#7c7080", "#b4a8b0"), 0.6 - (a - x) * 0.07 - (b - y) * 0.13, a, b, 0.3)); q.line(x - 1, y - 2, x - 1, y + 1, lit ? hex("#b8fff4") : hex("#e8a050")).line(x - 1, y - 2, x + 1, y, lit ? hex("#b8fff4") : hex("#e8a050")); }
+  for (const [x, y] of [[88, 303], [94, 306], [84, 307]] as const) q.ellipse(x, y, 3.6, 2, (a, b) => (b < y ? hex("#f2d274") : hex("#a87a2c"))).rect(x - 2, y + 2, 5, 1, hex("#5a3c14"));
+  q.ellipse(500, 316, 3, 2.4, (a, b) => (Math.hypot(a + 0.5 - 500, b + 0.5 - 316) > 1.3 ? hex("#c8963e") : null)).rect(503, 316, 11, 1, hex("#e0b45c")).rect(503, 317, 11, 1, hex("#7a5420")).rect(510, 318, 1, 2, hex("#c8963e")).rect(513, 318, 1, 2, hex("#c8963e"));
+  // crystals that keep some of the light
+  for (const [x, y, h] of [[566, 308, 13], [572, 310, 9], [561, 311, 8]] as const) for (let j = 0; j < h; j++) { const w = j > h - 4 ? h - j : 4; q.rect(x - w / 2, y - j, w, 1, (a) => (lit ? ramp("#2a8a96", "#74e4e0", "#eafffa") : ramp("#3a2a5c", "#7a5aa4", "#d8b8ea"))[a < x - 1 ? 2 : a < x + 1 ? 1 : 0]); }
+  const under = q.clone();
+  for (let y = 270; y < 330; y++) for (let x = 60; x < 600; x++) if (under.alpha(x, y) && !under.alpha(x, y + 1)) for (let j = 1; j < 3; j++) p.set(x + 1, y + j, mix(p.get(x + 1, y + j), [8, 5, 12], 0.5));
+  light(q, lit, 1.5);
+  p.blit(q, 0, 0);
 }
 
 function ball(lit: boolean): Px {
@@ -191,6 +277,31 @@ const swirl = () => Array.from({ length: 8 }, (_, i) => {
     p.d[q] = 90 * l; p.d[q + 1] = 170 * l; p.d[q + 2] = 165 * l; p.d[q + 3] = 255;
   });
 });
+/** Deeper water behind the figures, so that they are still read when the ball is full of light. */
+function deep() {
+  const p = new Px(60, 30);
+  return p.each((x, y, i) => {
+    const d = Math.hypot(Math.max(0, Math.abs(x + 0.5 - 30) - 17) / 13, Math.max(0, Math.abs(y + 0.5 - 15) - 3) / 12), q = Math.floor(clamp(1.1 - d) * 4 + bayer4(x, y)) / 4;
+    if (q > 0) [p.d[i], p.d[i + 1], p.d[i + 2], p.d[i + 3]] = [11, 74, 92, Math.min(1, q) * 190];
+  });
+}
+/** A brass ring around the ball, as those of the globes, with a mark for each twelfth of the session. */
+function ring(lit: boolean) {
+  const R = BALL.r + 5, s = (R + 5) * 2, p = new Px(s, s), m = s / 2, brass = lit ? ramp("#0c2028", "#2a5a62", "#5fa8a6", "#b8f6ea", "#f4fffc") : ramp("#1c0f0c", "#4a2c16", "#8a5e28", "#c89a48", "#f6dd94");
+  p.each((x, y) => {
+    const dx = x + 0.5 - m, dy = y + 0.5 - m, d = Math.hypot(dx, dy);
+    if (d > R + 0.4 || d < R - 3.2) return;
+    const a = Math.atan2(dy, dx), k = lit ? 0.62 - (d - R + 1.6) * 0.24 : 0.5 - Math.cos(a - 0.75) * 0.42 + (d > R - 0.8 ? -0.22 : d < R - 2 ? -0.2 : 0.12);
+    p.set(x, y, shade(brass, clamp(k), x, y, 0.25));
+  });
+  for (let i = 0; i < 12; i++) { const [x, y] = mark(i, m); p.rect(x - 1, y - 1, 3, 3, brass[1]).rect(x - 1, y - 1, 2, 2, brass[3]).set(x, y, brass[0]); }
+  // a small moon at the top
+  p.rect(m - 1, 3, 2, 3, brass[2]);
+  p.ellipse(m, 3, 3, 3, (x, y) => (Math.hypot(x + 0.5 - m - 1.5, y + 0.5 - 2.2) > 2.3 ? brass[4] : null));
+  return p.outline(hex("#0a0508"));
+}
+/** Where each mark of the ring is, from the top and clockwise. */
+const mark = (i: number, m: number) => { const a = (i / 12) * Math.PI * 2 - Math.PI / 2, d = BALL.r + 3.6; return [Math.floor(m + Math.cos(a) * d), Math.floor(m + Math.sin(a) * d)] as const; };
 function stand(lit: boolean) {
   const f = new Ink(60, 22, 30, 4), brass: Stuff = { tones: lit ? ramp("#0c1420", "#24444e", "#4f9094", "#a4eee0", "#f0fffa") : ramp("#160b0a", "#3e2414", "#7a5024", "#b98a40", "#f2d890"), mid: 0.4, gain: 0.8, shine: 0.6, line: hex("#0a0508") };
   f.light = lit ? { x: 0, y: -0.9, z: 0.4 } : { x: -0.6, y: -0.6, z: 0.5 };
@@ -200,14 +311,16 @@ function stand(lit: boolean) {
 }
 
 export async function compose() {
-  const a = new SceneArt("dark-fantasy/seer", W, H, 270), m = BALL.r + 2.5;
+  const a = new SceneArt("dark-fantasy/seer", W, LOW, 270), m = BALL.r + 2.5;
   a.add("room-dim", room(false)).add("room-lit", room(true));
   a.add("orb-dim", ball(false), { x: BX - m, y: BY - m, trim: false }).add("orb-lit", ball(true), { x: BX - m, y: BY - m, trim: false });
   a.add("stand-dim", stand(false), { x: BX - 30, y: TY - 8 }).add("stand-lit", stand(true), { x: BX - 30, y: TY - 8 });
   a.frames("swirl", swirl()).frames("puff", puffs([220, 206, 210]));
   a.add("halo", glow(88, [70, 190, 190], 1, 8, 1.7), { trim: false }).add("fire", glow(46, [255, 150, 60], 0.9, 6, 1.9), { trim: false }).add("spark", spark(), { trim: false });
   a.frames("flame", [0, 1, 2, 3].map((i) => { const p = new Px(7, 12), s = [0, 1, 0, -1][i]; p.path([[3, 11], [3 + s * 0.5, 5], [3 + s, 1 + (i & 1)]], hex("#ffb648"), 3); p.rect(3, 6, 1, 5, hex("#fff6c8")); return p.set(3 + s, i & 1, hex("#ff7a2c")); }));
+  a.add("ring-dim", ring(false), { x: BX - BALL.r - 10, y: BY - BALL.r - 10, trim: false }).add("ring-lit", ring(true), { x: BX - BALL.r - 10, y: BY - BALL.r - 10, trim: false });
   // the time left, inside the ball
-  addCutFigures(a, hex("#f6fffc"), { outline: hex("#0d3a4c") });
+  addCutFigures(a, (_, y) => (y < 5 ? hex("#ffffff") : y < 9 ? hex("#e2fffa") : hex("#aef2ea")), { outline: hex("#0b3344") });
+  a.add("timeGlow", haze(hex("#5fe0d8"), 0.42, 19, 4, 5), { trim: false }).add("timeShade", deep(), { trim: false });
   return a;
 }

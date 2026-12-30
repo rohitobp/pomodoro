@@ -5,18 +5,24 @@ import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/anime/temple.json";
 
 /**
- * A gate above the clouds at sunrise. The sun climbs through it while the session goes on and a
- * shrine maiden sweeps the petals away. On breaks she looks up and the wind takes the blossom.
+ * A gate above the clouds at sunrise. The time is on the name board of the gate, where one blossom opens for every
+ * twelfth of the session. The sun climbs behind it and a shrine maiden sweeps the petals away. On breaks she looks
+ * up and the wind takes the blossom.
  */
-const MIKO = { x: 236, y: 310 };
+const MIKO = { x: 236, y: 303 };
+const CAT = { x: 470, y: 342 };
+const BUDS = 12;
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: { x: 336, y: 118, w: 128, h: 118 },
-  look: { x: 400, y: 270 },
-  lookTall: { x: 400, y: 280 },
+  keep: { x: 336, y: 110, w: 128, h: 126 },
+  look: { x: 400, y: 260 },
+  lookTall: { x: 400, y: 272 },
   create(b: Batch): LiveScene {
-    const glass = hourglass(b, "large", [[464, 385]]);
+    // on a stand for offerings at the top of the stairs
+    const glass = hourglass(b, "large", [[450, 322]]);
+    /** Shadow of somebody who stands on a step. */
+    const under = (x: number, y: number, w: number) => { for (const [i, d, a] of [[0, 4, 0.16], [1, 0, 0.3], [2, 2, 0.24], [3, 7, 0.14]] as const) b.rect(x + d, y + i, w - d * 2, 1, 0.16, 0.08, 0.2, a); };
     return {
       draw(c) {
         const { t, timer, rest, arc } = c;
@@ -45,19 +51,22 @@ const scene: SceneModule = {
         }
         baked(b, "main", g);
         halos(b, g);
-        if (clock(b, c, 400, 127)) b.sprite(phaseMark(c), 360, 148);
-        else b.sprite("name", 400 - b.meta.frames.name[2] / 2, 145 - b.meta.frames.name[3] / 2);
+        const open = timer.progress * BUDS;
+        for (let i = 0; i < BUDS; i++) if (open >= i + 0.5) b.layer((open >= i + 1 ? "open" : "half") + i);
+        if (clock(b, c, 400, 126, { gap: -1 })) b.sprite(phaseMark(c), 360, 153);
+        else b.sprite("name", 400 - b.meta.frames.name[2] / 2, 147 - b.meta.frames.name[3] / 2);
         b.sprite("rays", 400 - 260, sy - 20, { add: true, a: (0.55 + 0.45 * arc) * (0.85 + 0.15 * Math.sin(t * 0.4)) });
-
 
         // a wooden wish for every session of the day
         for (let i = 0; i < Math.min(8, timer.done); i++) b.sprite("ema", 594 + (i % 4) * 16, 288 + (i >> 2) * 18);
 
         const f = rest > 0.5 ? 4 + (Math.floor(t * 0.7) % 2) : timer.state !== "idle" ? [0, 1, 2, 3][Math.floor(t * 1.5) % 4] : 4;
+        under(MIKO.x + 20, MIKO.y + 100, 46);
         b.sprite(`miko${f}`, MIKO.x, MIKO.y);
         glass(c, { tint: [1, 0.95, 0.98], shade: 0.4 });
         const tail = Math.floor(t * 4) % 24;
-        b.sprite(`cat${tail < 8 ? tail : 0}`, 492, 352);
+        under(CAT.x + 6, CAT.y + 40, 34);
+        b.sprite(`cat${tail < 8 ? tail : 0}`, CAT.x, CAT.y);
 
         b.sprite("treeL", -10, 40, { fx: Fx.Sway, p1: 1.6, p2: 1 });
         b.sprite("treeR", 548, 66, { fx: Fx.Sway, p1: 1.6, p2: 1, p3: 2 });

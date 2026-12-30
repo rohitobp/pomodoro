@@ -34,7 +34,10 @@ export const grains = (size: GlassSize) => Math.round(GLASS[size].rows.reduce((s
 type Spot = readonly [x: number, base: number];
 type Look = { tint?: readonly [number, number, number]; /** Strength of the red light around it. */ glow?: number; shade?: number; /** For a floor that moves. */ dx?: number; dy?: number };
 
-/** `spots`: the middle of its foot. The first one that this screen shows entirely is used. */
+/** How far it may step aside, so that a narrow screen does not cut it. */
+const ASIDE = 6;
+
+/** `spots`: the middle of its foot. The first one that this screen shows entirely is used, away from the controls if there is one. */
 export function hourglass(b: Batch, size: GlassSize, spots: readonly Spot[]) {
   const g = GLASS[size];
   const h = g.cap * 2 + g.rows.length * 2;
@@ -47,7 +50,9 @@ export function hourglass(b: Batch, size: GlassSize, spots: readonly Spot[]) {
   return (c: SceneCtx, o: Look = {}) => {
     const { timer, view, t, dt } = c;
     const tall = h + g.tomato;
-    const [sx, sy] = spots.find(([x, y]) => x - g.w / 2 > view.x + 6 && x + g.w / 2 < view.x + view.w - 6 && y - tall > view.y && y < view.y + view.h) ?? spots[0];
+    const fit = (x: number) => Math.max(view.x + g.w / 2 + 3, Math.min(view.x + view.w - g.w / 2 - 3, x));
+    const seen = spots.filter(([x, y]) => Math.abs(fit(x) - x) <= ASIDE && y - tall > view.y && y < view.y + view.h).map(([x, y]) => [Math.round(fit(x)), y] as const);
+    const [sx, sy] = seen.find(([x, y]) => y < view.y + view.h - view.foot || Math.abs(x - view.x - view.w / 2) - g.w / 2 > view.side) ?? seen[0] ?? spots[0];
     const [cx, base] = [sx + Math.round(o.dx ?? 0), sy + Math.round(o.dy ?? 0)];
     if (c.photo || shown < 0) shown = timer.progress;
     else if (phase !== timer.phase) turn = TURN;

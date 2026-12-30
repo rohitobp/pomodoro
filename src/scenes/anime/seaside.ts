@@ -18,13 +18,14 @@ const wire = (x: number) => { const t = (x + 10) / 562; return 138 + 84 * t + 11
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: { x: 335, y: 100, w: 130, h: 116 },
-  look: { x: 400, y: 260 },
-  lookTall: { x: 405, y: 262 },
+  keep: { x: 264, y: 100, w: 188, h: 108 },
+  look: { x: 400, y: 256 },
+  lookTall: { x: 370, y: 262 },
   create(b: Batch): LiveScene {
     /** Seconds since the break began, position of the bars (0 up, 1 down). */
     let since = 0;
-    const glass = hourglass(b, "large", [[348, 381]]);
+    // on the corner of the roof, the emblem of the bakery
+    const glass = hourglass(b, "large", [[279, 177]]);
     let bars = 0;
     return {
       draw(c) {
@@ -57,14 +58,17 @@ const scene: SceneModule = {
 
         // the balloon and its rope, which ends somewhere behind the crossing
         const swing = Math.sin(t * 0.31) * 3 + Math.sin(t * 0.83) * 1.2;
-        const [bx, by] = [Math.round(400 + swing), Math.round(100 + Math.sin(t * 0.47) * 1.6)];
-        for (let y = by + 98; y < 330; y += 2) { const u = (y - by - 98) / (232 - by + 0); b.rect(bx + (384 - bx) * u + Math.sin(u * 3) * 5, y, 1, 2, 0.36, 0.42, 0.56, 0.8); }
+        const [bx, by] = [Math.round(400 + swing), Math.round(101 + Math.sin(t * 0.47) * 1.6)];
+        for (let y = by + 107; y < 330; y += 2) { const u = (y - by - 107) / (223 - by); b.rect(bx + (384 - bx) * u + Math.sin(u * 3) * 5, y, 1, 2, 0.36, 0.42, 0.56, 0.8); }
         b.sprite("kite", 236 + Math.sin(t * 0.5) * 7, 112 + Math.cos(t * 0.37) * 5, { fx: Fx.Sway, p1: 3, p2: -1 });
         b.sprite("balloon", bx - 32, by - 1, { tint: warm(0.7) });
-        for (const s of [-1, 1]) for (let i = 0; i < 6; i++) b.rect(bx + s * (14 + i * 3), by + 50 + i, 3, 1, 0.45, 0.3, 0.3);
-        b.sprite("panel", bx - 47, by + 55, { tint: warm(0.7) });
-        if (!clock(b, c, bx, by + 60)) b.sprite("name", bx - b.meta.frames.name[2] / 2, by + 59);
-        b.sprite(phaseMark(c), bx - 44, by + 83);
+        for (const s of [-1, 1]) for (let i = 0; i < 9; i++) b.rect(bx + s * (15 + i * 3) - (s < 0 ? 3 : 0), by + 48 + i, 3, 1, 0.55, 0.36, 0.24);
+        b.sprite("panel", bx - 55, by + 55, { tint: warm(0.7) });
+        // one scallop of its edge turns red for every twelfth of the session
+        const red = timer.progress * 12;
+        for (let i = 0; i < Math.ceil(red); i++) b.sprite("scallop", bx - 48 + i * 8, by + 102, { tint: warm(0.7), a: Math.min(1, red - i) });
+        if (!clock(b, c, bx, by + 62, { gap: 0 })) b.sprite("name", bx - b.meta.frames.name[2] / 2, by + 63);
+        b.sprite(phaseMark(c), bx - 44, by + 89);
 
         baked(b, "far", {});
         if (near) b.sprite("train", tx, 303 + (Math.sin(t * 9) > 0.7 ? 1 : 0), { flipX: lap % 2 === 1 });

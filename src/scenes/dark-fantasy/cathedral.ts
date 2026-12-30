@@ -5,8 +5,8 @@ import { Fx, type LiveScene, type SceneCtx, type SceneModule } from "@/engine/ty
 import meta from "@/scenes/data/dark-fantasy/cathedral.json";
 
 /**
- * A cathedral over an abyss. Its rose window lights up petal by petal while you work and people with lamps
- * climb to the door. On breaks the whole window shines and the crows leave the towers.
+ * A cathedral over an abyss. Its rose window lights up petal by petal while you work, under the time left, and people
+ * with lamps climb to the door. On breaks the whole window shines and the crows leave the towers.
  */
 const X = 352, FOOT = 278;
 /** Heights of the hooded people in the atlas, hood0 to hood5. */
@@ -36,7 +36,7 @@ const scene: SceneModule = {
   look: { x: 320, y: 217 },
   lookTall: { x: 302, y: 252 },
   create(b: Batch): LiveScene {
-    const glass = hourglass(b, "small", [[172, 342], [302, 338]]);
+    const glass = hourglass(b, "small", [[160, 269], [302, 338]]);
     return {
       draw(c) {
         const { t, rest, arc } = c, k = Math.max(arc, rest), breath = 0.94 + 0.06 * wobble(t * 0.9, 4);
@@ -49,9 +49,13 @@ const scene: SceneModule = {
         b.loop("mist", 226, t * 2.4, { a: 0.5 });
         flock(b, c, { name: "crow", n: 5, y: 130, every: 34, speed: 13, from: 20, to: 640, seed: 3 });
         if (rest > 0.02) flock(b, c, { name: "crow", n: 14, y: 112, high: 70, every: 1, speed: 17, a: rest, from: 120, to: 640, seed: 9 });
-        clock(b, c, 249, 132);
         b.layer("church");
         b.layer("glass", { a: k * breath });
+        // the time shines in the long window over the rose, brighter as the church fills with light
+        b.layer("pane", { a: (0.55 + 0.45 * k) * breath });
+        const warm = 0.86 + 0.14 * k * breath;
+        if (!clock(b, c, X, 147, { tint: [warm, warm, warm] })) b.layer("pane", { add: true, a: 0.8 });
+        b.sprite("timeGlow", X - b.meta.frames.timeGlow[2] / 2, 153 - b.meta.frames.timeGlow[3] / 2, { add: true, a: 0.3 + 0.5 * k * breath });
         b.layer("door", { a: 0.3 + 0.7 * k * breath });
         // the petals, one after another from the top, and the heart at the end
         const on = k * 13;

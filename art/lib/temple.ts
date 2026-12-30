@@ -131,6 +131,10 @@ export function barrels(cols: number, rows: number, seed: number, s = 27): Px {
     else if (k === 2) p.poly([[x + s * 0.32, y + s * 0.62], [x + s * 0.5, y + s * 0.3], [x + s * 0.68, y + s * 0.62]], w);
     else p.rect(x + s * 0.34, y + s * 0.38, s * 0.32, 2, w).rect(x + s * 0.34, y + s * 0.56, s * 0.32, 2, w).rect(x + s * 0.47, y + s * 0.3, 2, s * 0.4, w);
     p.rect(x + 1, y + 3, s - 2, 1, hex("#a88a5a")).rect(x + 1, y + s - 5, s - 2, 1, hex("#a88a5a"));
+    // straw: ropes tied at the corners, stalks that have come loose, the name of the brewer
+    for (const [a, b, u, v] of [[3, 4, 1, 1], [s - 4, 4, -1, 1], [3, s - 6, 1, -1], [s - 4, s - 6, -1, -1]] as const) p.line(x + a, y + b, x + a + u * 4, y + b + v * 4, hex("#8a6a3c")).set(x + a + u * 4, y + b + v * 4, hex("#c8a868"));
+    for (let q = 0; q < 5; q++) { const a = Math.floor(hash2(i, j * 7 + q, seed + 5) * (s - 6)) + 3, b = Math.floor(hash2(i + 9, j * 7 + q, seed + 5) * (s - 8)) + 4; if (Math.hypot(a - s / 2, b - s / 2) > s * 0.34) p.rect(x + a, y + b, 1, 3, mul(hex("#b89a68"), 0.8 + hash2(q, i, seed) * 0.4)); }
+    for (let q = 0; q < 3; q++) p.rect(x + s / 2 - 5 + q * 4, y + s - 4, 2, 2, hex("#5a3a30"));
   }
   return p;
 }
@@ -188,29 +192,47 @@ export function miko(f: number, light: RGB, rim: RGB, k = 1): Px {
   const white = hex("#fff8f4");
   const hair = hex("#3a2838");
   c.poly([[-7, 38], [0, 38], [1, 42], [-8, 42]], sh(white)).poly([[3, 38], [10, 38], [12, 42], [3, 42]], sh(white, 0.85));
+  // straw sandals with red straps
+  for (const [a, b] of [[-8, 1], [3, 12]] as const) c.stroke([[a, 42], [b, 42]], sh(hex("#b88a50"))).dot(a + 3, 40, sh(red), 2, 1);
   // hakama
   c.poly([[-7, -8], [7, -8], [10, 8], [15 + s, 39], [-13 + s, 39], [-10, 10]], (x) => sh(red, x > c.ox + 5 * k ? 0.78 : 1));
   for (const x of [-6, -1, 4, 9]) c.stroke([[x * 0.5, 0], [x + s, 37]], sh(red, 0.62));
+  // light on the edge of every pleat, a hem in shade, and the bow of its waistband
+  for (const x of [-9, -4.6, 0.4, 5.4]) c.stroke([[x * 0.5 + 0.4, 6], [x + 1 + s, 36]], sh(mix(red, hex("#ffb0a0"), 0.34), x > 3 ? 0.84 : 1));
+  for (const [a, b] of [[-11, -7], [-3, 0], [2, 5]] as const) c.stroke([[a + s, 38], [b + s, 38.4]], sh(red, 0.7));
+  c.stroke([[-7, -6.4], [7, -6.4]], sh(red, 0.66)).stroke([[-7, -7.6], [6.6, -7.6]], sh(mix(red, hex("#ffb0a0"), 0.3)));
+  c.poly([[-6, -8], [-10, -9.6], [-9.6, -5.6]], sh(red, 1.04)).poly([[-6, -8], [-2, -9.6], [-2.4, -5.8]], sh(red, 0.94)).stroke([[-6.4, -7], [-8.4, 3]], sh(red, 0.8)).stroke([[-5.4, -7], [-5, 5]], sh(red, 0.72));
   c.dy = rest ? (f - 4) * 0.6 : Math.abs(s) * 0.7;
   // broom
   const top: Pt = rest ? [-16, -34] : [-9 + s * 5, -30];
   const low: Pt = rest ? [-18, 24] : [-22 - s * 9, 26];
   c.stroke([top, low], sh(hex("#c89a5a")));
   c.poly([[low[0] - 2, low[1] - 1], [low[0] + 2, low[1] - 1], [low[0] + 5 - s, low[1] + 14], [low[0] - 8 - s, low[1] + 15]], sh(hex("#b88a4a")));
+  // twigs, bound twice with cord
+  for (let i = 0; i < 7; i++) c.stroke([[low[0] - 1.4 + i * 0.45, low[1] + 2], [low[0] - 6.6 - s + i * 1.7, low[1] + 13.6 + (i % 2)]], sh(hex(i % 2 ? "#e0b872" : "#8a6232")));
+  for (const j of [1, 4]) c.stroke([[low[0] - 2 - j * 0.4, low[1] + j], [low[0] + 2 + j * 0.2, low[1] + j]], sh(hex("#5a3a28")));
   // body and sleeves
   c.poly([[-6, -27], [6, -27], [9, -18], [7, -7], [-7, -7], [-8, -18]], (x) => sh(white, x > c.ox + 3 * k ? 0.84 : 1));
   c.poly([[-3, -27], [1, -20], [4, -27]], sh(red));
+  c.stroke([[-4, -26.6], [0.6, -19]], sh(white, 0.72)).stroke([[5, -26.4], [1.6, -19]], sh(white, 0.66)).stroke([[-5, -14], [-6, -8]], sh(white, 0.8)).stroke([[4, -17], [6, -8.6]], sh(white, 0.68));
   // hair behind, tied with white paper
   c.limb([[5, -34], [10, -20], [9, -2]], 7, 4, sh(hair, 0.9)).poly([[7, -24], [13, -23], [13, -20], [7, -20]], sh(white));
+  c.stroke([[7, -22], [13, -21.4]], sh(red)).stroke([[7, -32], [11, -25]], sh(hex("#6a4a62"))).stroke([[9.4, -18], [9.6, -6]], sh(hex("#6a4a62"))).stroke([[11.4, -17], [10.4, -3]], sh(hex("#241824")));
   const hy = -37;
   const hx = rest ? 0 : -2;
   c.turn(rest ? 0.2 : -0.14, hx, hy);
   c.oval(hx - 1, hy, 8, 8.4, sh(hex("#f8cdb0")));
   c.poly([[hx - 9, hy - 1], [hx - 10, hy - 6], [hx - 4, hy - 11], [hx + 4, hy - 11], [hx + 10, hy - 5], [hx + 10, hy + 6], [hx + 5, hy + 8], [hx + 3, hy - 1], [hx - 2, hy - 3], [hx - 5, hy - 1]], sh(hair));
+  // strands, and the light that slides over them
+  for (const [a, b, d, e] of [[-7, -6, -2, -9.4], [-1, -9.8, 4, -8.6], [5.4, -7.6, 8, -4]] as const) c.stroke([[hx + a, hy + b], [hx + d, hy + e]], sh(hex("#7a5870")));
+  for (const [a, b, d, e] of [[-6, -2.4, -4.4, -6], [-2.4, -3.8, -1, -8], [4, 0, 3, -7], [7, 5, 7.4, -3]] as const) c.stroke([[hx + a, hy + b], [hx + d, hy + e]], sh(hex("#241824")));
+  c.stroke([[hx - 7.4, hy - 1.6], [hx - 5, hy - 1.8]], sh(hex("#5a3c4c"))).stroke([[hx - 3, hy + 7.4], [hx + 2, hy + 7]], sh(hex("#f8cdb0"), 0.8));
   c.dot(hx - 6, hy + 0.5, sh(hair), 1, rest ? 1 : 2).dot(hx - 6, hy + 4, sh(hex("#d8786a"))).dot(hx - 4, hy + 3, sh(hex("#ffaa9c")), 2, 1);
   c.turn(0);
   const hand: Pt = rest ? [-16, -14] : [(top[0] + low[0]) / 2 + 1, -8];
   c.poly([[-2, -25], [5, -24], [3, -14], [hand[0] + 6, hand[1] + 9], [hand[0] + 1, hand[1] + 8], [hand[0] + 1, hand[1] - 3]], sh(white, 0.94)).oval(hand[0], hand[1], 2.4, 2.4, sh(hex("#f8cdb0")));
+  // folds of the long sleeve and the red cord sewn along its mouth
+  c.stroke([[1, -22], [hand[0] + 6, hand[1] + 4]], sh(white, 0.78)).stroke([[3, -19], [hand[0] + 7, hand[1] + 7]], sh(white, 0.72)).stroke([[hand[0] + 2, hand[1] - 1], [hand[0] + 2, hand[1] + 6]], sh(red, 0.94)).stroke([[hand[0] - 2, hand[1] + 0.6], [hand[0], hand[1] + 0.6]], sh(hex("#f8cdb0"), 0.76));
   return c.p.rim(1, 0, (q) => mix(q, rim, 0.5)).rim(0, -1, (q) => mix(q, rim, 0.5));
 }
 

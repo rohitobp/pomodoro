@@ -17,11 +17,11 @@ const STOPS = 9;
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: LCD,
+  keep: { x: 320, y: 122, w: 164, h: 50 },
   look: { x: 408, y: 274 },
-  lookTall: { x: 430, y: 270 },
+  lookTall: { x: 430, y: 300 },
   create(b: Batch): LiveScene {
-    const glass = hourglass(b, "large", [[527, 356], [392, 397]]);
+    const glass = hourglass(b, "large", [[527, 350], [392, 397]]);
     /** 1 = full speed */
     let speed = 1;
     let dist = 0;
@@ -116,7 +116,7 @@ const scene: SceneModule = {
         // the screen: phase, next stop and a line with a lamp for each stop
         b.sprite(phaseMark(c), LCD.x, LCD.y);
         word(b, c, LCD.x + 110, LCD.y + 1);
-        if (clock(b, c, LCD.x + 114, LCD.y + 19)) b.sprite("left", LCD.x + 57, LCD.y + 18);
+        if (clock(b, c, LCD.x + 112, LCD.y + 16)) b.sprite("left", LCD.x + 54, LCD.y + 15);
         const x0 = LCD.x + 56;
         const len = 106;
         const done = timer.phase === "focus" ? timer.progress : 1;
@@ -131,6 +131,11 @@ const scene: SceneModule = {
           b.rect(x - 2, LCD.y + 40, 5, 6, 0.06, 0.09, 0.2);
           b.rect(x - 1, LCD.y + 41, 3, 4, on || next ? col[0] * k + (on ? 0.1 : 0.15) : 0.45, on || next ? col[1] * k + 0.1 : 0.5, on || next ? col[2] * k + 0.1 : 0.66);
         }
+        // the train itself, on its way to the next stop
+        b.sprite("tram", x0 - 8 + Math.round(len * done), LCD.y + 39);
+        b.sprite("gloss", LCD.x, LCD.y, { add: true, a: 0.8 });
+        // the lamp under the screen blinks while the doors move
+        if (doors > 0 && doors < 1 && Math.sin(t * 14) > -0.2) b.sprite("doorLamp", 400 - 9.5, 176 - 9.5, { add: true });
 
         // passengers
         const calm = (t * 0.21) % 1 > 0.52 ? 1 : 0;

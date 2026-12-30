@@ -1,6 +1,6 @@
 import { type RGB, hex, mix, mul, ramp } from "./color";
 import { text } from "./font";
-import { hash2, rng } from "./noise";
+import { fbm, hash2, rng } from "./noise";
 import { type Pt, Px } from "./px";
 
 /** People and vehicles, drawn from simple shapes so every walk cycle and colour can vary. */
@@ -141,6 +141,38 @@ export function sittingCat(c: RGB, rim: RGB, frame: number, frames = 8): Px {
   p.poly([[13, 11], [12.5, 2], [19, 8]], c).poly([[28, 11], [28.5 + twitch, 2 + twitch], [22, 8]], c);
   p.rim(-1, 0, (q) => mix(q, rim, 0.35)).rim(0, -1, (q) => mix(q, rim, 0.8));
   return p;
+}
+
+/**
+ * Fur for that cat, which sits with its back to us: light on its head and shoulders, the line of its haunches and
+ * the marks of its coat. `from` is the side the light comes from.
+ */
+export function furred(cat: Px, o: { coat: "tabby" | "patches" | "plain"; mark: RGB; from?: -1 | 1; k?: number }): Px {
+  const { from = -1, k: deep = 1 } = o, old = cat.clone(), half = (y: number) => (y < 24 ? 4.5 + (y - 18) * 0.55 : 7.6 + (y - 24) * 0.3);
+  return cat.map((c, x, y) => {
+    let k = 1, q = c;
+    const dx = x + 0.5 - 20.5, edge = !old.alpha(x - 1, y) || !old.alpha(x + 1, y) || !old.alpha(x, y - 1), tail = x > 31 && y > 22;
+    if (tail) { k = (!old.alpha(x, y + 1) ? 0.74 : 1.02); if (o.coat === "tabby" && Math.floor((x + y * 0.4) / 2.4) % 2) q = mix(c, o.mark, 0.7); }
+    else if (y < 8 && Math.abs(dx) > 2.6) k = edge ? 1.04 : 0.8;
+    else if (y < 20) {
+      const u = dx / 8, v = (y - 14) / 7;
+      k = 1.05 + u * from * 0.13 - v * 0.12 - (v > 0.55 ? 0.14 : 0);
+      if (o.coat === "tabby" && y > 7 && y < 13 && (Math.abs(dx) < 0.8 || Math.abs(Math.abs(dx) - 2.9) < 0.7)) q = mix(c, o.mark, 0.75);
+      if (o.coat === "tabby" && y > 13 && y < 18 && Math.abs(dx) > 4.4 && y % 3 === 0) q = mix(c, o.mark, 0.6);
+    } else {
+      const u = dx / half(y);
+      k = 1.05 + u * from * 0.17 - ((y - 20) / 24) * 0.12 - (y < 22 ? 0.12 : 0);
+      if (o.coat === "tabby") { const way = (y + Math.abs(dx) ** 1.45 * 0.34) % 5; const n = Math.floor((y + Math.abs(dx) ** 1.45 * 0.34) / 5), from = 0.3 + hash2(n, dx > 0 ? 1 : 2, 6) * 0.26; if (Math.abs(dx) < 1.3 ? y < 38 : way < 1.7 && Math.abs(u) > from && Math.abs(u) < 0.96) q = mix(c, o.mark, Math.abs(dx) < 1.3 ? 0.42 : 0.62); }
+      // haunches
+      for (const s of [-1, 1]) { const d = Math.hypot((dx - s * 6.6) / 5.6, (y - 37) / 7.2); if (dx * s > 0.6 && y > 29 && d < 1.14) k *= d > 1 ? 0.82 : d > 0.82 ? 1.08 : 1; }
+      if (Math.abs(dx) < 1 && y > 35) k *= 0.76;
+      if (y > 40) k *= 0.84;
+    }
+    if (o.coat === "patches" && fbm(x / 8, y / 8, 2, 5) > 0.6) q = mix(q, o.mark, 0.85);
+    // single hairs
+    k += (hash2(x, y >> 1, 7) - 0.5) * 0.1 + (hash2(x >> 1, y, 9) > 0.9 ? 0.07 : 0);
+    return mul(q, edge ? 1 + (k - 1) * 0.4 : 1 + (k - 1) * deep);
+  });
 }
 
 /** Small ring that spreads where a raindrop lands. */

@@ -1,6 +1,6 @@
 import type { Batch } from "@/engine/batch";
-import { clock, hourglass } from "@/engine/brand";
-import { baked, flame, halos, neonFlicker, phaseMark, ramp, rand, steam, wobble } from "@/engine/effects";
+import { hourglass } from "@/engine/brand";
+import { baked, clamp01, flame, halos, neonFlicker, phaseMark, ramp, rand, steam, wobble } from "@/engine/effects";
 import type { LiveScene, SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/tokyo/kissaten.json";
 
@@ -20,6 +20,35 @@ const scene: SceneModule = {
   lookTall: { x: 410, y: 262 },
   create(b: Batch): LiveScene {
     const glass = hourglass(b, "large", [[490, 286]]);
+    // the cards of the clock: what they say, what they said before and when they began to fall
+    let now = "", old = "", since = -1;
+    const cards = (mid: number, y: number, clock: string, t: number, still: boolean) => {
+      if (clock !== now) {
+        // a card only falls when a figure takes the place of another one
+        [old, since] = !still && now.length === clock.length ? [now, t] : [clock, -1];
+        now = clock;
+      }
+      const k = still || since < 0 ? 1 : clamp01((t - since) / 0.26);
+      const wide = (ch: string) => (ch === ":" ? 5 : ch === "m" ? 24 : 20);
+      let x = Math.round(mid - [...clock].reduce((s, ch) => s + wide(ch) + 2, -2) / 2);
+      [...clock].forEach((ch, i) => {
+        if (ch === ":") b.sprite("dots", x, y);
+        else if (ch === "m") b.sprite("minutes", x, y);
+        else {
+          const was = k < 1 ? old[i] : ch;
+          b.sprite("well", x - 2, y - 2);
+          b.sprite(`u${ch}`, x, y);
+          b.sprite(`l${was}`, x, y + 16);
+          if (was !== ch) {
+            const h = Math.max(1, Math.round(16 * Math.abs(1 - k * 2)));
+            if (k < 0.5) b.sprite(`u${was}`, x, y + 16 - h, { h, tint: [0.78, 0.78, 0.78] });
+            else b.sprite(`l${ch}`, x, y + 16, { h, tint: [1.12, 1.12, 1.12] });
+          }
+          b.sprite("pins", x - 2, y + 13);
+        }
+        x += wide(ch) + 2;
+      });
+    };
     return {
       draw(c) {
         const { t, timer, rest, arc } = c;
@@ -46,7 +75,12 @@ const scene: SceneModule = {
 
         b.sprite(phaseMark(c), FLIP.x + 5, FLIP.y + 6);
         b.sprite(timer.clock ? "plateClock" : "plate", FLIP.x + 23, FLIP.y + 6);
-        clock(b, c, FLIP.x + 23 + 92, FLIP.y + 12);
+        if (timer.clock) cards(FLIP.x + 23 + 94, FLIP.y + 13, timer.clock, t, c.photo || timer.state !== "running");
+        // small lamps under the glass, one more for every part of the session that has gone by
+        for (let i = 0; i < 25; i++) {
+          const on = timer.progress * 25 > i + 0.5;
+          b.rect(FLIP.x + 25 + i * 6, FLIP.y + 58, 2, 2, on ? 1 : 0.3, on ? 0.72 : 0.2, on ? 0.32 : 0.18);
+        }
 
         // the master
         const pouring = rest > 0.5 || (rand(Math.floor(t / 13), 5) > 0.7 && timer.state !== "idle");

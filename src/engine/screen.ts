@@ -47,8 +47,10 @@ export class Screen {
   private ended = false;
 
   private sizes = new ResizeObserver(([e]) => {
-    const exact = e.devicePixelContentBoxSize?.[0];
-    this.order("size", exact?.inlineSize ?? Math.round(e.contentRect.width * devicePixelRatio), exact?.blockSize ?? Math.round(e.contentRect.height * devicePixelRatio), this.opt.ui ? devicePixelRatio : 0);
+    const w = Math.round(e.contentRect.width * devicePixelRatio), h = Math.round(e.contentRect.height * devicePixelRatio);
+    // the tools that imitate a phone on a computer give this size in pixels of the page: then the other one is right
+    const exact = e.devicePixelContentBoxSize?.[0], fits = exact && Math.abs(exact.inlineSize - w) < 4 && Math.abs(exact.blockSize - h) < 4;
+    this.order("size", fits ? exact.inlineSize : w, fits ? exact.blockSize : h, this.opt.ui ? devicePixelRatio : 0);
   });
   private sight = new IntersectionObserver(([e]) => {
     this.order("run", e.isIntersecting);

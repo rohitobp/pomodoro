@@ -1,5 +1,5 @@
 import { Batch, FRAG, VERT } from "./batch";
-import { type Framing, frame } from "./frame";
+import { type Framing, type Placed, frame } from "./frame";
 import { built, program, release } from "./gl";
 import type { LiveScene, SceneCtx, SceneModule, TimerSignal, View } from "./types";
 
@@ -81,7 +81,7 @@ export class Stage {
   private cover = 0;
   private pending?: { mod: SceneModule; image: TexImageSource; done: () => void };
   private sat = 1;
-  private view: View = { w: 1, h: 1, x: 0, y: 0 };
+  private view: View = { w: 1, h: 1, x: 0, y: 0, foot: 0, side: 0 };
   private scale = 1;
   private ui = 0;
   private dead = false;
@@ -136,13 +136,16 @@ export class Stage {
     if (!m) return;
     const { gl } = this;
     const [W, H] = m.meta.size;
-    const f = this.opt.whole ? { scale: 1, x: 0, y: 0, w: W, h: H } : frame(framing(m), this.canvas.width, this.canvas.height, this.ui);
+    const f: Placed = this.opt.whole ? { scale: 1, x: 0, y: 0, w: W, h: H } : frame(framing(m), this.canvas.width, this.canvas.height, this.ui);
     this.scale = f.scale;
     const v = this.view;
     v.w = f.w;
     v.h = f.h;
     v.x = f.x;
     v.y = f.y;
+    v.foot = f.foot ?? 0;
+    // the bar of the controls: see [data-dock] in the styles
+    v.side = Math.min(560 * this.ui, this.canvas.width / 2 - 16 * this.ui) / f.scale;
     gl.bindTexture(gl.TEXTURE_2D, this.fboTex);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, f.w, f.h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
     for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST);

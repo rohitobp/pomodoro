@@ -1,9 +1,9 @@
 import { SceneArt } from "../lib/atlas";
 import { spark } from "../lib/bits";
-import { addFigures } from "../lib/brand";
 import { type RGB, bayer4, clamp, hex, mix, mul, ramp, shade, smooth } from "../lib/color";
-import { text, textWidth } from "../lib/font";
+import { bigText, text, textWidth } from "../lib/font";
 import { cells, fbm, hash2, rng } from "../lib/noise";
+import { addNumerals, smallWord } from "../lib/numerals";
 import { type Pt, Px, glow } from "../lib/px";
 import { type Light, Relief, type V3 } from "../lib/relief";
 import type { Quality } from "../lib/rt";
@@ -99,8 +99,13 @@ function boulder(R: Relief, cx: number, cy: number, rx: number, ry: number, h: n
   R.field(Math.floor(cx - rx * 1.3), Math.floor(cy - ry * 1.3), Math.ceil(rx * 2.6), Math.ceil(ry * 2.6), f, {
     c: (x, y) => {
       const m = fbm(x / 13, y / 13, 3, seed + 11) + (cy - y) / (ry * 7);
-      if (m > 1 - moss) return mul(ramp("#4f7d3a", "#639345", "#7aa652")[Math.floor(hash2(x >> 1, y >> 1, seed) * 2.99)], 0.85 + hash2(x, y, seed) * 0.3);
-      return mul(tones[Math.floor(fbm(x / 10, y / 10, 3, seed + 5) * 3.99)], 0.9 + hash2(x, y, seed + 1) * 0.18);
+      // where the water reaches it, the stone is dark and wet
+      const wet = 1 - 0.34 * smooth(-1, 9, water(x, y));
+      if (m > 1 - moss) return mul(ramp("#4f7d3a", "#639345", "#7aa652")[Math.floor(hash2(x >> 1, y >> 1, seed) * 2.99)], (0.85 + hash2(x, y, seed) * 0.3) * (m < 1.012 - moss ? 0.72 : 1) * wet);
+      const [near, , id] = cells(x / 7.5, y / 7.5, seed + 31), crust = near + (hash2(x, y, seed + 6) - 0.5) * 0.16;
+      if (id > 0.76 && crust < 0.34) return mul(id > 0.9 ? hex("#c8a868") : hex("#bcc4a6"), (crust > 0.24 ? 1.06 : crust < 0.1 ? 0.8 : 0.92) * wet);
+      const split = Math.abs(fbm(x / 15, y / 12, 3, seed + 21) - 0.5);
+      return mul(tones[Math.floor(fbm(x / 10, y / 10, 3, seed + 5) * 3.99)], (0.9 + hash2(x, y, seed + 1) * 0.18) * (split < 0.007 ? 0.5 : split < 0.016 ? 1.14 : 1) * wet);
     },
     z: 2, spec: 0.1, gloss: 6,
   });
@@ -217,7 +222,87 @@ function bank(): Relief {
   bam(86, 276, 84, 326, 4.4, 53);
   R.ellipsoid(207, 290.5, 2.6, 4.2, { c: hex("#2c3018"), z: 66, rz: 1 });
   visitors(R);
+  strewn(R);
   return R;
+}
+
+/** The post that the raft is tied to. */
+const POST = { x: 667, y: 191 };
+
+/** What lies on the moss and on the stones, all of it small: grass, clover, pebbles, twigs, leaves, acorns, a snail. */
+function strewn(R: Relief) {
+  const r = rng(919);
+  const z = (x: number, y: number) => R.z[Math.round(y) * W + Math.round(x)];
+  const ground = (x: number, y: number, top = 33) => x > 4 && y > 4 && x < W - 5 && y < H - 5 && water(x, y) < -13 && z(x, y) < top && z(x, y) > 0;
+  const each = (n: number, top: number, f: (x: number, y: number) => void) => { for (let i = 0, k = 0; i < n * 40 && k < n; i++) { const x = r.int(5, W - 6), y = r.int(5, H - 6); if (!ground(x, y, top)) continue; k++; f(x, y); } };
+  // blades
+  each(1500, 34, (x, y) => {
+    const a = r.range(-2.5, -0.6), n = r.int(3, 6), c = r.pick(ramp("#86b452", "#9cc862", "#5f9242", "#74a84c")), id = R.newId(), q = z(x, y) + 1.5;
+    for (let i = 0; i < n; i++) R.dot(x + Math.cos(a) * i, y + Math.sin(a) * i, -0.3, -0.35, 0.9, q + i * 0.5, { c: mul(c, 0.82 + (i / n) * 0.4), test: true }, id);
+  });
+  // clover in patches
+  each(30, 32, (x, y) => {
+    for (let i = 0, n = r.int(6, 15); i < n; i++) {
+      const a = r.range(0, TAU), d = r.range(0, 11), cx = Math.round(x + Math.cos(a) * d), cy = Math.round(y + Math.sin(a) * d * 0.8);
+      if (!ground(cx, cy, 38)) continue;
+      const c = r.pick(ramp("#4c9a54", "#5cae5c", "#3f8a50")), q = z(cx, cy) + 2, id = R.newId();
+      for (const [i2, j2, k] of [[0, -2, 1.16], [-1, -1, 1.1], [1, -1, 1], [-2, 0, 1.08], [-2, 1, 0.98], [-1, 1, 0.86], [2, 0, 0.98], [2, 1, 0.9], [1, 1, 0.84]] as const) R.dot(cx + i2, cy + j2, i2 * 0.1, j2 * 0.1, 1, q, { c: mul(c, k) }, id);
+      R.dot(cx, cy, 0, 0, 1, q, { c: hex("#d2ecae") }, id);
+    }
+  });
+  // pebbles that have rolled off the path
+  each(85, 34, (x, y) => { for (let i = 0, n = r.int(1, 4); i < n; i++) { const a = x + r.range(-6, 6), b = y + r.range(-5, 5), s = r.range(1.3, 2.9); if (ground(a, b, 36)) R.ellipsoid(a, b, s, s * r.range(0.7, 0.95), { c: r.pick(ramp("#8d9098", "#a8a8a2", "#76797f", "#b8b09e")), z: z(a, b) }); } });
+  each(34, 34, (x, y) => { const a = r.range(0, TAU), l = r.range(5, 12), q = z(x, y) + 1, b = a + r.range(-0.4, 0.4); R.tube([[x, y, 1], [x + Math.cos(a) * l, y + Math.sin(a) * l, 0.8]], { c: hex("#7a5a3c"), z: q, test: true }); if (l > 8) R.tube([[x + Math.cos(a) * l * 0.5, y + Math.sin(a) * l * 0.5, 0.7], [x + Math.cos(b + 0.8) * l * 0.8, y + Math.sin(b + 0.8) * l * 0.8, 0.6]], { c: hex("#8a6848"), z: q, test: true }); });
+  // maple leaves, most of them under the tree
+  each(420, 60, (x, y) => {
+    if (r() > (x > 560 && y < 260 ? 0.34 : 0.05)) return;
+    const c = r.pick(ramp("#d8402c", "#e85a30", "#f29a44", "#c22f2c", "#c87a34")), q = z(x, y) + 1.5, id = R.newId(), up = r.sign();
+    for (const [i, j, k] of [[0, 0, 1.2], [-1, 0, 1.05], [1, 0, 1], [0, -1, 1.1], [0, 1, 0.9], [-2, -1, 1.05], [2, -1, 0.95], [-2, 1, 0.9], [2, 1, 0.8], [0, -2, 1.1], [0, 2, 0.6], [0, 3, 0.5]] as const) R.dot(x + i, y + j * up, -0.1, -0.1, 1, q + 3, { c: mul(c, k), test: true }, id);
+  });
+  each(11, 33, (x, y) => { const q = z(x, y) + 1; R.ellipsoid(x, y, 2.6, 2.1, { c: hex("#b07a3c"), z: q, spec: 0.4 }); R.ellipsoid(x - 2, y - 0.6, 1.7, 2.1, { c: hex("#6a4a2a"), z: q + 1 }); });
+  // a snail on the stone between the cat and the turtle, and one by the book
+  for (const [x, y, d] of [[286, 374, 1], [676, 226, -1]] as const) {
+    const q = z(x, y) + 2;
+    R.tube([[x - 6 * d, y + 2.5, 1.2], [x, y + 3, 2], [x + 7 * d, y + 1.5, 1.6]], { c: hex("#c8b48a"), z: q });
+    R.ellipsoid(x - 1 * d, y, 4.2, 3.9, { c: (a, b) => (Math.floor(Math.hypot(a + 0.5 - x + d, b + 0.5 - y) * 1.05 + Math.atan2(b - y, a - x) / TAU) % 2 ? hex("#8a5a3a") : hex("#d09a5c")), z: q + 2, spec: 0.5 });
+    for (const j of [0, 2]) R.dot(x + 9 * d, y - 1 + j, 0, 0, 1, q + 3, { c: hex("#5a4a3a") }, R.newId());
+  }
+  // the post, with the rope wound around it and the end that lies on the moss
+  const rope = (_x: number, _y: number, u: number) => mul(hex("#d8c08a"), Math.floor(u / 1.6) % 2 ? 1 : 0.72);
+  R.tube([[POST.x - 1, POST.y, 1.2], [POST.x - 12, POST.y - 1.5, 1.2], [POST.x - 26, POST.y - 3, 1.2]], { c: rope, z: 72 });
+  R.tube([[POST.x + 2, POST.y + 5, 1.1], [POST.x + 4, POST.y + 10, 1.1], [POST.x - 1, POST.y + 14, 1.1], [POST.x + 3, POST.y + 19, 1.1]], { c: rope, z: 40 });
+  R.ellipsoid(POST.x, POST.y, 6.4, 6.2, { c: (x, y) => rope(x, y, Math.atan2(y - POST.y, x - POST.x) * 6), z: 74, rz: 3 });
+  R.ellipsoid(POST.x, POST.y - 0.6, 4.6, 4.4, { c: (x, y) => mul(hex("#a87c50"), Math.floor(Math.hypot(x + 0.5 - POST.x, y + 1 - POST.y) * 1.1) % 2 ? 0.78 : 1.12), z: 78, rz: 1.4 });
+}
+
+/** The line where the water touches the stones: a bright one, broken, and a fainter one farther out. */
+function waterline(bank: Px): Px {
+  const p = new Px(W, H), near: [number, number, number][] = [];
+  for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) near.push([i, j, Math.hypot(i, j)]);
+  near.sort((a, b) => a[2] - b[2]);
+  return p.each((x, y) => {
+    if (bank.alpha(x, y) || water(x, y) > 46) return;
+    const hit = near.find(([i, j]) => bank.alpha(x + i, y + j));
+    if (!hit) return;
+    const d = hit[2] + (fbm(x / 9, y / 9, 2, 71) - 0.5) * 2.4, gap = fbm(x / 7, y / 7, 2, 73);
+    if (d < 1.9 && gap > 0.4) p.set(x, y, hex("#d8fbf0"), 0.62);
+    else if (d > 4.4 && d < 5.4 && gap > 0.52) p.set(x, y, hex("#aee6de"), 0.34);
+  });
+}
+
+/** Smaller things on the bottom: gravel, leaves that have sunk, shells, snails, pieces of an old bowl. */
+function lost(p: Px) {
+  const r = rng(717), dark = hex("#123641"), dim = (x: number, y: number, c: RGB, k: number) => { if (x >= 0 && y >= 0 && x < W && y < H) p.set(x, y, mix(p.get(x, y), c, k)); };
+  const each = (n: number, m: number, f: (x: number, y: number) => void) => { for (let i = 0, k = 0; i < n * 20 && k < n; i++) { const x = r.int(150, 676), y = r.int(6, H - 8); if (water(x, y) < m) continue; k++; f(x, y); } };
+  each(150, 30, (x, y) => { for (let i = 0, n = r.int(4, 13); i < n; i++) { const a = x + Math.round(r.range(-9, 9)), b = y + Math.round(r.range(-6, 6)), c = r.pick(ramp("#6f9c98", "#84aca2", "#557f84", "#a3b8a4")); dim(a, b, c, 0.5); dim(a + 1, b, c, 0.36); dim(a, b + 1, dark, 0.4); dim(a + 1, b + 1, dark, 0.4); } });
+  each(44, 26, (x, y) => { const c = r.pick(ramp("#a8583a", "#8a6a3a", "#b0823e", "#7a4438")), a = r.range(0, TAU); for (let k = 0; k < 5; k++) { const b = a + k * 1.256; for (let l = 0; l < 4; l++) dim(Math.round(x + Math.cos(b) * l), Math.round(y + Math.sin(b) * l), c, l > 2 ? 0.34 : 0.5); } dim(x + 2, y + 4, dark, 0.4); });
+  each(16, 30, (x, y) => { for (let j = 0; j < 4; j++) for (let i = -j - 1; i <= j + 1; i++) dim(x + i, y + j, (i + 9) % 2 ? hex("#d8d2bc") : hex("#9ab0a8"), 0.62); });
+  each(18, 24, (x, y) => { p.ellipse(x + 1, y + 1, 2.4, 2, dark, 0.5).ellipse(x, y, 2.2, 1.9, hex("#54483a")); dim(x - 1, y - 1, hex("#b8a888"), 0.7); });
+  // a broken bowl, white and blue
+  for (const [x, y, pts] of [[356, 292, [[0, 0], [11, 2], [8, 9], [2, 7]]], [370, 300, [[0, 1], [6, 0], [7, 5], [1, 6]]], [350, 304, [[0, 0], [6, 2], [3, 6]]]] as const) {
+    const at = pts.map(([a, b]) => [x + a, y + b] as Pt);
+    p.poly(at.map(([a, b]) => [a + 2, b + 3] as Pt), dark).poly(at, (a, b) => mix((a + b * 2) % 7 < 2 ? hex("#3f6aa8") : hex("#d8e4e0"), p.get(a, b), 0.36));
+  }
 }
 
 /** What the people of the house have left by the water, all of it seen from above. */
@@ -288,17 +373,38 @@ function flotsam(): { img: Px; shade: Px } {
   return { img, shade: shadeImg };
 }
 
-/** Raft of planks that carries the time and the hourglass. */
-export const RAFT = { w: 148, h: 64 };
+/** Raft of planks that carries the time and the hourglass. Its middle is at (x, y); a rope keeps it out of the way of the fish. */
+export const RAFT = { x: 436, y: 160, w: 148, h: 64 };
 function sign(): Px {
   const { w, h } = RAFT, p = new Px(w, h), wood = ramp("#6a4528", "#87592f", "#a8743e", "#c89252", "#e0b070");
   for (let i = 0; i < 5; i++) {
     const y = 2 + i * 12, x0 = [3, 0, 5, 1, 4][i], x1 = w - [2, 6, 0, 4, 3][i];
-    p.round(x0, y, x1 - x0, 12, 2, (x, b) => { const v = b - y; return v === 11 ? wood[0] : v === 0 ? wood[4] : shade(wood, clamp(0.5 + (fbm(x / 24, (b + i * 40) / 1.9, 3, 8 + i) - 0.5) * 0.8 - v * 0.012), x, b, 0.5); });
-    for (const x of [x0 + 4, x1 - 6]) p.rect(x, y + 5, 2, 2, hex("#4a3020"));
+    // every plank from a tree of its own: tone, grain that bends around a knot, ends split by the water
+    const tone = [1, 0.93, 1.05, 0.96, 1.02][i], kx = [96, 40, 118, 30, 74][i], ky = y + [6, 5, 7, 6, 6][i];
+    p.round(x0, y, x1 - x0, 12, 2, (x, b) => {
+      const v = b - y, far = Math.hypot((x - kx) / 2.4, b - ky);
+      if (v === 11) return wood[0];
+      if (v === 0) return mul(wood[4], tone);
+      if (far < 3.4 && i !== 1) return mul(far < 1.2 ? wood[0] : Math.floor(far * 1.6) % 2 ? wood[1] : wood[2], tone);
+      const line = fbm(x / 26 + i * 9, (b + i * 40 + Math.exp(-far / 3) * 4) / 1.5, 3, 8 + i) - 0.5, wet = Math.min(x - x0, x1 - 1 - x) < 3 ? 0.82 : 1;
+      return mul(shade(wood, clamp(0.52 + line * 0.7 - v * 0.012), x, b, 0.35), tone * wet);
+    });
+    for (const [x, n] of [[x0, 7], [x1 - 9, 9]] as const) p.rect(x, y + 3 + (i % 3) * 2, n, 1, wood[0]);
+    for (const x of [x0 + 5, x1 - 7]) p.rect(x, y + 5, 2, 2, hex("#3a2620")).set(x, y + 5, hex("#8a8078")).set(x + 1, y + 7, hex("#7a3c22"));
   }
-  // two poles under rope
-  for (const x of [13, w - 19]) for (let y = 0; y < h; y++) { const on = Math.floor(y / 2) % 2; p.rect(x, y, 6, 1, mul(hex("#d8c08a"), on ? 1 : 0.76)); if (y === 0 || y === h - 1) p.rect(x, y, 6, 1, hex("#8a6a40")); }
+  // two poles of bamboo across them, tied on every plank
+  for (const x of [13, w - 19]) {
+    for (let y = 0; y < h; y++) p.rect(x, y, 6, 1, (a) => mul(y % 21 === 9 ? hex("#8a9244") : y % 21 === 10 ? hex("#e6e49a") : hex("#b9c062"), [0.72, 1.1, 1.24, 1.02, 0.86, 0.6][a - x]));
+    for (let i = 0; i < 5; i++) {
+      const y = 5 + i * 12;
+      for (let k = 0; k < 6; k++) p.rect(x - 1, y + k, 8, 1, (a) => mul(hex("#e0c892"), (a + k * (i % 2 ? 1 : -1) + 12) % 4 < 2 ? 1 : 0.66));
+      p.rect(x + 2, y + 1, 2, 4, hex("#b0945e")).set(x + 7, y + 6, hex("#c8b07c")).set(x + 8, y + 7, hex("#c8b07c"));
+    }
+  }
+  // the ring for the rope
+  p.rect(w - 9, 40, 4, 4, hex("#5a5a62")).set(w - 9, 40, hex("#b0b0b8")).ellipse(w - 3.5, 42, 3, 3, hex("#8a8a94")).ellipse(w - 3.5, 42, 1.4, 1.4, hex("#4a3428"));
+  // a leaf that has come aboard
+  for (const [a, b] of [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-2, -1], [2, -1], [-2, 1], [2, 1], [0, -2]] as const) p.set(25 + a, 57 + b, a + b < 0 ? hex("#f07838") : hex("#c8382c"));
   const r = rng(6);
   for (let i = 0; i < 60; i++) { const x = r.int(20, w - 24), y = r.chance(0.5) ? r.int(1, 5) : r.int(h - 8, h - 3); if (p.alpha(x, y) && fbm(x / 9, y / 9, 2, 5) > 0.5) p.rect(x, y, 2, 1, r.pick(ramp("#6a9a3e", "#86b452", "#4f7d3a"))); }
   return p.outline(hex("#2c2018"));
@@ -353,9 +459,9 @@ function lilyPads(list: readonly Pad[]): { img: Px; shade: Px } {
         const da = Math.abs(((a - notch + Math.PI * 3) % TAU) - Math.PI);
         if (da < 0.2 * d && d > 0.12) continue;
         const veins = Math.abs(Math.sin(a * 6.5 + notch)) < 0.1 + 0.03 / Math.max(0.1, d) && d > 0.08;
-        const rim = d > 0.9;
+        const rim = d > 0.9, forks = d > 0.52 && Math.abs(Math.sin(a * 13 + notch * 2 + Math.PI / 2)) < 0.13;
         const bite = fbm(x / 3, y / 3, 2, seed + 8) > 0.78;
-        const c = bite ? hex("#7a6a34") : rim ? mul(tones[1], 1.18) : veins ? mul(tones[1], 1.2) : mul(tones[fbm(x / 7, y / 7, 2, seed) > 0.5 ? 0 : 2], 0.94 + d * 0.16);
+        const c = bite ? hex("#7a6a34") : rim ? mul(tones[1], 1.18) : veins ? mul(tones[1], 1.2) : forks ? mul(tones[1], 1.08) : mul(tones[fbm(x / 7, y / 7, 2, seed) > 0.5 ? 0 : 2], 0.94 + d * 0.16);
         const s = rim ? 0.55 : 0.08 + Math.sin(a * 6.5 + notch) * 0.1;
         R.dot(x, y, -Math.cos(a) * s, -Math.sin(a) * s, 0.9, 20 + (rim ? 2 : 0) + hue * 4, { c, spec: 0.35, gloss: 14 }, id);
       }
@@ -569,6 +675,7 @@ export async function compose(q: Quality): Promise<SceneArt> {
   const art = new SceneArt("anime/koi-pond", W, H);
   const floor = pondFloor();
   sunken(floor);
+  lost(floor);
   art.add("floor", floor, { trim: false });
   art.add("caustA", caustics(61, 1), { trim: false }).add("caustB", caustics(67, 0.8), { trim: false });
   // soft white sky lying on the surface
@@ -577,7 +684,7 @@ export async function compose(q: Quality): Promise<SceneArt> {
   art.add("sheen", sheen, { trim: false });
 
   const lit = bank().light(SUN, LIT);
-  art.add("bank", lit.base);
+  art.add("bank", lit.base).add("edge", waterline(lit.base));
   // the bank throws its shadow on the water
   const cast = new Px(W, H);
   cast.each((x, y) => { if (lit.base.alpha(x, y)) return; for (let k = 2; k < 17; k += 2) if (lit.base.alpha(x - Math.round(k * 0.8), y - k)) { cast.set(x, y, hex("#0b2a34")); return; } });
@@ -607,7 +714,15 @@ export async function compose(q: Quality): Promise<SceneArt> {
   // the raft: figures burnt into the wood
   art.add("sign", sign(), { trim: false });
   const burnt = (x: number, y: number) => mul(hex("#2c1810"), 1 + (hash2(x, y >> 1, 4) > 0.8 ? 0.6 : 0));
-  addFigures(art, burnt, { outline: hex("#ecc88a") });
+  // cut into the wood: shade on the upper lip, light on the lower one
+  const carve = (p: Px) => { const from = p.clone(); return p.each((x, y) => { if (from.alpha(x, y)) return; if (from.alpha(x - 1, y) || from.alpha(x, y - 1) || from.alpha(x - 1, y - 1)) p.set(x, y, hex("#f4d59c")); else if (from.alpha(x + 1, y) || from.alpha(x, y + 1)) p.set(x, y, hex("#6a3f22")); }); };
+  addNumerals(art, { w: 16, h: 24, t: 5, round: 5, pad: 1, colon: 5, paint: (x, y, { d }) => (d > 0.7 ? hex("#4a2816") : mul(hex("#24110b"), 1 + (hash2(x, y >> 1, 4) > 0.84 ? 0.5 : 0))), finish: carve }, smallWord((p) => text(p, "s12", "min", 0, 0, hex("#2c1810"), { gap: 1, bold: true }), 34, 14));
+  art.add("signName", carve(new Px(64, 28).blit(bigText("s12", "錦鯉", burnt, { gap: 4, pad: 0 }), 2, 2)), { trim: false });
+  // the rope, lying on the water in a long curve
+  const line = new Px(150, 34), way: Pt[] = [];
+  for (let i = 0; i <= 36; i++) { const u = i / 36; way.push([2 + u * 144, 4 + u * 14 + Math.sin(u * Math.PI) * 11 + Math.sin(u * 9) * 1.4]); }
+  line.path(way, (x, y) => mul(hex("#d8c08a"), (x + y) % 3 ? 1 : 0.7), 2);
+  art.add("rope", line, { trim: false });
   const mark = (jp: string, en: string) => { const p = new Px(84, 11), n = textWidth("s10", jp, 2), x = (p.w - n - 6 - textWidth("s10", en, 1)) >> 1; text(p, "s10", jp, x, 0, burnt, { gap: 2 }); return text(p, "s10", en, x + n + 6, 0, burnt, { gap: 1 }); };
   art.add("phaseFocus", mark("集中", "FOCUS"), { trim: false }).add("phaseShort", mark("休憩", "BREAK"), { trim: false }).add("phaseLong", mark("休息", "REST"), { trim: false });
   // things that float by

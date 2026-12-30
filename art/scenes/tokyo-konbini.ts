@@ -1,16 +1,18 @@
 import * as A from "../lib/actors";
 import { SceneArt, addBaked } from "../lib/atlas";
-import { addFigures } from "../lib/brand";
+import { tomato } from "../lib/brand";
 import { bake } from "../lib/bake";
 import { puffs } from "../lib/bits";
 import * as D from "../lib/clutter";
 import { type RGB, hex, mix, mul, ramp } from "../lib/color";
 import { bigText, text, textWidth } from "../lib/font";
 import { fbm, hash2, rng } from "../lib/noise";
+import { type Paint, addNumerals, smallWord } from "../lib/numerals";
 import { Px, glow } from "../lib/px";
 import { type Quality, World } from "../lib/rt";
 import { cloudBank, skyGradient } from "../lib/sky";
 import * as S from "../lib/street";
+import { aged } from "../lib/wear";
 
 /** A corner convenience store on a rainy night. The rooftop sign shows the timer. */
 export const W = 800;
@@ -25,6 +27,12 @@ const px = (sx: number, z = Z) => ((sx - CX) * z) / F;
 const py = (sy: number, z = Z) => EYE - ((sy - HZ) * z) / F;
 
 export const SIGN = { x: 218, y: 168, w: 160, h: 74 };
+/** The bulbs around it, from the middle of the top and clockwise. src/scenes/tokyo/konbini.ts lights them one by one. */
+export const BULBS: readonly (readonly [number, number])[] = (() => {
+  const out: [number, number][] = [], w = SIGN.w - 6, h = SIGN.h - 6, round = 2 * (w + h), n = 76;
+  for (let i = 0; i < n; i++) { let d = (i / n) * round + w / 2; d %= round; out.push(d < w ? [2 + d, 2] : d < w + h ? [2 + w, 2 + d - w] : d < 2 * w + h ? [2 + w - (d - w - h), 2 + h] : [2, 2 + h - (d - 2 * w - h)]); }
+  return out.map(([x, y]) => [Math.round(x), Math.round(y)] as const);
+})();
 
 const BRAND = ramp("#ef5a5f", "#f7b83e", "#2b3070");
 const WARM = hex("#ffe6bd");
@@ -44,6 +52,8 @@ function fascia(w: number, h: number): S.Painted {
     text(p, "s8", "YORU", cx - 34, 2, BRAND[2], { scale: 2 });
     text(p, "s8", "MART", cx + 18, 2, BRAND[0], { scale: 2 });
     text(p, "s8", "ヨルマート", cx + 6, h - 13, BRAND[2], { align: "center", gap: 2 });
+    // what they sell, small, at the end of the sign
+    if (w > 300) { text(p, "s8", "24時間営業", w - 128, 13, BRAND[2]); text(p, "s8", "酒", w - 78, 13, BRAND[0], { bold: true }); text(p, "s8", "たばこ", w - 64, 13, BRAND[2]); text(p, "s8", "ATM", w - 32, 13, hex("#1f7f88"), { bold: true }); }
   };
   plate(img, Math.round(w * 0.37));
   const e = new Px(w, h);
@@ -122,6 +132,13 @@ export function world(): World {
   const laneWet = new Px(120, 900);
   lane.rect(0, 0, 120, 900, (x, y) => mul(hex("#474c5e"), 0.8 + fbm(x / 20, y / 30, 3, 13) * 0.4 + (hash2(x, y) - 0.5) * 0.14));
   for (let k = 0; k < 6; k++) lane.rect(6 + k * 19, 860, 11, 36, hex("#c9ccd4"));
+  // "stop", painted for those who come out of the street, so it is upside down from here
+  const stop = new Px(12, 40);
+  text(stop, "s12", "止まれ", 0, 0, [255, 255, 255], { vertical: true, gap: 1 });
+  stop.each((x, y) => { if (stop.alpha(x, y)) lane.rect(24 + (11 - x) * 6, 846 - y * 4, 6, 4, (a, b) => (fbm(a / 8, b / 6, 2, 19) > 0.34 ? hex("#b9bdc8") : null)); });
+  lane.rect(8, 850, 104, 5, hex("#c9ccd4"));
+  D.manhole(lane, 60, 640, 14); D.manhole(lane, 40, 420, 12);
+  for (let k = 0; k < 40; k++) lane.rect(hash2(k, 5, 3) * 118, 300 + hash2(k, 6, 3) * 560, 3, 2, mul([hex("#a8552e"), hex("#c98a34")][k % 2], 0.8));
   laneWet.rect(0, 0, 120, 900, (x, y) => [(fbm(x / 30, y / 40, 3, 31) > 0.5 ? 0.9 : 0.5) * 255, 0, 0]);
   w.floor(2.6, 0, 12.4, 3.3, 60, { img: lane, wet: laneWet }, { layer: "ground", noOutline: true });
   w.floor(2.05, curb, 14, 0.55, 58, { color: hex("#6d7180"), wet: 0.5 }, { layer: "ground" });
@@ -214,6 +231,8 @@ export function world(): World {
   sg.rect(0, 0, SIGN.w, SIGN.h, hex("#2a2f44")).frame(0, 0, SIGN.w, SIGN.h, hex("#6a7088")).frame(2, 2, SIGN.w - 4, SIGN.h - 4, hex("#161a2a"));
   face(sg);
   face(se);
+  for (const [x, y] of BULBS) sg.rect(x, y, 2, 2, hex("#6a5648")).set(x, y, hex("#a08a72"));
+  for (const [x, y] of [[0, 0], [SIGN.w - 3, 0], [0, SIGN.h - 3], [SIGN.w - 3, SIGN.h - 3]] as const) sg.rect(x, y, 3, 3, hex("#8a92aa")).set(x + 1, y + 1, hex("#2a2f44"));
   w.paste({ img: sg, emit: se }, SIGN.x, SIGN.y, zs, { group: "sign", gain: 0.66 }, {});
   const sx0 = px(SIGN.x, zs);
   const sx1 = px(SIGN.x + SIGN.w, zs);
@@ -223,6 +242,21 @@ export function world(): World {
   w.side(sx0, sy0, zs, zs + 0.6, sy0 - sy1, -1, { color: hex("#3a4058") });
   w.side(sx1, sy0, zs, zs + 0.6, sy0 - sy1, 1, { color: hex("#3a4058") });
   for (const x of [SIGN.x + 26, SIGN.x + SIGN.w - 30]) w.box(px(x, zs), sy1, zs + 0.2, 0.18, sy1 - top - 0.2, 0.18, { front: { color: hex("#4a5066") } });
+  // three lamps lean over the sign, and a ladder goes up to it
+  for (const x of [28, 80, 132]) {
+    const arm = new Px(17, 15);
+    // a bent pipe and a bell of dark enamel with light only under it
+    arm.path([[2, 14], [2, 4], [4, 1], [8, 1], [10, 3]], hex("#262b3d"));
+    for (const [y, a, n] of [[3, 9, 3], [4, 8, 5], [5, 7, 7], [6, 6, 9]] as const) arm.rect(a, y, n, 1, (X) => mul(hex("#2a4a48"), X === a ? 1.5 : X > a + n * 0.6 ? 0.6 : 1));
+    arm.rect(7, 7, 7, 1, hex("#fff4d6"));
+    const bulb = new Px(17, 15).rect(7, 7, 7, 1, [255, 255, 255]);
+    w.paste({ img: arm, emit: bulb }, SIGN.x + x - 10, SIGN.y - 14, zs - 0.12, { group: "sign", gain: 1.6 });
+    w.bulb(px(SIGN.x + x, zs), py(SIGN.y - 4, zs), zs - 0.2, 0.04, WARM, 0.08, "sign");
+  }
+  const steps = new Px(9, 70);
+  for (const x of [0, 7]) steps.rect(x, 0, 2, 70, (a) => mul(hex("#8a92aa"), a === x ? 1.1 : 0.6));
+  for (let y = 4; y < 70; y += 6) steps.rect(2, y, 5, 1, hex("#a2aac0"));
+  w.paste(steps, SIGN.x - 11, 182, zs + 0.25);
   // roof clutter
   w.paste(S.acUnit(26, 18), 150, 226, Z + 1.4);
   w.paste(S.acUnit(26, 18), 178, 226, Z + 1.4);
@@ -237,9 +271,18 @@ export function world(): World {
   stand(D.iceChest(), 158, 13.62); stand(D.umbrellas(3), 306, 13.7); stand(D.flag("おにぎり", BRAND[0], [255, 255, 255]), 128, 13.4); stand(D.flag("からあげ", hex("#f0b030"), hex("#7a2018"), 3), 446, 13.35);
   stand(D.bicycle(hex("#3f8a8a")), 238, 12.95); stand(D.bicycle(hex("#c8553a"), { seat: hex("#2a2028") }), 262, 13.15);
   stand(D.postbox(), 134, 12.95); stand(D.cone(), 466, 12.75); stand(D.trash(2, 6), 560, 12.7);
+  // a mat, and the yellow board that says that the floor is wet
+  w.floor(px(330, 13.6), curb + 0.012, 13.2, 2.05, 0.62, { img: new Px(62, 14).rect(0, 0, 62, 14, (x, y) => (x < 2 || y < 2 || x > 59 || y > 11 ? hex("#2a3050") : mul(hex("#3f4a86"), 0.86 + hash2(x, y, 6) * 0.24))) }, { layer: "ground", noOutline: true });
+  const wetSign = new Px(11, 17).poly([[2, 0], [9, 0], [11, 17], [0, 17]], (x) => mul(hex("#f2c22e"), x < 3 ? 1.12 : x > 8 ? 0.72 : 1)).poly([[5.5, 3], [9, 9], [2, 9]], hex("#2a2028")).rect(5, 5, 1, 2, hex("#f2c22e")).rect(3, 11, 5, 1, hex("#2a2028")).rect(3, 13, 4, 1, hex("#2a2028"));
+  stand(wetSign, 384, 13.35);
+  // cards that hang inside the windows, and the names of the shelves at the back
+  const cards = new Px(300, 9), cr = rng(951);
+  for (let x = 0; x < 296; x += cr.int(8, 12)) { if (x > 172 && x < 190) continue; const c = cr.pick([BRAND[0], BRAND[1], hex("#f6f0e0"), hex("#1fa58a")]); cards.rect(x + 3, 0, 1, 2, hex("#d8d4c8")).rect(x, 2, 7, 6, c).rect(x + 1, 4, 5, 1, mul(c, 0.62)).rect(x + 1, 6, 3, 1, mul(c, 0.62)); }
+  w.paste({ img: cards, emit: cards }, 146, 286, Z + 0.5, { gain: 0.42 }, { noShadow: true });
+  for (const [x, s, c] of [[178, "お弁当", BRAND[0]], [252, "飲み物", hex("#2f6fb8")], [352, "パン", hex("#c8862a")], [414, "アイス", hex("#1fa58a")]] as const) { const t = D.plate(s, c, [255, 255, 255], { pad: 1 }); w.paste({ img: t, emit: t }, x, 300, 19.6, { gain: 0.5 }); }
 
   // ── behind the shop ──
-  const paper = (sx: number, sy: number, z: number, p: S.Painted, gain = 0.9) => w.paste(p, sx, sy, z, { gain });
+  const paper = (sx: number, sy: number, z: number, p: S.Painted, gain = 0.9) => w.paste(aged(p, sx + 900, hex("#6a7088"), { things: 7, wires: 4, small: z > 28, dirt: 0.8 }), sx, sy, z, { gain });
   paper(16, 92, 25, D.block(150, 210, hex("#6a7190"), 5, { lit: 0.4, wash: 0.2 }), 0.7);
   w.side(px(166, 25), py(92, 25), 25, 33, py(92, 25), 1, { color: hex("#4a5070") });
   paper(156, 132, 31, D.block(128, 170, hex("#7d6472"), 17, { balcony: 0.6, lit: 0.45, wash: 0.25 }), 0.75);
@@ -249,7 +292,7 @@ export function world(): World {
   w.paste(D.tank(38, 42), 296, 62, 36.5).paste(D.parapet(116, hex("#6a7490")), 276, 94, 35.9).paste(D.parapet(128, hex("#8a7480")), 156, 122, 30.9).paste(D.aerial(34), 176, 92, 31.4).paste(D.tank(28, 32), 214, 92, 31.6).paste(D.dish(14), 250, 112, 31.2).paste(D.aerial(28), 372, 78, 36.4).paste(D.parapet(76, hex("#6a5a6a")), 384, 141, 26.95).paste(D.aerial(24), 436, 118, 27.4);
 
   // ── side street: left row beyond the shop, right row ──
-  const row = (seed: number, base: RGB, len: number, h: number) => D.block(len, h, base, seed, { lit: 0.55, wash: 0.2 });
+  const row = (seed: number, base: RGB, len: number, h: number) => aged(D.block(len, h, base, seed, { lit: 0.55, wash: 0.2 }), seed + 920, base, { things: 16, wires: 8, small: len > 480 });
   w.side(2.05, 9.4, 24, 38, 9.4, 1, { ...row(31, hex("#66708e"), 340, 240), gain: 0.8 });
   w.side(2.05, 13, 38, 60, 13, 1, { ...row(37, hex("#75697f"), 480, 300), gain: 0.8 });
   w.front(-1, 13, 38, 3.05, 13, { ...S.facade(36, 150, hex("#75697f"), 38, { col: 18 }), gain: 0.6 });
@@ -292,7 +335,7 @@ export function world(): World {
   const zr = 13;
   const bx = px(613, zr);
   const block = new S.Wall(new Px(190, 330));
-  block.add(D.block(190, 330, hex("#7c6f86"), 61, { floor: 38, col: 44, top: 9, balcony: 0.42, lit: 0.5, wash: 0.25 }), 0, 0);
+  block.add(aged(D.block(190, 330, hex("#7c6f86"), 61, { floor: 38, col: 44, top: 9, balcony: 0.42, lit: 0.5, wash: 0.25 }), 941, hex("#7c6f86"), { things: 11, wires: 4, to: 226 }), 0, 0);
   w.paste({ img: block.img.crop(0, 0, 190, 312), emit: block.emit.crop(0, 0, 190, 312) }, 613, 60, zr, { gain: 0.8 });
   sign(620, 104, zr - 0.3, S.lightbox("喫茶", { vertical: true, font: "s12", scale: 2, pad: 4, bg: hex("#1f7f88"), fg: hex("#ffeec4") }), hex("#5fd8d8"), 0.8, undefined, 0.7);
   // ground floor front
@@ -301,6 +344,9 @@ export function world(): World {
   izu.add(S.windowPane(52, 34, { lit: hex("#ffc166"), kind: "shoji", frame: hex("#3a2018") }), 12, 26);
   izu.add(S.windowPane(26, 52, { lit: hex("#ffb858"), kind: "shoji", frame: hex("#3a2018") }), 70, 28).add(S.windowPane(26, 52, { lit: hex("#ffb858"), kind: "shoji", frame: hex("#3a2018") }), 96, 28);
   izu.add(S.windowPane(44, 34, { lit: hex("#ffc166"), kind: "shoji", frame: hex("#3a2018") }), 132, 26);
+  // the dishes of the day on strips of paper, and bottles on the sill
+  for (const [x0, n] of [[14, 7], [134, 6]] as const) for (let k = 0; k < n; k++) { const x = x0 + k * 7, c = k % 3 === 1 ? hex("#f2d27a") : hex("#f4ecd8"); izu.rect(x, 20, 5, 13, (a, b) => mul(c, a === x + 4 || b === 32 ? 0.78 : 1)); for (let j = 22; j < 31; j += 2) izu.rect(x + 1 + ((k + j) % 2), j, 2, 1, hex("#6a2a20")); }
+  izu.add(D.bottleRow(48, 9, 33), 14, 50);
   w.paste(izu.painted, 613, 294, zr - 0.02, { gain: 1 });
   w.paste(S.noren(56, 18, hex("#3a4f9a"), "よる鳥"), 682, 318, zr - 0.25);
   for (const [x, c, s] of [[626, hex("#f2503a"), "酒"], [664, hex("#f2503a"), "鳥"], [744, hex("#f2503a"), "飯"]] as const) {
@@ -313,7 +359,7 @@ export function world(): World {
   // ── left corner: vending machines in front of a shutter ──
   const zl = 13.7;
   const left = new S.Wall(new Px(125, 330));
-  left.add(D.block(125, 330, hex("#6a7292"), 81, { floor: 40, col: 40, top: 12, balcony: 0.35, lit: 0.45, wash: 0.25 }), 0, 0);
+  left.add(aged(D.block(125, 330, hex("#6a7292"), 81, { floor: 40, col: 40, top: 12, balcony: 0.35, lit: 0.45, wash: 0.25 }), 942, hex("#6a7292"), { things: 8, wires: 3, to: 240 }), 0, 0);
   left.add(S.shutter(96, 74, hex("#7d8798")), 8, 252);
   w.paste({ img: left.img.crop(0, 0, 125, 329), emit: left.emit.crop(0, 0, 125, 329) }, -4, 40, zl, { gain: 0.75 });
   w.side(px(121, zl), py(40, zl), zl, zl + 8, py(40, zl) - curb, 1, { ...D.block(230, 300, hex("#5a6280"), 83, { lit: 0.35, col: 32, floor: 36, wash: 0.2 }), gain: 0.7 });
@@ -326,6 +372,11 @@ export function world(): World {
     w.box(px(x as number, zl - 0.75), py(304, zl - 0.75), zl - 0.74, 34 * k, 66 * k, 0.7, { side: { color: mul(hex(c as string), 0.7) }, top: { color: mul(hex(c as string), 0.8) } });
     w.area([px((x as number) + 3, zl - 0.75), py(318, zl - 0.75), zl - 0.8], [28 * k, 0, 0], [0, -28 * k, 0], hex("#eaf6ff"), 0.75, x === 54 ? "vend" : "static");
   });
+
+  // what people leave in the side street
+  const kerb = (p: Px, x: number, z: number) => w.paste(p, Math.round(CX + (F * x) / z), Math.round(HZ + ((EYE - curb) * F) / z) - p.h, z);
+  kerb(D.planter(20, 5, hex("#e86a7a")), 2.12, 15.4); kerb(D.crates(1, hex("#c8a03a"), 7), 2.14, 17.6); kerb(D.menuBoard("酒", 5, 14, 22), 2.16, 20.5); kerb(D.planter(16, 9), 2.16, 24); kerb(D.trash(1, 11), 2.14, 29);
+  kerb(D.planter(18, 12, hex("#f0b84a")), 5.92, 17.2); kerb(D.menuBoard("肉", 8, 15, 24), 5.96, 19.4); kerb(D.crates(1, hex("#3a6ab0"), 14), 5.94, 22.4); kerb(D.planter(16, 17), 5.98, 27);
 
   // ── street furniture ──
   // traffic light: red while focusing, green on a break
@@ -419,33 +470,57 @@ export async function compose(q: Quality): Promise<SceneArt> {
   for (const [y0, y1, sag] of [[78, 58, 30], [81, 63, 38], [106, 96, 24]] as const) wires.cable(-10, y1, 598, y0, sag, line).cable(601, y0, 812, y1 - 8, 16, line);
   wires.cable(601, 110, 640, 296, 10, line);
   wires.cable(598, 92, 455, 196, 20, line).cable(598, 66, 520, 150, 10, line).cable(598, 100, 455, 214, 26, line);
+  // thinner ones across the side street
+  for (const [x0, y0, x1, y1, sag] of [[470, 150, 604, 176, 12], [468, 206, 603, 196, 9], [478, 246, 592, 250, 7], [494, 128, 566, 122, 6], [482, 180, 560, 214, 8]] as const) wires.cable(x0, y0, x1, y1, sag, hex("#14172c"));
   for (const [x, y] of [[566, 64], [580, 64], [616, 64], [630, 64], [566, 90], [630, 90]] as const) wires.rect(x, y - 4, 2, 4, hex("#8a90a8"));
   art.add("wires", wires);
 
   // the advert: a rice ball that has just come out, and what is said about it
-  const ad = new Px(SIGN.w - 12, 40);
-  ad.poly([[21, 3], [25, 3], [41, 31], [38, 37], [8, 37], [5, 31]], hex("#2b3070")).poly([[21, 5], [25, 5], [39, 31], [37, 35], [9, 35], [7, 31]], (x, y) => mul(hex("#fffdf4"), 0.9 + hash2(x >> 1, y >> 1, 7) * 0.14)).rect(15, 23, 16, 12, hex("#25304a")).rect(15, 23, 16, 1, hex("#46557a"));
-  ad.rect(18, 13, 2, 2, hex("#2b3070")).rect(26, 13, 2, 2, hex("#2b3070")).rect(21, 16, 4, 1, BRAND[0]).rect(14, 16, 3, 2, hex("#ffb8b0")).rect(29, 16, 3, 2, hex("#ffb8b0"));
-  // the time left takes the place of the price; without it the sign says that they are fresh
-  const name = ad.clone();
-  text(name, "s12", "おにぎり", 97, 2, hex("#2b3070"), { gap: 3, bold: true, align: "center" });
-  art.add("adClock", name, { trim: false });
-  addFigures(art, (_, y) => (y < 11 ? BRAND[0] : mul(BRAND[0], 0.88)));
-  ad.blit(bigText("s12", "おにぎり", hex("#2b3070")), 48, 2);
-  text(ad, "s10", "できたて", 50, 28, BRAND[0], { gap: 1, bold: true });
-  text(ad, "s10", "24h", 112, 28, hex("#1fa58a"), { gap: 1, bold: true });
-  art.add("ad", ad, { trim: false });
-  const mark = (en: string, jp: string, c: RGB) => {
-    const p = new Px(SIGN.w - 8, 16);
-    p.rect(0, 0, p.w, 16, c).rect(0, 0, p.w, 1, mix(c, [255, 255, 255], 0.35)).rect(0, 15, p.w, 1, mul(c, 0.75));
-    const jw = textWidth("s12", jp, 2);
-    const ew = textWidth("s12", en, 2);
-    const x = Math.round((p.w - jw - ew - 10) / 2);
-    text(p, "s12", jp, x, 2, hex("#fff8ea"), { gap: 2 });
-    text(p, "s12", en, x + jw + 10, 2, hex("#fff8ea"), { gap: 2, bold: true });
+  const navy = hex("#2b3070"), jade = hex("#1fa58a");
+  const mascot = (p: Px, y: number) => {
+    const body: [number, number][] = [[20, 2], [22, 1], [24, 1], [26, 2], [41, 29], [42, 33], [40, 36], [37, 38], [9, 38], [6, 36], [4, 33], [5, 29]];
+    const at = body.map(([a, b]) => [a, b + y] as const), grow = body.map(([a, b]) => [23 + (a - 23) * 1.09, y + 21 + (b - 21) * 1.08] as const);
+    p.poly(grow, navy);
+    p.poly(at, (a, b) => { const v = b - y, side = (a - 23) / (6 + v * 0.42), k = side > 0.62 ? 0.84 : side > 0.4 && v > 12 ? 0.92 : 1; return mul(hex(k < 1 ? "#dfe4f4" : "#fffdf4"), (k < 0.9 ? 0.94 : 1) * (0.95 + hash2(a >> 1, b >> 1, 7) * 0.07)); });
+    // nori with a shine, cheeks and mouth
+    p.rect(14, y + 24, 18, 14, (a, b) => (b === y + 24 ? hex("#4d6088") : (a + b) % 9 < 2 ? hex("#33436a") : hex("#1f2944"))).rect(14, y + 37, 18, 1, navy);
+    p.rect(13, y + 18, 4, 2, hex("#ffb8b0")).rect(29, y + 18, 4, 2, hex("#ffb8b0")).rect(21, y + 18, 4, 1, BRAND[0]).rect(22, y + 19, 2, 1, BRAND[0]);
     return p;
   };
-  art.add("phaseFocus", mark("FOCUS", "集中", BRAND[0]), { trim: false }).add("phaseShort", mark("BREAK", "休憩", hex("#1fa58a")), { trim: false }).add("phaseLong", mark("REST", "休息", hex("#3f74d0")), { trim: false });
+  const eyes = (kind: "open" | "shut" | "joy") => { const p = new Px(12, 4), c = navy; for (const x of [0, 9]) { p.rect(x, 0, 3, 4, hex("#fdfbf2")); if (kind === "open") p.rect(x, 0, 2, 3, c).set(x, 0, hex("#8a92c8")); else if (kind === "shut") p.rect(x, 2, 3, 1, c); else p.set(x, 2, c).set(x + 1, 1, c).set(x + 2, 2, c); } return p; };
+  art.frames("eyes", [eyes("open"), eyes("shut"), eyes("joy")]);
+  // the time left is on the price tag: how long until the next ones are ready
+  const face = mascot(new Px(SIGN.w - 12, 44), 3), red = hex("#d8242f");
+  text(face, "s10", "できあがりまで", 100, 3, navy, { align: "center", gap: 1, bold: true });
+  const X = 53, Y = 17, WW = 94, HH = 27;
+  face.round(X + 1, Y + 2, WW, HH - 1, 4, hex("#c9c2b4")).round(X, Y, WW, HH, 4, red).round(X + 1, Y + 1, WW - 2, HH - 2, 3, (x, y) => (x < X + 14 ? red : y === Y + 1 ? hex("#fff6c2") : mix(hex("#ffe05a"), hex("#ffc42e"), (y - Y) / HH)));
+  text(face, "s8", "あと", X + 3, Y + 5, hex("#fff8ea"), { vertical: true, gap: 1, bold: true });
+  art.add("adClock", face, { trim: false });
+  // figures of a price: red, with a white edge
+  const price: Paint = (_, y, o) => (o.side < -0.35 ? hex("#f4483f") : o.side > 0.35 ? hex("#b8142c") : y < 11 ? hex("#e02a34") : hex("#cc1e30"));
+  addNumerals(art, { w: 12, h: 20, t: 3, round: 3, foot: true, pad: 1, paint: price, finish: (p) => p.outline(hex("#fffdf2"), true) }, smallWord((p) => text(p, "s10", "min", 0, 0, hex("#c81c30"), { bold: true, gap: 1 }), 30, 14));
+  // without the time, the sign says that they are fresh
+  const ad = mascot(new Px(SIGN.w - 12, 44), 3);
+  ad.blit(bigText("s12", "おにぎり", navy), 50, 5);
+  ad.round(52, 29, 48, 13, 3, BRAND[0]).round(104, 29, 40, 13, 3, jade);
+  text(ad, "s10", "できたて", 76, 30, hex("#fff8ea"), { gap: 1, align: "center" });
+  text(ad, "s10", "24h", 124, 30, hex("#fff8ea"), { gap: 1, bold: true, align: "center" });
+  art.add("ad", ad, { trim: false });
+  // the band of the phase, with a small picture: a tomato, a cup of tea, the moon
+  const cup = new Px(14, 13).round(1, 4, 9, 8, 2, hex("#fff8ea")).rect(10, 5, 2, 1, hex("#fff8ea")).rect(12, 6, 1, 3, hex("#fff8ea")).rect(10, 9, 2, 1, hex("#fff8ea")).rect(2, 5, 7, 1, hex("#8ed8b8")).rect(3, 0, 1, 3, hex("#d8f4e4")).rect(6, 1, 1, 2, hex("#d8f4e4"));
+  const moon = new Px(13, 13).ellipse(6.5, 6.5, 5.5, 5.5, hex("#fff2b8")).ellipse(9, 5, 4.6, 4.6, hex("#3f74d0")).set(10, 3, hex("#ffffff")).set(9, 8, hex("#ffffff"));
+  const mark = (en: string, jp: string, c: RGB, icon: Px) => {
+    const p = new Px(SIGN.w - 8, 16);
+    p.rect(0, 0, p.w, 16, (_, y) => (y === 0 ? mix(c, [255, 255, 255], 0.45) : y === 15 ? mul(c, 0.7) : mul(c, 1.03 - y * 0.008)));
+    for (let x = -10; x < p.w; x += 8) p.line(x, 14, x + 13, 1, (a, b) => (a < 20 || a > p.w - 21 ? mix(p.get(a, b), [255, 255, 255], 0.13) : null), 3);
+    const jw = textWidth("s12", jp, 2), ew = textWidth("s12", en, 2), x = Math.round((p.w - jw - ew - 27) / 2);
+    p.blit(icon, x, 8 - (icon.h >> 1));
+    text(p, "s12", jp, x + 19, 2, hex("#fff8ea"), { gap: 2 });
+    text(p, "s12", en, x + jw + 28, 2, hex("#fff8ea"), { gap: 2, bold: true });
+    return p;
+  };
+  art.add("phaseFocus", mark("FOCUS", "集中", BRAND[0], tomato(12)), { trim: false }).add("phaseShort", mark("BREAK", "休憩", jade, cup), { trim: false }).add("phaseLong", mark("REST", "休息", hex("#3f74d0"), moon), { trim: false });
+  art.add("bulb", glow(5, hex("#ffcf7a"), 0.75), { trim: false });
 
   // people under umbrellas; the shop behind them throws a warm edge
   const looks: A.Look[] = [

@@ -5,10 +5,12 @@ import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/anime/koi-pond.json";
 
 /**
- * A pond seen from above, with the time floating on it. The lotus flowers open one after another while
- * you focus. On breaks the evening comes, the fish swim in a circle around the clock and lanterns drift by.
+ * A pond seen from above, with the time on a raft tied to the bank. The lotus flowers open one after another
+ * while you focus. On breaks the evening comes, the fish swim in a circle and lanterns drift by.
  */
 const C = { x: 420, y: 243 };
+/** Middle of the raft; the same as in art/scenes/anime-koi.ts. */
+const RAFT = { x: 436, y: 160 };
 /** Patch of lily pads and position of every flower, in the order in which they open. */
 const LOTUS = [[1, 580, 372], [0, 258, 122], [3, 580, 92], [2, 280, 444], [1, 548, 398], [0, 296, 122], [3, 548, 64], [2, 246, 470]] as const;
 /** Centre, radii, speed (the sign is the direction), phase, wobble. */
@@ -23,8 +25,8 @@ const KOI = [
   [452, 96, 116, 72, -0.14, 3, 0.22],
   [404, 170, 122, 134, -0.1, 5.9, 0.2],
 ] as const;
-/** The current that carries the paper lanterns around the clock. */
-const STREAM = [[214, -96], [262, 20], [322, 106], [420, 150], [512, 172], [560, 226], [562, 292], [520, 356], [492, 440], [486, 580]] as const;
+/** The current that carries the paper lanterns past the raft and down the pond. */
+const STREAM = [[214, -96], [262, 6], [316, 70], [336, 150], [354, 218], [432, 246], [520, 250], [562, 300], [524, 362], [492, 440], [486, 580]] as const;
 const LANTERNS = 9;
 /** Frogs: patch of pads, position. */
 const FROGS = [[0, 262, 164], [1, 604, 344], [3, 600, 104]] as const;
@@ -33,11 +35,11 @@ const DUCKS = [[0, 0, 0], [1, 5, -6], [2, 8.4, 4], [2, 10, -8], [2, 11.8, 2], [2
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: { x: 340, y: 206, w: 160, h: 76 },
+  keep: { x: 360, y: 126, w: 152, h: 68 },
   look: { x: 420, y: 246 },
-  lookTall: { x: 420, y: 262 },
+  lookTall: { x: 424, y: 284 },
   create(b: Batch): LiveScene {
-    const glass = hourglass(b, "large", [[C.x + 46, C.y + 24]]);
+    const glass = hourglass(b, "large", [[RAFT.x + 46, RAFT.y + 24]]);
     let was = -1;
     let rate = 0;
     const course = spline(STREAM, 4);
@@ -96,6 +98,7 @@ const scene: SceneModule = {
         b.layer("bankShade", { a: 0.42 });
         b.layer("weedShade", { a: 0.3 }, 2 + sway[1][0], 3 + sway[1][1]);
         b.layer("weed", { tint: cool() }, sway[1][0], sway[1][1]);
+        b.layer("edge", { a: 0.8 + 0.2 * Math.sin(t * 0.9), tint: cool(0.7) });
         sway.forEach(([x, y], i) => b.layer(`padsShade${i}`, { a: 0.36 }, x + 6, y + 9));
         b.layer("mapleShade", { a: 0.26, fx: Fx.Sway, p1: 3, p2: -1 }, -34, 46);
         b.loop("sheen", 0, t * 2.1, { add: true, a: 1 - eve * 0.5 });
@@ -143,6 +146,12 @@ const scene: SceneModule = {
           b.sprite("strider", x, y, { a: 0.9 });
         }
 
+        // the rope of the raft; the ducks swim over it
+        const [bx, by] = [Math.sin(t * 0.42) * 2.2, Math.cos(t * 0.33) * 1.6];
+        const [rx, ry] = [RAFT.x + 68 + bx, RAFT.y + 6 + by];
+        b.sprite("rope", rx + 3, ry + 6, { tint: [0.03, 0.12, 0.15], a: 0.36 });
+        b.sprite("rope", rx, ry, { tint: cool(0.6) });
+
         // a family of ducks goes round the pond; the young keep up as well as they can
         DUCKS.forEach(([kind, lag, side], i) => {
           const at = (s: number): [number, number] => { const a = (s - lag) * 0.052 + 2.4; return [420 + Math.cos(a) * (206 + side) + Math.sin(a * 3) * 10, 250 + Math.sin(a) * (168 + side * 0.8) + Math.cos(a * 2) * 8]; };
@@ -153,12 +162,11 @@ const scene: SceneModule = {
         });
 
         // the raft with the time left and the hourglass
-        const [bx, by] = [Math.sin(t * 0.42) * 2.2, Math.cos(t * 0.33) * 1.6];
-        b.sprite("sign", C.x - 75 + bx + 7, C.y - 33 + by + 10, { tint: [0.03, 0.12, 0.15], a: 0.4 });
-        b.sprite("sign", C.x - 75 + bx, C.y - 33 + by, { tint: cool(0.5) });
-        const lit = timer.clock ? 0 : 9;
-        clock(b, c, C.x - 14 + Math.round(bx), C.y - 23 + Math.round(by), { gap: 0 });
-        b.sprite(phaseMark(c), C.x - 56 + Math.round(bx), C.y + 7 - lit + Math.round(by));
+        b.sprite("sign", RAFT.x - 75 + bx + 7, RAFT.y - 33 + by + 10, { tint: [0.03, 0.12, 0.15], a: 0.4 });
+        b.sprite("sign", RAFT.x - 75 + bx, RAFT.y - 33 + by, { tint: cool(0.5) });
+        const [mx, my] = [RAFT.x - 14 + Math.round(bx), RAFT.y + Math.round(by)];
+        if (!clock(b, c, mx, my - 24, { gap: 0 })) b.sprite("signName", mx - 32, my - 25);
+        b.sprite(phaseMark(c), mx - 42, my + 10);
         glass(c, { tint: cool(0.35), glow: 0.5 * rest, dx: bx, dy: by });
         const open = Math.max(arc, rest) * LOTUS.length;
         LOTUS.forEach(([patch, x, y], i) => {

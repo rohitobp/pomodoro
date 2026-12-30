@@ -1,22 +1,27 @@
 import { SceneArt, addBaked } from "../lib/atlas";
-import { addFigures, haze } from "../lib/brand";
+import { haze } from "../lib/brand";
 import { bake } from "../lib/bake";
 import { puffs, spark } from "../lib/bits";
 import { mast, skyline } from "../lib/city";
 import * as D from "../lib/clutter";
 import { type RGB, hex, mix, mul, ramp } from "../lib/color";
 import { rooftiles, stonework, sunlight } from "../lib/daylight";
+import { etch, letters, lichen, moss, silhouette } from "../lib/detail";
 import { neonText } from "../lib/neon";
 import { cook, diner, guest, smallCat } from "../lib/diners";
 import { text, textWidth } from "../lib/font";
 import { BOWL, HOT_SPRING, boards, corrugated, kitchenWall, potted, railing, tubes, vine } from "../lib/house";
 import * as N from "../lib/nature";
-import { hash2, rng } from "../lib/noise";
+import { fbm, hash2, rng } from "../lib/noise";
+import { type Paint, addNumerals, smallWord } from "../lib/numerals";
+import { bookPile } from "../lib/props";
 import { type Pt, Px, glow } from "../lib/px";
 import { Relief } from "../lib/relief";
+import { inhabited } from "../lib/roofs";
 import { type Quality, World } from "../lib/rt";
 import { cloudBank, moon, skyGradient } from "../lib/sky";
 import * as S from "../lib/street";
+import { aged } from "../lib/wear";
 
 /** A ramen house at nightfall. Twelve lanterns light up under the eaves as the session goes on. */
 export const W = 800;
@@ -35,8 +40,8 @@ const RY = 4.52;
 const FY = -3.2;
 const XL = px(236);
 const XR = px(524);
-/** The name sits left of a neon bowl; the phase is written in a gap of the frame under them. */
-export const SIGN = { x: 314, y: 207, w: 172, h: 59, mid: 70, gap: 76 };
+/** "15:30 left" beside a neon bowl; the phase is written in a gap of the frame under them. */
+export const SIGN = { x: 314, y: 207, w: 172, h: 59, mid: 84, gap: 76 };
 
 const PINK = hex("#ff4f9c");
 const CYAN = hex("#4fd8ff");
@@ -53,10 +58,33 @@ function board(): S.Painted {
   const foot = SIGN.h - 6;
   const ring: Pt[] = [[SIGN.mid - SIGN.gap / 2, foot], [7, foot], [4, foot - 3], [4, 7], [7, 4], [SIGN.w - 8, 4], [SIGN.w - 5, 7], [SIGN.w - 5, foot - 3], [SIGN.w - 8, foot], [SIGN.mid + SIGN.gap / 2, foot]];
   const t = tubes(SIGN.w, SIGN.h, [ring], PINK, { t: 1.6 });
-  const b = tubes(SIGN.w, SIGN.h, BOWL, hex("#ffc24a"), { x: SIGN.w - 36, y: 14, t: 1.7 });
+  const b = tubes(SIGN.w, SIGN.h, BOWL, hex("#ffc24a"), { x: 129, y: 14, t: 1.7 });
+  // the glass stands off the wood and leaves its shadow there
+  for (const q of [t, b]) img.blit(q.img, 1, 2, { map: (_, x, y) => mul(img.get(x + 1, y + 2), 0.5) });
   for (const q of [t, b]) { img.blit(q.img, 0, 0); emit.blit(q.emit, 0, 0); }
+  const metal = (x: number, y: number, w: number, h: number, c = hex("#8c7a9c")) => { img.rect(x, y, w, h, (a, b2) => mul(c, a === x || b2 === y ? 1.15 : 0.6)); for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) emit.erase(i, j); };
+  // clips that hold the tube, a cap on each of its ends and the lead that feeds it
+  for (const x of [30, 62, 94, 126, 150]) metal(x, 3, 2, 4);
+  for (const x of [22, 146]) metal(x, foot - 1, 2, 4);
+  for (const y of [18, 38]) { metal(3, y, 4, 2); metal(SIGN.w - 7, y, 4, 2); }
+  for (const x of [SIGN.mid - SIGN.gap / 2 - 2, SIGN.mid + SIGN.gap / 2 - 1]) metal(x, foot - 1, 3, 3, hex("#4a3a58"));
+  for (const [x, y] of [[143, 40], [131, 22], [154, 22]] as const) metal(x, y, 2, 2);
+  // screwed to the beams at its corners
+  for (const x of [1, SIGN.w - 5]) for (const y of [1, SIGN.h - 5]) img.rect(x, y, 4, 4, (a, b2) => mul(hex("#7a6488"), a === x || b2 === y ? 1.2 : 0.7)).set(x + 2, y + 2, hex("#1c1226"));
   return { img, emit };
 }
+
+/** What the neighbours of a hot spring lean against its wall: tubs, sandals, a board with the hours. */
+const tubs = () => {
+  const p = new Px(31, 20), tub = (x: number, y: number) => p.poly([[x, y], [x + 9, y], [x + 8, y + 6], [x + 1, y + 6]], (a) => mul(hex("#d8a868"), a < x + 3 ? 1.15 : a > x + 6 ? 0.7 : 0.95)).rect(x, y, 9, 1, hex("#f2cc92")).rect(x + 1, y + 3, 7, 1, hex("#8a5a38"));
+  for (const [n, y, x0] of [[3, 14, 0], [2, 7, 5], [1, 0, 10]] as const) for (let i = 0; i < n; i++) tub(x0 + i * 10, y);
+  return p;
+};
+const sandals = (c: RGB) => { const p = new Px(9, 5); for (const x of [0, 5]) p.rect(x, 0, 4, 4, hex("#b07a4c")).rect(x, 3, 4, 1, hex("#5a3828")).rect(x + 1, 1, 2, 1, c).rect(x, 4, 4, 1, hex("#241822")); return p; };
+/** A ridge ends in a big tile with a face. */
+const ridgeEnd = (flip: boolean) => { const p = letters("..ddd....|.dlllld..|dllhllldd|dlhllmlld|dlldmdlld|dllmmmlld|.dlldlld.|ddllllldd|dddddddd.", { d: hex("#262c48"), l: hex("#6a76a4"), h: hex("#a4b0da"), m: hex("#3c4468") }); return flip ? new Px(p.w, p.h).blit(p, 0, 0, { flipX: true }) : p; };
+/** The cat that calls people in. */
+const beckoning = () => letters("..o....o.o.|.oWo..oWoWo|.oWWooWWoWo|oWWWWWWWoWo|oWkWWkWWoWo|oWWpWWWWoWo|.oWWWWWooWo|.orrrrrrWWo|oWWgyWWWWo.|oWWyyWWWo..|oWWWWWWWo..|.ooooooooo..", { o: hex("#2c1c24"), W: hex("#fff6e8"), k: hex("#2c1c24"), p: hex("#e8707c"), r: hex("#d8362c"), g: hex("#fff0a0"), y: hex("#e8b23a") });
 
 /** The curved gable over a bathhouse door. */
 function gable(w: number, h: number): Px {
@@ -69,8 +97,19 @@ function gable(w: number, h: number): Px {
       p.set(x, y, d < 3 ? mul(hex("#5a6284"), x % 5 === 0 ? 0.7 : 1.1) : d < 4 ? hex("#1c1828") : d < 8 ? hex("#b8a48c") : d < 9 ? hex("#3a2a2c") : mul(WOOD, 0.7 + hash2(x, y >> 1, 3) * 0.2));
     }
   }
+  // clouds cut into the wood, and a carving that hangs from the peak
+  for (const s of [-1, 1]) for (const [x, y, n] of [[14, 9, 9], [22, 7, 8], [31, 5, 7]] as const) p.path([[w / 2 + s * x, h - y], [w / 2 + s * (x + n * 0.5), h - y - 2], [w / 2 + s * (x + n), h - y], [w / 2 + s * (x + n - 2), h - y + 1]], (a, b) => (p.alpha(a, b) ? mul(hex("#a4785c"), 1.05) : null));
+  p.poly([[w / 2 - 5, 11], [w / 2 + 5, 11], [w / 2 + 3, 15], [w / 2, 18], [w / 2 - 3, 15]], (x) => mul(hex("#9a7a62"), x < w / 2 ? 1.2 : 0.75)).set(w / 2, 13, hex("#2c1c20"));
   p.ellipse(w / 2, h - 8, 7, 5, hex("#d8a03c")).ellipse(w / 2, h - 8, 4, 3, hex("#7a4a1c"));
   return p;
+}
+
+/** Tiles that have been rained on for sixty years: moss in the joints, lichen, some that were changed and one that slipped. */
+function weathered(p: Px, seed: number): Px {
+  const r = rng(seed + 300);
+  for (let i = 0; i < 9; i++) { const x = r.int(0, Math.floor(p.w / 8) - 1) * 8, y = r.int(0, Math.floor(p.h / 6) - 1) * 6, k = r.pick([0.72, 0.8, 1.22, 1.3]); etch(p, x, y, 8, 6, (c) => mul(c, k)); }
+  lichen(p, 0, 0, p.w, p.h, hex("#98a08c"), { seed: seed + 1, cover: 0.4, k: 0.5 });
+  return etch(p, 0, 0, p.w, p.h, (c, x, y) => (y % 6 === 5 && fbm(x / 8, y / 9, 3, seed + 2) > 0.54 ? mix(c, hex(hash2(x, y, seed) > 0.5 ? "#4c6a44" : "#6a8450"), 0.75) : null));
 }
 
 export function world(): World {
@@ -100,10 +139,18 @@ export function world(): World {
   for (const [c, pts] of [["#8a94b0", [[72, 372], [72, 448], [118, 448], [118, 519]]], ["#7a5a50", [[138, 372], [138, 500], [200, 500]]], ["#8a94b0", [[250, 372], [250, 500], [236, 500]]], ["#5a6488", [[4, 102], [4, 200]]]] as [string, Pt[]][]) D.pipe(wall.img, pts.map(([x, y]) => [x, y - y0] as Pt), hex(c), 2);
   D.stickers(wall.img, 256, 422 - y0, 14, 20, 4, 3); D.stickers(wall.img, 74, 200 - y0, 30, 10, 4, 5);
   wall.add(D.sash(18, 16, 45, { lit: hex("#ffd9a0"), sill: true }), 66, 136 - y0).add(S.acUnit(20, 14), 62, 166 - y0, { shadow: 2 });
+  // beside the sign: what feeds it, an old enamel plate for soy sauce, a vent and a note
+  wall.add(D.fuseBox(13, 18), 254, 212 - y0, { shadow: 2 }).add(D.ventHood(), 276, 212 - y0).add(S.poster(10, 14, 27), 275, 231 - y0).add(D.plate("しょうゆ", hex("#24408a"), hex("#f4ead0"), { vertical: true, pad: 3 }), 52, 213 - y0, { shadow: 2 });
+  for (const y of [218, 223]) D.pipe(wall.img, [[246, y - y0], [254, y - y0]], hex("#4a4460"), 1);
+  D.pipe(wall.img, [[260, 230 - y0], [260, 262 - y0]], hex("#7f8aa6"), 1);
+  D.stickers(wall.img, 253, 236 - y0, 6, 18, 3, 11);
+  // upstairs somebody keeps books and a plant on the sill
+  silhouette(wall, bookPile(3, 21, 17), 43, 66, 0.42);
+  silhouette(wall, potted(78, WOOD, 13, 19), 27, 62, 0.36);
   const cut = (x0: number, a: number, x1: number, b: number) => { for (let y = a; y < b; y++) for (let x = x0; x < x1; x++) { wall.img.erase(x - 236, y - y0); wall.emit.erase(x - 236, y - y0); } };
   cut(318, 90, 524, 206);
   cut(296, 272, 496, 360);
-  w.paste(wall.painted, 236, y0, Z, { gain: 0.9 });
+  w.paste(aged(wall.painted, 971, hex("#7f8aa6"), { things: 9, wires: 5, dirt: 0.7, small: true }), 236, y0, Z, { gain: 0.9 });
   const night = S.neon("夜桜", hex("#ff6fb4"), { vertical: true, font: "s12", scale: 2, pad: 7, gap: 2, frame: hex("#b06cff"), bg: hex("#2a1540") });
   w.paste(night, 322, 394, Z - 0.12, { gain: 1.1, group: "sign" });
   w.area([px(322), py(394), Z - 0.2], [1.3, 0, 0], [0, -2, 0], hex("#ff6fb4"), 0.35, "sign");
@@ -134,6 +181,10 @@ export function world(): World {
   for (const [x, s, c] of [[352, 41, "#8a5a4a"], [372, 43, "#5a6a8a"], [446, 45, "#b85a3c"], [470, 47, "#6a5a7a"]] as const) w.paste(potted(s, hex(c), 18, 22, s === 45 ? hex("#ffd070") : undefined), x, 184, 13.7);
   w.paste(D.washing(54, 20, 31), 462, 122, 15.4).paste(D.crates(2, hex("#c8382e"), 8), 326, 170, 14.4);
   w.paste(railing(204, 31, hex("#51405a"), { gap: 5, post: 51 }), 332, 170, 12.55, {}, near);
+  // a bamboo blind rolled up at the back, and what has been read already
+  const blind = new Px(84, 19).rect(0, 0, 84, 6, (x, y) => mul(hex("#c89c5a"), [1.25, 1, 0.92, 1.06, 0.8, 0.52][y] * (x % 21 < 2 ? 0.6 : 0.94 + hash2(x >> 2, y, 3) * 0.12)));
+  for (const x of [14, 68]) blind.rect(x, 0, 1, 13, hex("#8a3a34")).rect(x - 1, 13, 3, 2, hex("#d8584a")).rect(x - 1, 15, 3, 4, (a, b) => ((a + b) % 2 ? hex("#b8443a") : hex("#8a3430")));
+  w.paste(blind, 437, 146, 16.4).paste(bookPile(2, 5, 17), 414, 192, 13).paste(D.fuseBox(9, 12), 322, 158, 14.35);
 
   // ── the sign that tells the time ──
   const zs = 12.5;
@@ -164,6 +215,8 @@ export function world(): World {
   w.paste(D.bottleRow(60, 15, 4), 318, 340, 14.05).paste(D.bottleRow(28, 12, 7), 462, 343, 14.05);
   const front = boards(196, 31, hex("#a4643e"), 41, { upright: true, pitch: 8 });
   front.rect(0, 0, 196, 3, hex("#d89a5c")).rect(0, 3, 196, 1, hex("#5a3024"));
+  // strips of paper with what there is today
+  for (const [s, x, bg, fg] of [["餃子", 23, "#f4ead0", "#a83028"], ["冷麺", 57, "#e8f0f4", "#2a5aa0"], ["替玉", 91, "#f0d060", "#3a2420"], ["半熟", 125, "#f4ead0", "#a83028"]] as const) { front.rect(x, 5, 20, 11, (a, y) => mul(hex(bg), y === 15 || a === x + 19 ? 0.72 : 1)).rect(x + 7, 4, 6, 2, hex("#c8bc98")); text(front, "s8", s, x + 2, 7, hex(fg)); }
   w.box(k0 + 0.1, FY + 1, 13.75, k1 - k0 - 0.2, 1, 0.5, { front: { img: front }, top: { img: boards(196, 16, hex("#dca068"), 42) }, side: { color: WOOD } });
   for (let i = 0; i < 6; i++) { const x = -2.75 + i * 1.06; w.pole(x, 13.1, 0.045, FY, FY + 0.72, { color: hex("#8a92a8") }).pole(x, 13.1, 0.19, FY + 0.7, FY + 0.79, { color: hex("#c23a38") }); }
   // balcony in front of it
@@ -178,6 +231,7 @@ export function world(): World {
   w.paste(vine(50, 42, 15), 486, 376, 11.45, {}, near).paste(vine(34, 30, 17), 300, 376, 11.45, {}, near).paste(vine(26, 34, 19), 236, 205, 12.55);
 
   w.paste(vine(90, 70, 61, { bushy: 3.4 }), 420, 372, 11.44, {}, near).paste(vine(60, 60, 63, { bushy: 3 }), 468, 96, 12.04, {}, near).paste(vine(44, 74, 65), 232, 96, 12.52);
+  w.paste(beckoning(), 464, 315, 13.8, { emit: 0.42 }).paste(potted(33, hex("#5a7a9a"), 13, 17), 168, 268, 12.1, {}, near);
   w.paste(D.menuBoard("本日", 5), 476, 334, 11.8, {}, near).paste(potted(71, hex("#8a4a3a"), 22, 28), 300, 346, 11.75, {}, near).paste(D.crates(1, hex("#3a6ab0"), 12), 448, 350, 11.8, {}, near);
 
   // ── iron stairs ──
@@ -216,15 +270,23 @@ export function world(): World {
   bath.rect(0, 74, 176, 18, (x, y) => mul(hex("#a8a0a4"), 0.8 + hash2(x >> 3, y >> 2, 6) * 0.25));
   for (const x of [8, 122]) bath.add(S.windowPane(46, 44, { lit: hex("#ffcf86"), kind: "shoji", frame: hex("#3a2430") }), x, 24);
   bath.add(S.windowPane(26, 60, { lit: hex("#ffd890"), kind: "shoji", frame: hex("#3a2430") }), 62, 32).add(S.windowPane(26, 60, { lit: hex("#ffd890"), kind: "shoji", frame: hex("#3a2430") }), 88, 32);
+  // men to the left and women to the right, a hood over the boiler and a drainpipe
+  bath.add(D.plate("男湯", hex("#2c4f9c"), hex("#f4ead0")), 21, 9, { shadow: 1 }).add(D.plate("女湯", hex("#b03a4a"), hex("#f4ead0")), 135, 9, { shadow: 1 }).add(D.ventHood(), 4, 8).add(D.fuseBox(9, 12), 160, 27);
+  D.pipe(bath.img, [[172, 0], [172, 91]], hex("#8a7a80"), 2); D.pipe(bath.img, [[2, 0], [2, 91]], hex("#8a7a80"), 2);
+  for (const y of [24, 58]) for (const x of [1, 171]) bath.img.rect(x, y, 4, 2, hex("#4a3a40"));
+  moss(bath.img, 0, 70, 176, 22, ramp("#2c3a30", "#46583a", "#6a7a48"), { seed: 5, least: 0.62, where: (x, y) => !bath.emit.alpha(x, y) });
+  // whoever is in there has left a shadow on the paper
+  silhouette(bath, potted(82, WOOD, 12, 17), 132, 50, 0.55); silhouette(bath, D.bottleRow(24, 10, 9), 22, 57, 0.5);
   w.paste(bath.painted, 546, 282, zb, { gain: 0.85 });
   w.area([px(566, zb), py(300, zb), zb - 0.05], [5, 0, 0], [0, -1.8, 0], hex("#ffc070"), 0.5);
   w.paste(S.noren(60, 24, hex("#2c4f9c"), "ゆ湯", 2), 606, 304, zb - 0.3);
   const eave = -0.66;
   const ridge = 1.25;
-  w.quad([px(546, 17.6), ridge, 17.6], [px(716, 14.1) - px(536, 14.1), 0, 0], [0, eave - ridge, 14.1 - 17.6], { img: rooftiles(188, 54, hex("#566088"), 71, 8, 6) });
+  w.quad([px(546, 17.6), ridge, 17.6], [px(716, 14.1) - px(536, 14.1), 0, 0], [0, eave - ridge, 14.1 - 17.6], { img: weathered(rooftiles(188, 54, hex("#566088"), 71, 8, 6), 71) });
   w.front(px(534, 14.1), eave, 14.09, px(716, 14.1) - px(534, 14.1), 0.12, { color: hex("#6a4a44") });
   w.box(px(546, 17.6), ridge + 0.25, 17.4, 7, 0.3, 0.3, { front: { color: hex("#6a74a0") } });
   w.paste(gable(104, 34), 584, 252, 13.95);
+  w.paste(ridgeEnd(false), 552, 219, 17.2).paste(ridgeEnd(true), 709, 219, 17.2);
   const yu = S.neon("宵の湯", CYAN, { font: "s12", scale: 1, gap: 4, pad: 5, frame: CYAN, bg: hex("#10203a") });
   w.paste(yu, 636 - (yu.img.w >> 1), 229, 14.2, { group: "yu", gain: 1.25 });
   w.paste(tubes(26, 28, HOT_SPRING, CYAN, { x: 3, y: 5, k: 1.3, t: 2 }), 623, 199, 14.2, { group: "yu", gain: 1.25 });
@@ -249,14 +311,26 @@ export function world(): World {
   w.paste(logs, 600, 356, 12.4).paste(D.dish(14), 716, 236, 15).paste(D.aerial(28), 600, 196, 17.4);
   w.paste(vine(120, 84, 81, { bushy: 3.2 }), 600, 398, 11.68).paste(vine(50, 100, 83, { bloom: hex("#ff9ac8") }), 752, 398, 11.68);
   for (const x of [590, 716]) { const q = new Px(9, 60).rect(1, 0, 6, 6, hex("#5a5470")).rect(2, 1, 4, 4, INK).rect(2, 6, 4, 54, (a, b) => (hash2(a, b >> 2, 7) > 0.3 ? mul(hex("#4a5a50"), 1 - (b - 6) / 90) : null)); w.paste(q, x, 446, 11.72); }
+  // tubs drying by the door, and the sandals of those who are inside
+  w.paste(tubs(), 642, 353, 13.1).paste(sandals(hex("#c23a38")), 606, 382, 12.7).paste(sandals(hex("#3a5aa0")), 646, 384, 12.6).paste(D.plate("本日の湯 ゆず", hex("#6a4a34"), hex("#ffe8b8"), { pad: 2 }), 617, 283, 15.05, { gain: 1 });
   // chimney
   const zc = 21;
   const ch = px(682, zc);
   w.pole(ch, zc, 0.62, -3, 8.4, { color: hex("#b0949c") }).pole(ch, zc, 0.7, 8.1, 8.5, { color: hex("#6a5464") }).pole(ch, zc, 0.66, 6.2, 6.36, { color: hex("#6a5464") });
   w.paste(text(new Px(12, 52), "s12", "宵の湯", 0, 0, hex("#33283c"), { vertical: true, gap: 5 }), 677, 146, zc - 0.75, {}, { noOutline: true });
+  // poured in rings, black with soot at the mouth, with rungs up one side and a lamp for whoever flies low
+  const skin = new Px(24, 158), dirt = rng(77);
+  for (let y = 4; y < 158; y += 17) skin.rect(0, y, 24, 1, (x) => (hash2(x, y, 6) > 0.16 ? hex("#7c6470") : null)).rect(0, y + 1, 24, 1, (x) => (hash2(x, y, 8) > 0.72 ? hex("#d0b4ba") : null));
+  skin.rect(0, 0, 24, 46, (x, y) => (fbm(x / 4, y / 11, 3, 41) * 1.1 - y / 74 > 0.42 + ((x + y) % 2) * 0.09 ? hex("#5c4656") : null));
+  for (let i = 0; i < 6; i++) { let x = dirt.range(7, 19), y = i < 3 ? dirt.range(14, 32) : dirt.range(108, 138); for (let k = dirt.int(7, 15); k > 0; k--) { skin.set(x, y, hex("#64505e")); x += dirt.range(-0.9, 0.9); y += 1; } }
+  for (const x of [1, 5]) skin.rect(x, 2, 1, 156, hex("#4c3a4c"));
+  for (let y = 5; y < 158; y += 4) skin.rect(2, y, 3, 1, hex("#6c5668"));
+  w.paste(skin, 670, 96, zc - 0.68, {}, { noOutline: true, noShadow: true });
+  const beacon = new Px(5, 6).rect(1, 2, 3, 4, hex("#8a2a30")).rect(1, 1, 3, 3, hex("#ff6a5a")).set(2, 0, hex("#5a4a58"));
+  w.paste({ img: beacon, emit: new Px(5, 6).rect(1, 1, 3, 3, [255, 255, 255]) }, 681, 82, zc - 0.7, { gain: 1.2 });
 
   // ── the house down on the left ──
-  w.quad([px(52, 18), -2.1, 18], [6.4, 0, 0], [0, -1.7, -3.4], { img: rooftiles(196, 60, hex("#4f5880"), 91, 8, 6) });
+  w.quad([px(52, 18), -2.1, 18], [6.4, 0, 0], [0, -1.7, -3.4], { img: weathered(rooftiles(196, 60, hex("#4f5880"), 91, 8, 6), 91) });
   w.box(px(50, 14.8), -3.8, 14.7, 6, 6, 3, { front: D.block(170, 170, hex("#86758a"), 93, { floor: 40, col: 40, lit: 0.75, balcony: 0.55, top: 12 }), side: { color: hex("#5a4a62") } });
   // utility pole
   const zu = 13.2;
@@ -265,6 +339,12 @@ export function world(): World {
   for (const y of [5.9, 5.1]) w.front(ux - 1.1, y, zu - 0.14, 2.2, 0.11, { color: hex("#6a6080") });
   w.paste(D.transformer(), 113, 138, zu - 0.2).paste(D.transformer(), 82, 142, zu - 0.1).paste(D.fuseBox(16, 22), 102, 226, zu - 0.2).paste(D.plate("坂の上", hex("#2f5aa8"), [255, 255, 255], { vertical: true }), 104, 186, zu - 0.2);
   const notes = new Px(9, 60); D.stickers(notes, 0, 0, 9, 60, 9, 4); w.paste(notes, 106, 262, zu - 0.18);
+  // steps to climb it, a clamp every so often and the pipe of the earth lead
+  const steps = new Px(17, 230);
+  for (let y = 6; y < 230; y += 9) steps.rect(y % 2 ? 0 : 13, y, 4, 1, hex("#b0a8be")).set(y % 2 ? 0 : 16, y - 1, hex("#b0a8be"));
+  for (const y of [28, 84, 142, 196]) steps.rect(4, y, 9, 2, (x) => mul(hex("#8a829a"), x < 7 ? 1.2 : 0.7));
+  steps.rect(11, 90, 1, 140, hex("#58506a"));
+  w.paste(steps, 102, 96, zu - 0.15);
   return w;
 }
 
@@ -302,16 +382,19 @@ export async function compose(q: Quality): Promise<SceneArt> {
   const tones = (wall: string, shade: string, light: string, pane: string) => ({ wall: hex(wall), shade: hex(shade), light: hex(light), pane: hex(pane), lit: ramp("#ffd27a", "#ffb457", "#ffe6b0", "#ff9a5c", "#bfe4ff") });
   const far = skyline(W, 96, { seed: 12, tones: tones("#7c4a98", "#6a4190", "#b0609c", "#5e3a86"), min: 22, max: 88, wmin: 14, wmax: 34, detail: 0.4, glow: 0.42, sun: 260 });
   const mid = skyline(W, 110, { seed: 27, tones: tones("#553680", "#452d74", "#8a4a92", "#3a2766"), min: 26, max: 96, wmin: 20, wmax: 46, detail: 1, glow: 0.45, sun: 260 });
+  inhabited(mid, { seed: 402, tones: { shade: hex("#452d74"), light: hex("#8a4a92"), pane: hex("#3a2766") }, signs: 4, roofs: 0.7 });
   // roofs going down the hill, the nearest ones last
   const low = { img: new Px(W, 258), lights: new Px(W, 258) };
   [["#4a3474", "#3a2a66", "#7a4888", "#2e2256"], ["#3e2c68", "#30235a", "#6a3f82", "#261c4c"], ["#33255c", "#271d4e", "#583674", "#1e163e"]].forEach(([a, c, d, e], i) => {
     const foot = 76 + i * 56;
     low.img.rect(0, foot - 30, W, 290 - foot, hex(c));
     const row = skyline(W, 120, { seed: 41 + i * 7, tones: tones(a, c, d, e), min: 50 + i * 8, max: 74 + i * 26, wmin: 26 + i * 8, wmax: 44 + i * 14, houses: 0.8, detail: 1, glow: 0.5, sun: 260 });
+    inhabited(row, { seed: 411 + i, tones: { shade: hex(c), light: hex(d), pane: hex(e) }, signs: 3, roofs: 0.7 });
     for (let y = 0; y < 120; y++) for (let x = 0; x < W; x++) if (row.img.alpha(x, y)) low.lights.erase(x, y + foot - 120);
     low.img.blit(row.img, 0, foot - 120);
     low.lights.blit(row.lights, 0, foot - 120);
   });
+  inhabited(far, { seed: 401, tones: { shade: hex("#6a4190"), light: hex("#b0609c"), pane: hex("#5e3a86") }, far: true, roofs: 0.5 });
   const steel = mast(150, 26, hex("#c25a86"), hex("#ffb27a"));
   art.add("mast", steel.img, { x: 166, y: 130, trim: false }).add("mast+", steel.lights, { x: 166, y: 130, trim: false });
   art.add("cityFar", far.img, { x: 0, y: 186, trim: false }).add("cityFar+", far.lights, { x: 0, y: 186, trim: false });
@@ -321,8 +404,17 @@ export async function compose(q: Quality): Promise<SceneArt> {
   const tube = neonText("らーめん", [PINK, hex("#ffe4f2")], hex("#12091a"));
   art.add("name", tube.tube, { trim: false }).add("nameGlow", tube.halo, { trim: false });
   // the time left, bent from the same glass
-  addFigures(art, (_, y) => (y % 18 < 5 ? hex("#ffffff") : hex("#ffd9ee")), { outline: hex("#ff4fa8") });
-  art.add("timeGlow", haze(PINK), { trim: false });
+  const glass: Paint = (_, y, o) => (o.d < 0.4 ? hex("#ffffff") : o.side < 0 ? hex("#ffe2f1") : hex("#ffb4da"));
+  addNumerals(art, { w: 14, h: 24, t: 3, round: 5, soft: true, pad: 2, paint: glass, finish: (p) => p.outline(hex("#f0418c")).outline(hex("#5c1642"), true) }, smallWord((p) => text(p, "s12", "min", 0, 0, hex("#ffe2f1"), { gap: 1 }), 30, 14));
+  art.add("timeGlow", haze(PINK, 0.34, 38, 10, 7), { trim: false });
+  art.add("left", text(new Px(27, 15), "s12", "あと", 1, 1, hex("#d8f8ff"), { gap: 1 }).outline(hex("#2a86b8")), { trim: false }).add("leftGlow", haze(CYAN, 0.26, 11, 4, 5), { trim: false });
+  // a wind chime: glass, its tongue and a strip of paper that catches the air
+  art.frames("chime", [-1, 0, 1].map((s) => {
+    const p = new Px(13, 32).rect(6, 0, 1, 9, hex("#3a2a30"));
+    p.ellipse(6.5, 12.5, 4.5, 4, (x, y) => (y > 14 ? null : mix(hex("#a8dcec"), hex("#4a8ab0"), Math.max(0, Math.min(1, (x - 3) / 7))))).set(4, 11, hex("#ffffff")).rect(6, 12, 3, 1, hex("#e8504a")).set(9, 11, hex("#e8504a"));
+    p.line(6, 15, 6 + s, 20, hex("#6a5a68"));
+    return p.poly([[4 + s, 20], [9 + s, 20], [9 + s * 2, 30], [4 + s * 2, 30]], (x, y) => mul(hex("#f4e6d0"), y > 27 ? 0.8 : 1)).rect(5 + s, 22, 2, 1, hex("#c8504a")).rect(5 + s, 24, 2, 1, hex("#c8504a"));
+  }));
   const mark = (name: string, jp: string, en: string, c: RGB) => {
     const p = new Px(SIGN.gap - 4, 11);
     const jw = textWidth("s10", jp, 2);

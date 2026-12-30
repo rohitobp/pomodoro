@@ -10,6 +10,10 @@ import { posterScript } from "@/world/poster-script";
 /** Phones, tablets and screens, in CSS pixels with the density each of them has. */
 const SIZES = [[320, 568, 2], [320, 693, 2.25], [360, 800, 2], [414, 896, 2], [360, 640, 3], [390, 844, 3], [412, 823, 1.75], [430, 932, 3], [844, 390, 3], [768, 1024, 2], [1024, 768, 1], [1280, 720, 1], [1366, 768, 1.25], [1440, 900, 2], [1920, 1080, 1], [2560, 1080, 1], [3840, 2160, 1.5]] as const;
 
+/** How much of the bottom the controls cover, in CSS pixels, as measured on the page: phones, tablets, phones on their side and wide screens. */
+const COVER = { "dark-fantasy": [221, 183, 123, 103], tokyo: [189, 159, 99, 99], anime: [191, 167, 108, 102] } as const;
+const cover = (world: keyof typeof COVER, w: number, h: number) => COVER[world][w < 656 ? 0 : h <= 480 ? 2 : w < 1033 ? 1 : 3];
+
 describe("where a scene sits on the screen", () => {
   it.each(SCENES.map((s) => s.id))("%s fills any screen, with what matters in view", (id) => {
     const s = stills[id];
@@ -27,15 +31,15 @@ describe("where a scene sits on the screen", () => {
     }
   });
 
-  it.each(SCENES.map((s) => s.id))("%s keeps what matters clear of the controls of the timer", (id) => {
+  it.each(SCENES)("$id keeps what matters, and with it the time, clear of the controls of the timer", ({ id, world }) => {
     const s = stills[id];
-    for (const [w, h, dpr] of [...SIZES, [1280, 665, 1], [1536, 730, 1.25], [1920, 950, 1], [390, 664, 3]] as const) {
+    for (const [w, h, dpr] of [...SIZES, [1280, 665, 1], [1536, 730, 1.25], [1920, 950, 1], [390, 664, 3], [360, 700, 3], [375, 553, 2], [932, 430, 3]] as const) {
       const at = `${w}×${h}@${dpr}`;
       const f = frame(s, Math.round(w * dpr), Math.round(h * dpr), dpr);
       const css = f.scale / dpr;
       const top = (s.keep[1] - f.y) * css;
       expect(top, `${at}: under the bar`).toBeGreaterThan(58);
-      expect(top + s.keep[3] * css, `${at}: under the panel`).toBeLessThan(h - (w < 656 ? 190 : h < 480 ? 88 : 108));
+      expect(top + s.keep[3] * css, `${at}: under the panel`).toBeLessThan(h - cover(world, w, h) + 1);
       expect(f.x >= 0 && f.y >= 0 && f.x + f.w <= s.size[0] && f.y + f.h <= s.size[1], at).toBe(true);
     }
   });

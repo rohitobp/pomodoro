@@ -8,7 +8,7 @@ const CLOTH: Stuff = { tones: ramp("#0b0709", "#1c0c11", "#331218", "#541b20", "
 const LEATHER: Stuff = { tones: ramp("#120b0a", "#25160f", "#3f2617", "#5f3d22", "#8a5f36"), mid: 0.45, gain: 0.7, line: hex("#070406") };
 const GOLD: Stuff = { tones: ramp("#1c1208", "#4a3212", "#83601f", "#c0953a", "#f2d982"), mid: 0.42, gain: 0.7, shine: 0.6, line: hex("#0b0705") };
 const BLADE: Stuff = { tones: ramp("#1c232c", "#37434f", "#5d6d78", "#8fa2a8", "#c9d6d2", "#f4f7ea"), mid: 0.5, gain: 0.5, line: hex("#07080c") };
-const ROCK: Stuff = { tones: ramp("#14161a", "#22262a", "#363b3c", "#52574f", "#75786a", "#a1a28d"), mid: 0.42, gain: 0.7, grit: 0.12, facet: 15, line: hex("#0b0c0f") };
+export const ROCK: Stuff = { tones: ramp("#14161a", "#22262a", "#363b3c", "#52574f", "#75786a", "#a1a28d"), mid: 0.42, gain: 0.7, grit: 0.12, facet: 15, line: hex("#0b0c0f") };
 const DARK: RGB = hex("#050609"), EDGE: RGB = hex("#6f7f88"), SOFT: RGB = hex("#3b4653");
 
 export function knight() {

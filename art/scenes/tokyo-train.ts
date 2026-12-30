@@ -1,17 +1,18 @@
 import { sittingCat } from "../lib/actors";
 import { SceneArt, addBaked } from "../lib/atlas";
-import { addFigures } from "../lib/brand";
 import { bake, halo } from "../lib/bake";
 import { skyline } from "../lib/city";
 import { type RGB, bayer4, clamp, hex, mix, mul, ramp, smooth, toLinear } from "../lib/color";
 import { text, textWidth } from "../lib/font";
 import { fbm, hash2, rng } from "../lib/noise";
+import { addNumerals, smallWord } from "../lib/numerals";
 import * as P from "../lib/props";
 import { Px, glow } from "../lib/px";
 import { guitarCase, reader, sleeper } from "../lib/riders";
 import { type Mat, type Quality, World } from "../lib/rt";
 import { moon, skyGradient } from "../lib/sky";
 import * as S from "../lib/street";
+import { furnish, rained } from "../lib/wear";
 
 /** The last train home. The city runs past the windows while you work; on a break it stops at a station. */
 export const W = 800;
@@ -105,6 +106,18 @@ function panelling(): Px {
     // sill with two finger grips
     p.rect(x0 + 8, y(PANE_Y[1]) + 3, w - 16, 1, mul(STEEL, 1.35));
   }
+  // screws, a slot for the air under each window, and the stickers of the seats for those who need them
+  for (const [x0, x1] of PANES) {
+    for (let x = x0 + 10; x < x1 - 6; x += 30) p.rect(x, y(179), 1, 1, mul(CREAM, 0.55)).set(x + 1, y(180), mul(CREAM, 1.2));
+    p.rect(x0 + 40, y(178), x1 - x0 - 80, 4, (x, v) => mul(CREAM, x % 4 < 3 && v % 2 ? 0.52 : 0.9));
+  }
+  const care = new Px(26, 15).round(0, 0, 26, 15, 2, hex("#3f8fd0")).rect(1, 1, 24, 1, hex("#8cc4ee"));
+  for (const [x, c] of [[4, "#ffffff"], [11, "#ffe07a"], [18, "#ffffff"]] as const) care.rect(x + 1, 3, 2, 2, hex(c)).rect(x, 6, 4, 4, hex(c)).rect(x, 10, 1, 2, hex(c)).rect(x + 3, 10, 1, 2, hex(c));
+  p.blit(care, 779, y(192)).blit(care, -2, y(192));
+  // the number of the car, and where to stand
+  p.blit(new Px(16, 10).rect(0, 0, 16, 10, hex("#2f6f8f")).rect(0, 0, 16, 1, hex("#7ab4cc")), 303, y(196));
+  text(p, "s8", "3号", 304, y(197), hex("#ffffff"));
+  p.blit(new Px(10, 12).rect(0, 0, 10, 12, hex("#f4f0e4")).rect(1, 1, 8, 5, hex("#4a9ac8")).ellipse(4, 4, 1.6, 1.6, hex("#ffffff")).rect(1, 8, 7, 1, hex("#8a8478")).rect(1, 10, 5, 1, hex("#8a8478")), 481, y(198));
   // doorway
   p.rect(DOOR.x0 - 5, y(DOOR.y0) - 4, DOOR.x1 - DOOR.x0 + 10, 220, mul(STEEL, 1.02)).rect(DOOR.x0 - 5, y(DOOR.y0) - 4, 1, 220, mul(STEEL, 1.4)).rect(DOOR.x0 - 2, y(DOOR.y0) - 2, DOOR.x1 - DOOR.x0 + 4, 218, hex("#2b2c34"));
   for (let b = y(DOOR.y0); b < 266; b++) for (let a = DOOR.x0; a < DOOR.x1; a++) p.erase(a, b);
@@ -124,6 +137,10 @@ function leaf(right: boolean): Px {
   p.round(x0 - 4, 11, 56, 108, 8, mul(STEEL, 1.2)).round(x0 - 2, 13, 52, 104, 7, hex("#23242c"));
   const hole = new Px(48, 100).round(0, 0, 48, 100, 6, [1, 1, 1]);
   hole.each((a, b, i) => { if (hole.d[i + 3]) p.erase(x0 + a, 15 + b); });
+  // brushed metal: the seats and the lamps show in it as soft stripes, and years of bags have scratched it
+  const k = right ? 17 : 5;
+  p.map((c, x, y) => { const m = fbm(x / 2.1, y / 60, 2, 40 + k) - 0.5, seat = smooth(104, 124, y) * smooth(176, 160, y), lamp = Math.max(0, 1 - Math.abs(x - (right ? 60 : 15)) / 7) * smooth(210, 120, y) * smooth(118, 132, y); return mix(mul(c, 1 + m * 0.16 + lamp * 0.2), hex("#5f9a80"), seat * 0.12 * (0.6 + m)); });
+  for (let i = 0; i < 24; i++) { const x = hash2(i, 1, k) * w, y = 122 + hash2(i, 2, k) * 92, n = 3 + hash2(i, 3, k) * 13, d = hash2(i, 4, k) > 0.5 ? 1 : -1; for (let j = 0; j < n; j++) { const X = Math.round(x + j), Y = Math.round(y + j * d * hash2(i, 5, k) * 0.7); if (p.alpha(X, Y)) p.set(X, Y, mul(p.get(X, Y), i % 3 ? 1.07 : 0.93)); } }
   p.rect(0, 150, w, 1, mul(STEEL, 0.62)).rect(0, 151, w, 1, mul(STEEL, 1.25)).rect(0, 196, w, 21, mul(STEEL, 0.8)).rect(0, 196, w, 1, mul(STEEL, 1.3));
   const edge = right ? 0 : w - 4;
   p.rect(edge, 0, 4, h, hex("#2a2b33")).rect(right ? 4 : w - 5, 0, 1, h, mul(STEEL, 1.35));
@@ -133,9 +150,26 @@ function leaf(right: boolean): Px {
   text(s, "s8", "注意", 12, 2, hex("#2a2028"));
   s.ellipse(6, 8, 3, 2.4, hex("#2a2028")).rect(2, 4, 2, 2, hex("#2a2028")).rect(5, 3, 2, 2, hex("#2a2028")).rect(8, 4, 2, 2, hex("#2a2028"));
   p.blit(s, x0 + 9, 98);
+  // screws along the plate, the number of the door, a small advert and a sticker about bags
+  for (let x = 8; x < w - 4; x += 12) p.rect(x, 200, 1, 1, mul(STEEL, 0.5)).set(x + 1, 201, mul(STEEL, 1.4)).rect(x, 212, 1, 1, mul(STEEL, 0.5));
+  p.ellipse(right ? 68 : 9, 6, 4.5, 4.5, hex("#2f6f8f")); text(p, "s8", right ? "2" : "1", right ? 66 : 7, 2, hex("#ffffff"));
+  const ad = new Px(17, 22).rect(0, 0, 17, 22, right ? hex("#f2d04a") : hex("#e8f0ee")).rect(0, 0, 17, 1, hex("#ffffff"));
+  if (right) ad.poly([[3, 12], [4, 5], [6, 8], [10, 8], [12, 5], [13, 12], [11, 15], [5, 15]], hex("#2a2028")).rect(5, 10, 2, 1, hex("#ffe9a0")).rect(9, 10, 2, 1, hex("#ffe9a0")).rect(3, 18, 11, 1, hex("#8a5a20"));
+  else ad.poly([[0, 14], [5, 7], [9, 11], [12, 6], [17, 13], [17, 22], [0, 22]], hex("#4f9a8a")).ellipse(12, 4, 2, 2, hex("#f0904a")).rect(3, 16, 11, 1, hex("#e8f6f0")).rect(3, 18, 8, 1, hex("#e8f6f0"));
+  p.blit(ad.frame(0, 0, 17, 22, hex("#8f959c")), right ? 48 : 12, 158);
   return p;
 }
 
+/** What a day of feet leaves on the floor: scuffs, a darker border by the seats, a ticket and a leaf. */
+function trodden(p: Px): Px {
+  const r = rng(77);
+  p.map((c, x, y) => (y > 296 && y < 300 ? mul(c, 0.7) : y >= 300 ? mul(c, 0.86) : mul(c, 1 - 0.16 * Math.max(0, fbm(x / 60, y / 34, 3, 12) - 0.5) * 2 + 0.1 * smooth(90, 20, Math.abs(x - 450)))));
+  for (let i = 0; i < 90; i++) { const x = r.range(0, p.w), y = r.range(10, 320), n = r.int(5, 22), a = r.range(-0.5, 0.5), k = r.chance(0.6) ? 0.82 : 1.16; for (let j = 0; j < n; j++) { const X = Math.round(x + j), Y = Math.round(y + j * a); p.set(X, Y, mul(p.get(X, Y), k)); } }
+  // two lines of studs in front of the doors
+  for (let k = 0; k < 40; k++) for (const v of [284, 290]) p.rect(376 + k * 4, v, 2, 2, hex("#8f8b7e"));
+  p.poly([[610, 214], [626, 209], [630, 220], [614, 225]], hex("#efe2c4")).line(613, 217, 624, 213, hex("#c8503c")).line(615, 220, 622, 218, hex("#8a7a64"));
+  return p.poly([[330, 180], [339, 176], [344, 181], [337, 186]], hex("#b8782e")).line(330, 180, 345, 181, hex("#7a4a1c"));
+}
 const moquette = (w: number, h: number): Px => {
   const base = hex("#2b6f58");
   return new Px(w, h).rect(0, 0, w, h, (x, y) => {
@@ -177,7 +211,7 @@ export function car(): World {
       w.area([-3.5 + k * 1.2, 2.245, z], [1.12, 0, 0], [0, 0, 0.18], WARM, z > 2 ? 4.6 : 7);
     }
   }
-  w.floor(-3.6, 0, 1.6, 7.2, Z - 1.6, { img: linoleum(900, 330), wet: 0.36 }, { noOutline: true });
+  w.floor(-3.6, 0, 1.6, 7.2, Z - 1.6, { img: trodden(linoleum(900, 330)), wet: 0.36 }, { noOutline: true });
   w.floor(at(DOOR.x0), 0.004, 3.18, at(DOOR.x1) - at(DOOR.x0), 0.2, { img: new Px(76, 12).rect(0, 0, 76, 12, (x, y) => (y > 9 ? hex("#8f949c") : (x % 6 < 3) === (y % 6 < 3) ? hex("#e8b63a") : hex("#c9962a"))), wet: 0.2 }, { noOutline: true });
 
   // doors live on their own layers so they can slide
@@ -191,6 +225,10 @@ export function car(): World {
   hood.rect(0, 0, box.w, 1, mul(CREAM, 1.3)).rect(0, box.h - 6, box.w, 6, mul(CREAM, 0.8)).rect(0, box.h - 6, box.w, 1, mul(CREAM, 0.55));
   hood.round(LCD.x - box.x - 4, LCD.y - box.y - 4, LCD.w + 8, LCD.h + 8, 3, hex("#1b1c24"));
   for (const x of [5, box.w - 7]) hood.rect(x, 4, 2, 2, mul(CREAM, 0.55)).rect(x, box.h - 11, 2, 2, mul(CREAM, 0.55));
+  // a frame of metal around the screen, holes for the voice that names the stops, and the lamp of the doors
+  hood.frame(LCD.x - box.x - 5, LCD.y - box.y - 5, LCD.w + 10, LCD.h + 10, mul(STEEL, 0.9)).rect(LCD.x - box.x - 4, LCD.y - box.y - 5, LCD.w + 8, 1, mul(STEEL, 1.35));
+  for (let a = 0; a < 7; a++) for (let b = 0; b < 2; b++) hood.set(70 + a * 2, box.h - 4 + b * 2, mul(CREAM, 0.42)).set(118 + a * 2, box.h - 4 + b * 2, mul(CREAM, 0.42));
+  hood.rect(95, box.h - 5, 10, 4, hex("#3a1618")).rect(96, box.h - 4, 8, 2, hex("#6a1f20"));
   w.paste(hood, box.x, box.y, zb);
   const hx0 = at(box.x, zb);
   const hx1 = at(box.x + box.w, zb);
@@ -208,14 +246,22 @@ export function car(): World {
     const back = moquette(330, 62);
     for (let k = 0; k < 7; k++) back.rect(k * 52 + (s < 0 ? 18 : 0), 0, 1, 62, hex("#17443a"));
     back.rect(0, 0, 330, 2, hex("#6fb48e")).rect(0, 58, 330, 4, hex("#1c4f40"));
+    // seams, buttons and the places where people lean
+    for (let k = 0; k < 7; k++) { const x = k * 52 + (s < 0 ? 18 : 0); back.rect(x + 1, 2, 1, 56, (a, b) => mul(back.get(a, b), 1.25)); for (const v of [14, 40]) { back.ellipse(x + 26, v, 1.6, 1.6, hex("#1c4f40")).set(x + 26, v - 1, hex("#8ccaa8")); for (let q = 1; q < 6; q++) back.set(x + 26 + q * 2, v + (q >> 1), hex("#245c4b")).set(x + 26 - q * 2, v + (q >> 1), hex("#245c4b")); } }
+    back.map((c, x, y) => mul(c, 1 - 0.2 * Math.max(0, fbm(x / 22, y / 26, 3, 61) - 0.46) * 2 - 0.1 * smooth(18, 30, Math.abs((((x - (s < 0 ? 18 : 0)) % 52) + 52) % 52 - 26))));
     w.quad([x0, 0.93, 3.37], [len, 0, 0], [0, -0.5, -0.13], { img: back });
     w.floor(x0, 0.93, 3.37, len, 0.03, { color: hex("#8f8a7c") });
     const seat = moquette(330, 44);
     for (let k = 0; k < 7; k++) seat.rect(k * 52 + (s < 0 ? 18 : 0), 0, 1, 44, hex("#17443a"));
+    for (let k = 0; k < 7; k++) { const x = k * 52 + (s < 0 ? 18 : 0); seat.rect(x + 1, 0, 1, 44, (a, b) => mul(seat.get(a, b), 1.25)); seat.ellipse(x + 26, 22, 15, 12, (a, b) => mul(seat.get(a, b), 0.93)); }
+    for (let k = 0; k < 26; k++) seat.set(Math.floor(hash2(k, s, 71) * 330), Math.floor(hash2(k, s, 72) * 44), hex("#d8c8a0"));
     w.floor(x0, 0.43, 2.86, len, 0.4, { img: seat });
     w.quad([x0, 0.43, 2.86], [len, 0, 0], [0, -0.11, 0.03], { img: moquette(330, 13).map((c) => mul(c, 0.86)) });
     // heater under the seat
     const grille = new Px(300, 34).rect(0, 0, 300, 34, (x, y) => (x % 34 < 2 ? hex("#8b857a") : y % 4 < 2 ? hex("#4a4742") : hex("#23211f")));
+    // screws and dust on it; what fell under the seat stays there
+    for (let k = 0; k < 9; k++) grille.set(k * 34, 3, hex("#d8d2c4")).set(k * 34, 30, hex("#d8d2c4"));
+    grille.map((c, x, y) => (y > 24 ? mix(c, hex("#6a6256"), 0.24 * fbm(x / 9, y / 4, 2, 6)) : c));
     w.front(x0, 0.32, 3.0, len, 0.32, { img: grille });
     // end panel by the door and its rails
     const ex = s < 0 ? -0.8 : 0.77;
@@ -245,6 +291,10 @@ export function car(): World {
   const cloth = new Px(52, 34).rect(0, 0, 52, 34, (x, y) => ((((x + y) >> 2) + ((x - y + 80) >> 2)) % 3 === 0 ? hex("#e9d8b0") : hex("#4a3a7a"))).poly([[14, 0], [26, 9], [38, 0]], hex("#3a2c62")).poly([[19, 2], [26, 6], [33, 2], [30, 9], [22, 9]], hex("#6a58a4"));
   w.box(1.9, 2.1, 3.02, 0.42, 0.28, 0.3, { front: { img: cloth }, side: { color: hex("#3a2c62") }, top: { color: hex("#6a58a4") } });
 
+  // a hat, a roll of drawings and a paper bag beside them
+  const straw = new Px(50, 20).ellipse(25, 16, 25, 4, (x, y) => mul(hex("#d8b878"), y > 16 ? 0.72 : (x + y) % 3 ? 1 : 0.86)).poly([[11, 16], [13, 4], [18, 1], [32, 1], [37, 4], [39, 16]], (x, y) => mul(hex("#dcbc7c"), (x < 16 ? 1.14 : x > 34 ? 0.74 : 1) * ((x + y) % 3 ? 1 : 0.88))).rect(12, 12, 27, 3, hex("#3a4a7a"));
+  w.paste(straw, 236, Math.round(HZ - ((1.815 - EYE) * F) / 3.06) - 20, 3.06);
+  w.paste(new Px(64, 9).rect(0, 0, 64, 9, (x, y) => mul(hex("#d8c8a4"), [0.8, 1.12, 1.2, 1.1, 1, 0.92, 0.82, 0.7, 0.55][y] * (x < 4 || x > 59 ? 0.6 : x === 20 || x === 44 ? 0.75 : 1))), 706, Math.round(HZ - ((1.815 - EYE) * F) / 3.1) - 9, 3.1);
   // passengers are drawn on top by the site; here they only cast shadows and show in the floor
   const ghost = (img: Px, x: number, y: number, z: number) => w.paste(img, x, y, z, {}, { hidden: true });
   ghost(sleeper(0), SEAT.sleeper.x - 56, SEAT.sleeper.y - 122, 2.98);
@@ -290,7 +340,7 @@ function downtown(seed: number): Px {
     const w = Math.min(r.int(46, 104), NEAR.w - x < 30 ? 60 : 200);
     const h = r.int(54, 118);
     const y = NEAR.h - h;
-    const f = night(S.facade(w, h, r.pick(walls), r.int(1, 9999), { floor: r.pick([15, 17, 19]), col: r.pick([12, 14, 17]), litChance: 0.55, ac: 0.16, warm: ramp("#ffd98a", "#ffc26a", "#e8f0ff", "#ffe8b8", "#c8e4ff") }));
+    const f = night(furnish(rained(S.facade(w, h, r.pick(walls), r.int(1, 9999), { floor: r.pick([15, 17, 19]), col: r.pick([12, 14, 17]), litChance: 0.55, ac: 0.16, warm: ramp("#ffd98a", "#ffc26a", "#e8f0ff", "#ffe8b8", "#c8e4ff") }), seed + x, 0.7), seed + x + 1, 4, { small: true, lit: false }));
     wall.add(f, x, y);
     wall.rect(x, y, w, 1, hex("#5a5f96")).rect(x + w - 1, y, 1, h, hex("#1a1c3c"));
     // on the roof: a sign, a tank or an aerial
@@ -441,6 +491,16 @@ function platform(): Px {
   for (let k = 0; k < 4; k++) { const x = 351 + k * 25; p.round(x, y(272), 21, 26, 4, (a) => mul(seat, a < x + 3 ? 1.3 : a > x + 17 ? 0.75 : 1)); p.rect(x, y(300), 21, 6, mul(seat, 1.25)).rect(x, y(306), 21, 2, mul(seat, 0.6)); }
   p.rect(349, y(308), 102, 3, hex("#59606a")); for (const x of [359, 395, 437]) p.rect(x, y(311), 3, 17, hex("#4a505a"));
   p.rect(343, y(328), 116, 3, (a, b) => mul(p.get(a, b), 0.62));
+  // bins, a cabinet for the fire hose and a stand with the timetable, all without words
+  const bins = new Px(46, 38);
+  for (const [x, c] of [[0, "#4a7ab0"], [16, "#5a9a6a"], [32, "#8a8f98"]] as const) bins.rect(x, 4, 14, 34, (a, b) => mul(hex(c), a < x + 2 ? 1.25 : a > x + 11 ? 0.68 : b < 7 ? 1.2 : 0.95)).ellipse(x + 7, 13, 4, 4, hex("#14161e")).rect(x + 3, 24, 8, 7, hex("#e8ece8"));
+  put(bins, 124, 332); put(bins, 640, 332);
+  const hose = new Px(26, 44).rect(0, 0, 26, 44, (x, y) => mul(hex("#c83a32"), x < 1 || y < 1 ? 1.3 : x > 24 || y > 42 ? 0.6 : 0.95)).frame(3, 12, 20, 28, hex("#8a221e")).ellipse(13, 6, 3.4, 3.4, hex("#ffb0a0")).rect(18, 24, 2, 5, hex("#f0e8d8"));
+  p.blit(hose, 20, y(256));
+  const times = new Px(34, 92).rect(3, 50, 2, 42, hex("#5a606a")).rect(29, 50, 2, 42, hex("#5a606a")).rect(0, 0, 34, 54, hex("#f0f0e6")).rect(0, 0, 34, 8, hex("#2f8a5e")).frame(0, 0, 34, 54, hex("#7a8088"));
+  for (let v = 12; v < 50; v += 4) for (let a = 4; a < 30; a += 5) times.rect(a, v, 3, 2, hash2(a, v, 6) > 0.86 ? hex("#d8483a") : hex("#6a7078"));
+  put(times, 462, 334);
+  for (let i = 0; i < 90; i++) { const a = Math.floor(hash2(i, 1, 88) * W), v = y(210) + Math.floor(hash2(i, 2, 88) * 100); p.rect(a - (a % 6) + 1, v - (v % 6) + 1, 5, 5, (m, n) => mul(p.get(m, n), hash2(i, 3, 88) > 0.5 ? 1.06 : 0.9)); }
   // round columns
   for (const x of [186, 500]) {
     p.rect(x, 0, 24, y(348), (a, v) => { const u = (a - x) / 24; return mul(hex("#dfe0d6"), (0.62 + 0.5 * Math.sin(Math.min(1, u * 1.15 + 0.05) * Math.PI)) * pool(x, v + top)); });
@@ -531,8 +591,14 @@ export async function compose(q: Quality): Promise<SceneArt> {
     return text(p, "s8", en, 119, 4, hex("#b8c8f0"), { gap: 0, align: "right" });
   };
   art.add("wordFocus", stop("夜明け", "YOAKE"), { trim: false }).add("wordShort", stop("茶屋町", "CHAYAMACHI"), { trim: false }).add("wordLong", stop("星ヶ丘", "HOSHIGAOKA"), { trim: false });
-  addFigures(art, (_, y) => (y < 10 ? hex("#ffffff") : hex("#cfe0ff")));
+  addNumerals(art, { w: 11, h: 18, t: 3, round: 4, pad: 1, paint: (_, y, o) => (o.d > 0.9 && o.side > 0.3 ? hex("#b4c8f4") : y < 9 ? hex("#ffffff") : hex("#e4edff")) }, smallWord((p) => text(p, "s10", "min", 0, 0, hex("#b8c8f0"), { gap: 1 }), 30, 14));
   art.add("left", text(new Px(26, 20), "s8", "あと", 0, 10, hex("#8fa4d8"), { gap: 0 }), { trim: false });
+  // the train on the line of the screen, the shine of the glass over it and the lamp that blinks with the doors
+  const small = new Px(17, 8).round(0, 0, 17, 7, 2, hex("#f4f8ff")).rect(1, 4, 15, 1, hex("#3fbf8a")).rect(2, 2, 3, 2, hex("#1c2a55")).rect(6, 2, 3, 2, hex("#1c2a55")).rect(10, 2, 3, 2, hex("#1c2a55")).rect(14, 2, 2, 2, hex("#1c2a55")).rect(3, 7, 3, 1, hex("#6a7aa8")).rect(11, 7, 3, 1, hex("#6a7aa8"));
+  art.add("tram", small, { trim: false });
+  const gloss = new Px(LCD.w, LCD.h);
+  gloss.each((x, y) => { const u = x + y * 0.9, a = (u > 118 && u < 146 ? 0.8 : u > 151 && u < 157 ? 0.6 : 0) * (1 - y / 70) + (y < 2 ? 0.7 : 0); if (a * 0.9 > bayer4(x, y)) gloss.set(x, y, [17, 21, 34]); });
+  art.add("gloss", gloss, { trim: false }).add("doorLamp", glow(9, hex("#ff4a30"), 0.95), { trim: false });
   const tag = (jp: string, en: string, c: RGB) => {
     const p = new Px(46, LCD.h).rect(0, 0, 46, LCD.h, (_, y) => mul(c, y < 1 ? 1.35 : y > LCD.h - 3 ? 0.7 : 1));
     text(p, "s12", jp, 23, 11, hex("#ffffff"), { align: "center", gap: 2, bold: true });
@@ -566,6 +632,9 @@ export async function compose(q: Quality): Promise<SceneArt> {
       const s = v * (0.85 - y / 170);
       if (s > bayer4(x, y) * 0.9) glass.set(x, y, [20, 22, 30]);
     }
+  // the tubes of the ceiling, a rail and its straps, seen in the dark window
+  for (const [x0, x1] of PANES) for (const [y, k] of [[12, 1], [13, 0.7], [31, 0.5]] as const) for (let x = x0 + 4; x < x1 - 4; x++) if ((x + 300) % 146 > 16 && k * 0.72 > bayer4(x, y)) glass.set(x, y, [34, 36, 46]);
+  for (const [x0, x1] of PANES) for (let x = x0 + 20; x < x1 - 14; x += 31) { glass.rect(x, 32, 1, 9, [18, 20, 28]); for (let a = 0; a < 20; a++) glass.set(Math.round(x + Math.cos(a / 3.18) * 4), Math.round(45 + Math.sin(a / 3.18) * 4), [22, 24, 32]); }
   art.add("glass", glass, { x: 0, y: 180 });
   return art;
 }

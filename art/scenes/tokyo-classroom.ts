@@ -1,19 +1,22 @@
 import { sittingCat } from "../lib/actors";
 import { SceneArt, addBaked } from "../lib/atlas";
-import { addFigures } from "../lib/brand";
+import { tomato } from "../lib/brand";
 import { bake } from "../lib/bake";
 import { mast, skyline } from "../lib/city";
 import * as D from "../lib/clutter";
 import { type RGB, bayer4, hex, mix, mul, ramp } from "../lib/color";
-import { bigText, text } from "../lib/font";
+import { bigText, text, textWidth } from "../lib/font";
 import { house } from "../lib/furniture";
 import { hash2, rng } from "../lib/noise";
+import { type Paint, addNumerals, smallWord } from "../lib/numerals";
 import * as P from "../lib/props";
 import { type Pt, Px, glow } from "../lib/px";
+import { inhabited } from "../lib/roofs";
 import { type Mat, type PrimOpts, type Quality, World } from "../lib/rt";
 import { type Pupil, deskSet, pupilSide, turned } from "../lib/school";
 import { cloudBank, moon, skyGradient } from "../lib/sky";
 import * as S from "../lib/street";
+import { bare } from "../lib/wear";
 
 /** A classroom high over the city after dark. The clock is the big screen on the tower across the street. */
 export const W = 800;
@@ -48,6 +51,7 @@ function city() {
     if (!steady) e?.each((a, b, i) => { if (e.d[i + 3]) lights[Math.floor(hash2((x + a) >> 3, (y + b) >> 3, 5) * 4)].set(x + a, y + b, img.get(a, b)); });
   };
   const far = skyline(W, 90, { seed: 33, tones: { wall: hex("#34366e"), shade: hex("#2a2c60"), light: hex("#4a4488"), pane: hex("#2c2e62"), lit: ramp("#ffd58a", "#bcd8ff", "#ffe6b8") }, min: 26, max: 74, wmin: 12, wmax: 30, detail: 0.4, glow: 0.45 });
+  inhabited(far, { seed: 611, tones: { shade: hex("#2a2c60"), light: hex("#4a4488"), pane: hex("#2c2e62") }, far: true, roofs: 0.6 });
   add(far.img, far.lights, 0, 84);
   const m = mast(150, 26, hex("#8a4a5a"), hex("#ff9a5a"));
   add(m.img, undefined, 560, 26);
@@ -69,6 +73,7 @@ function city() {
   const sy = SCREEN.y - y0;
   base.rect(sx - 5, sy - 5, SCREEN.w + 10, SCREEN.h + 10, hex("#10122a")).frame(sx - 5, sy - 5, SCREEN.w + 10, SCREEN.h + 10, hex("#4a4c80")).rect(sx, sy, SCREEN.w, SCREEN.h, hex("#0a0c20"));
   for (const l of lights) for (let y = sy - 5; y < sy + SCREEN.h + 5; y++) for (let x = sx - 5; x < sx + SCREEN.w + 5; x++) l.erase(x, y);
+  steelwork(base, lights, sx, sy);
   // the tower whose windows dance on a break
   const wx = SHOW.x - 6;
   const wy = SHOW.y - y0 - 8;
@@ -79,16 +84,84 @@ function city() {
     const x = SHOW.x + i * SHOW.dx;
     const y = SHOW.y - y0 + j * SHOW.dy;
     base.rect(x, y, 5, 5, hex("#1a1a3e"));
-    if (hash2(i, j, 9) > 0.45) lights[Math.floor(hash2(i, j, 4) * 4)].rect(x, y, 5, 5, warm[Math.floor(hash2(i, j, 7) * 4)]);
+    // the edge of each floor, and the sky in the dark panes
+    base.rect(x - 1, y + 6, 7, 1, hex("#3a3870"));
+    if (hash2(i, j, 21) > 0.7) base.set(x, y, hex("#4a4a86")).set(x + 1, y, hex("#33336a")).set(x, y + 1, hex("#33336a"));
+    if (hash2(i, j, 9) > 0.45) {
+      const l = lights[Math.floor(hash2(i, j, 4) * 4)], c = warm[Math.floor(hash2(i, j, 7) * 4)], q = hash2(i, j, 23);
+      l.rect(x, y, 5, 5, c);
+      // blinds, curtains, a plant, a lamp, somebody who works late
+      if (q < 0.2) l.rect(x, y, 5, 2, mul(c, 0.62)).rect(x, y + 1, 5, 1, mul(c, 0.8));
+      else if (q < 0.36) l.rect(x, y, 1, 5, mul(c, 0.6)).rect(x + 4, y, 1, 5, mul(c, 0.6));
+      else if (q < 0.5) l.rect(x + 1, y + 3, 1, 2, mul(c, 0.34)).rect(x, y + 2, 3, 1, mul(c, 0.5));
+      else if (q < 0.64) l.rect(x + 3, y + 1, 1, 1, [255, 255, 255]).rect(x + 2, y + 2, 3, 1, mix(c, [255, 255, 255], 0.5));
+      else if (q < 0.8) l.rect(x + 2, y + 2, 2, 3, mul(c, 0.3)).set(x + 2, y + 1, mul(c, 0.4));
+    }
   }
+  const roof = new Px(W, h);
+  inhabited({ img: base, lights: roof }, { seed: 612, tones: { shade: hex("#1f2148"), light: hex("#6a68a8"), pane: hex("#010101") }, roofs: 0.85 });
+  lights[3].blit(roof, 0, 0);
   // neon on the lower blocks
   const wall = new S.Wall(new Px(W, h));
   const block = (x: number, w: number, t: number) => { wall.rect(x, h - t, w, t, (a, b) => mul(hex("#1e1c40"), (b === h - t ? 1.9 : 1) * (0.9 + hash2(a >> 3, b >> 2, 3) * 0.2))); };
   block(0, 122, 44); block(118, 96, 34); block(400, 150, 40); block(552, 128, 30); block(664, 140, 46);
+  // small fronts, one beside the other, with their windows, awnings and boxes
+  const low = rng(613), top = new Px(W, h);
+  for (const [x0, w, t] of [[0, 122, 44], [118, 96, 34], [400, 150, 40], [552, 128, 30], [664, 140, 46]] as const) for (let x = x0; x < x0 + w - 8; ) {
+    const n = Math.min(low.int(22, 38), x0 + w - x), c = low.pick(ramp("#26244e", "#2c2650", "#222a50", "#302a52"));
+    const f = S.facade(n, t - 1, c, low.int(1, 999), { floor: 13, col: low.pick([9, 11, 13]), litChance: 0.5, ac: 0, margin: 2, warm: ramp("#e8b86a", "#c89a68", "#a8b8dc", "#d8a058") });
+    wall.add({ img: f.img }, x, h - t + 1);
+    wall.rect(x, h - t + 1, 1, t, mul(c, 0.55));
+    x += n;
+  }
+  inhabited({ img: wall.img, lights: top }, { seed: 614, tones: { shade: hex("#1e1c40"), light: hex("#4c4884"), pane: hex("#010101") }, roofs: 0.8 });
+  wall.img.blit(top, 0, 0);
   const n = (s: string, c: string, x: number, y: number, v = false) => wall.add(S.neon(s, hex(c), { font: "s12", vertical: v, pad: 4 }), x, y);
   n("カラオケ", "#ff4f9a", 20, h - 62); n("ゲーム", "#4fd8ff", 88, h - 50); n("薬", "#5af0a0", 150, h - 52); n("ホテル", "#ffb03a", 424, h - 58); n("居酒屋", "#ffd34a", 676, h - 66); n("占い", "#b07aff", 742, h - 58); n("本", "#5ab8ff", 590, h - 48);
   const s = wall.painted;
   return { base, lights, y0, signs: s.img };
+}
+
+/** What holds a big screen: arms with lamps over it, a footway with its rail under it and a ladder at its side. */
+function steelwork(p: Px, lights: readonly Px[], sx: number, sy: number) {
+  const steel = hex("#5a5c92"), dark = hex("#161834"), foot = sy + SCREEN.h + 12;
+  const clear = (x: number, y: number, w: number, h: number) => { for (const l of lights) for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) l.erase(i, j); };
+  clear(sx - 9, foot - 7, SCREEN.w + 18, 10);
+  p.rect(sx - 9, foot - 7, SCREEN.w + 18, 1, steel).rect(sx - 9, foot - 4, SCREEN.w + 18, 1, mul(steel, 0.7)).rect(sx - 9, foot, SCREEN.w + 18, 2, (x, y) => (y === foot ? steel : dark));
+  for (let x = sx - 9; x <= sx + SCREEN.w + 8; x += 10) p.rect(x, foot - 7, 1, 7, steel);
+  for (let x = sx - 4; x < sx + SCREEN.w; x += 30) p.line(x, foot + 2, x + 5, foot + 8, mul(steel, 0.6)).rect(x + 5, foot + 2, 1, 7, mul(steel, 0.6));
+  // bolts along the frame, and the box of the technicians
+  for (let x = sx - 3; x < sx + SCREEN.w + 4; x += 12) p.set(x, sy - 3, hex("#7a7cb4")).set(x, sy + SCREEN.h + 2, hex("#7a7cb4"));
+  for (let y = sy + 6; y < sy + SCREEN.h; y += 12) p.set(sx - 3, y, hex("#7a7cb4")).set(sx + SCREEN.w + 2, y, hex("#7a7cb4"));
+  for (let x = sx + 14; x < sx + SCREEN.w; x += 29) { clear(x - 3, sy - 11, 7, 6); p.rect(x, sy - 9, 1, 5, steel).rect(x - 3, sy - 11, 6, 2, mul(steel, 0.8)).rect(x - 3, sy - 9, 6, 1, hex("#e8dcff")); }
+}
+
+/** A timetable, in five colours. */
+const timetable = (seed: number) => {
+  const p = new Px(15, 21).rect(0, 0, 15, 21, hex("#f0ead8")).rect(0, 0, 15, 3, hex("#4a6a9a")), c = ramp("#e8a0a0", "#a0c8a8", "#e8d490", "#a0b8dc", "#d0b0dc");
+  for (let y = 0; y < 5; y++) for (let x = 0; x < 4; x++) p.rect(1 + x * 3 + (x > 1 ? 1 : 0), 5 + y * 3, 2, 2, c[Math.floor(hash2(x, y, seed) * 5)]);
+  return p.rect(6, 1, 3, 1, hex("#f0ead8")).set(7, 0, hex("#d84a3a"));
+};
+const thermometer = () => { const p = new Px(5, 19).round(0, 0, 5, 19, 2, hex("#ece6d8")).rect(2, 2, 1, 12, hex("#b8b0a8")).rect(2, 7, 1, 8, hex("#d8382e")).rect(1, 15, 3, 2, hex("#d8382e")); for (let y = 3; y < 13; y += 2) p.set(4, y, hex("#6a6478")); return p; };
+
+/** What the class has pushed in above its books: notes, rolls of paper, bags on a hook, a cap. */
+function stuffed(p: Px, seed: number): Px {
+  const r = rng(seed), c = ramp("#d8584a", "#4a86b8", "#e8b84a", "#5a9a6a", "#a86ab8", "#e8e0d0", "#e88aa0");
+  const put = (q: Px, x: number, y: number) => { if (!bare({ img: p }, x, y, q.w, q.h)) return false; p.blit(q, x, y); return true; };
+  for (let j = 0; j < 2; j++) for (let x = 2; x < p.w - 40; x += 43) {
+    const y = j * 44 + 3, foot = y + 39;
+    // a tag with a name under the edge of every cell
+    p.rect(x + 13, foot + 1, 12, 3, hex("#e8e0cc")).rect(x + 15, foot + 2, r.int(5, 8), 1, hex("#6a5a58"));
+    for (let k = 0; k < 14; k++) {
+      const q = r.pick(c), kind = r.int(0, 4), a = x + r.int(1, 28);
+      if (kind === 0) put(new Px(7, 9).rect(0, 0, 7, 9, hex("#e8e2d0")).rect(1, 2, 5, 1, mul(q, 0.8)).rect(1, 4, 4, 1, hex("#a8a0a0")).rect(1, 6, 5, 1, hex("#a8a0a0")).set(3, 0, q), a, y + r.int(2, 14));
+      else if (kind === 1) put(new Px(11, 16).line(1, 0, 5, 4, mul(q, 0.7)).line(9, 0, 5, 4, mul(q, 0.7)).round(0, 4, 11, 12, 3, (i, b) => mul(q, i < 3 ? 1.15 : i > 7 ? 0.65 : b < 6 ? 0.8 : 0.95)), a, y + 1);
+      else if (kind === 2) { const n = r.int(12, 22), t = new Px(4, n).rect(0, 0, 4, n, (i) => mul(mix(q, hex("#f4ecd8"), 0.55), i === 0 ? 1.1 : i === 3 ? 0.6 : 0.92)).rect(1, 0, 2, 1, hex("#5a4a48")); put(t, a, foot - n); }
+      else if (kind === 3) put(new Px(12, 7).ellipse(5, 5, 5, 5, (i, b) => mul(q, i < 4 ? 1.15 : b > 5 ? 0.7 : 0.95)).rect(5, 5, 7, 2, mul(q, 0.75)), a, foot - 7);
+      else { const t = new Px(14, 5); for (let i = 0; i < 2; i++) t.rect(i, 3 - i * 2, 13 - i, 2, (_, b) => mul(i ? q : hex("#e8e2d0"), b === 3 - i * 2 ? 1 : 0.7)); put(t, a, foot - 5); }
+    }
+  }
+  return p;
 }
 
 function windowWall(): Px {
@@ -103,7 +176,7 @@ function windowWall(): Px {
     for (let b = y(GLASS.y0); b < y(GLASS.y1); b++) for (let a = x0; a < x1; a++) p.erase(a, b);
     p.rect(x0 - 5, y(GLASS.y1) + 4, x1 - x0 + 10, 3, mul(frame, 1.25)).rect(x0 - 5, y(GLASS.y1) + 7, x1 - x0 + 10, 1, mul(frame, 0.5));
   }
-  p.blit(P.lockers(W, 88, 6, hex("#a8805c")), 0, y(313));
+  p.blit(stuffed(P.lockers(W, 88, 6, hex("#a8805c")), 615), 0, y(313));
   p.rect(0, h - 6, W, 6, hex("#5a4438"));
   return p;
 }
@@ -151,9 +224,18 @@ function room(seen: Px): World {
   // curtains tied at the pillars, and what the class has pinned there
   const cloth = hex("#8a86a8");
   for (const [i, x] of [178, 206, 406, 434, 634, 662].entries()) { const q = P.curtain(20, 208, cloth, i); w.paste(q, x - 4, 102, Z - 0.1); }
-  for (const [i, x] of [196, 424, 652].entries()) { w.paste(D.plate(["整理整頓", "静かに", "元気よく"][i], hex("#f0e8d4"), hex("#2a2438"), { vertical: true, font: "s10", pad: 2 }), x - 1, 128, Z - 0.215); w.paste(S.poster(14, 20, 31 + i), x - 1, 204, Z - 0.215); }
+  for (const [i, x] of [179, 416, 653].entries()) {
+    w.paste(D.plate(["整理整頓", "静かに", "元気よく"][i], hex("#f0e8d4"), hex("#2a2438"), { vertical: true, font: "s10", pad: 2 }), x, 128, Z - 0.215); w.paste(S.poster(14, 20, 31 + i), x, 204, Z - 0.215);
+    w.paste(timetable(i + 3), x, 229, Z - 0.215).paste(i % 2 ? D.fuseBox(9, 12) : thermometer(), x + (i % 2 ? 2 : 4), i % 2 ? 181 : 181, Z - 0.215).paste(new Px(6, 8).rect(0, 0, 6, 8, hex("#e4dcd0")).rect(2, 2, 2, 4, hex("#a8a098")), x + 4, 262, Z - 0.215);
+  }
   // a thousand cranes, begun and not finished
   for (const [x, n, s] of [[232, 3, 3], [378, 4, 5], [452, 5, 7], [584, 4, 9], [676, 3, 11], [60, 4, 13], [40, 3, 15]] as const) w.paste(P.cranes(n, s), x, 97, Z - 0.3, {}, { noShadow: true });
+  // food for the fish, pencils, a cactus and a paper plane that did not get far
+  sill(new Px(8, 12).rect(0, 2, 8, 10, (a) => mul(hex("#e86a4a"), a < 2 ? 1.2 : a > 5 ? 0.7 : 1)).rect(0, 0, 8, 2, hex("#f0ead8")).rect(1, 5, 6, 4, hex("#ffe08a")).rect(3, 6, 3, 2, hex("#2f6a9a")), 660);
+  sill(new Px(9, 16).line(2, 0, 3, 8, hex("#e8b84a")).line(5, 1, 5, 8, hex("#d8584a")).line(8, 2, 6, 8, hex("#4a86b8")).rect(1, 8, 7, 8, (a) => mul(hex("#7a8ac0"), a < 3 ? 1.2 : a > 5 ? 0.7 : 1)), 70);
+  sill(new Px(9, 15).round(2, 0, 5, 10, 2, (a) => mul(hex("#5a9a62"), a < 4 ? 1.15 : 0.75)).rect(0, 3, 2, 3, hex("#5a9a62")).rect(7, 2, 2, 3, hex("#4a7a52")).set(4, 0, hex("#ff9ab8")).rect(1, 9, 7, 6, (a, b) => mul(hex("#c8704a"), b === 9 ? 1.2 : a > 5 ? 0.7 : 1)), 208);
+  w.quad([-1.02, 0.02, 3.36], [0.3, 0, 0.1], [0.1, 0.02, -0.16], { img: new Px(24, 16).poly([[0, 3], [24, 8], [0, 13], [3, 8]], hex("#f4f0e6")).line(0, 8, 23, 8, hex("#a8a4b0")) }, { noOutline: true });
+  w.ball(0.38, 0.035, 3.5, 0.04, 0.035, 0.04, { color: hex("#f0ece0") });
   // speaker and projector
   w.box(-0.21, TOP - 0.1, 3.75, 0.42, 0.13, 0.32, { front: { color: hex("#b8b4c4") }, side: { color: hex("#8a8698") }, bottom: { color: hex("#a09cb0") } }); w.pole(0, 3.9, 0.025, TOP - 0.1, TOP, { color: hex("#8a8698") });
   // his lamp
@@ -214,10 +296,23 @@ export async function compose(q: Quality): Promise<SceneArt> {
 
   const cheer = (s: string) => bigText("s12", s, hex("#fff8f0"), { gap: 1 });
   art.add("wordFocus", cheer("がんばれ!"), { trim: false }).add("wordShort", cheer("お茶の時間"), { trim: false }).add("wordLong", cheer("おつかれ!"), { trim: false });
-  addFigures(art, hex("#fff8f0"));
+  // smaller over the time, between two lines
+  const cap = (s: string) => {
+    const p = new Px(150, 14), n = textWidth("s12", s, 2);
+    text(p, "s12", s, 75, 1, hex("#fff8f0"), { align: "center", gap: 2 });
+    for (const k of [-1, 1]) { const x = 75 + k * (n / 2 + 8); p.rect(k < 0 ? x - 24 : x, 7, 24, 1, hex("#ffd9d4")).rect(x - 1, 6, 3, 3, hex("#fff8f0")); }
+    return p;
+  };
+  art.add("capFocus", cap("がんばれ!"), { trim: false }).add("capShort", cap("お茶の時間"), { trim: false }).add("capLong", cap("おつかれ!"), { trim: false });
+  // figures made of the same lamps as the rest of the screen
+  const led: Paint = (x, y) => (x % 3 === 2 || y % 3 === 2 ? hex("#f0dfe0") : hex("#ffffff"));
+  const min = new Px(20, 12);
+  min.blit(smallWord((p) => text(p, "s12", "min", 0, 0, hex("#fff8f0"), { gap: 1 }), 30, 14), 0, 2);
+  addNumerals(art, { w: 16, h: 28, t: 4, round: 4, pad: 1, colon: 4, paint: led }, min);
+  art.add("runner", tomato(12), { trim: false });
   const mark = (jp: string, en: string, a: RGB, b: RGB) => {
     const p = new Px(SCREEN.w, SCREEN.h);
-    p.rect(0, 0, SCREEN.w, SCREEN.h, (x, y) => { const k = mix(a, b, x / SCREEN.w); return mul(k, (x % 3 === 2 || y % 3 === 2 ? 0.62 : 1) * (y > SCREEN.h - 22 ? 0.42 : 1) * (0.88 + bayer4(x, y) * 0.14)); });
+    p.rect(0, 0, SCREEN.w, SCREEN.h, (x, y) => { const k = mix(a, b, x / SCREEN.w); return mul(k, (x % 3 === 2 || y % 3 === 2 ? 0.62 : 1) * (y > SCREEN.h - 22 ? 0.42 : 1) * (0.88 + bayer4(x, y) * 0.14) * ((x + Math.floor(y / 3) * 3 + 6) % 54 < 21 && y <= SCREEN.h - 22 ? 1.09 : 1)); });
     text(p, "s12", jp, 56, SCREEN.h - 17, hex("#ffffff"), { align: "center", gap: 3, bold: true });
     text(p, "s12", en, 112, SCREEN.h - 17, hex("#ffffff"), { align: "center", gap: 2 });
     return p;

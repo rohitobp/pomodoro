@@ -20,8 +20,8 @@ const scene: SceneModule = {
   look: { x: 428, y: 268 },
   lookTall: { x: 350, y: 270 },
   create(b: Batch): LiveScene {
-    // on the desk under the screen
-    const glass = hourglass(b, "large", [[348, 361]]);
+    // on the sill under the screen, beside the cat; else on a desk
+    const glass = hourglass(b, "large", [[351, 304], [338, 357]]);
     return {
       draw(c) {
         const { t, timer, rest, arc } = c;
@@ -56,11 +56,18 @@ const scene: SceneModule = {
         // the screen
         const live = timer.state === "paused" ? 0.72 : 1;
         b.sprite(phaseMark(c), SCREEN.x, SCREEN.y, { a: live });
-        word(b, c, SCREEN.x + SCREEN.w / 2, SCREEN.y + (timer.clock ? 5 : 20));
-        clock(b, c, SCREEN.x + SCREEN.w / 2, SCREEN.y + 33, { gap: 2 });
-        const len = SCREEN.w - 12;
-        b.rect(SCREEN.x + 6, SCREEN.y + 59, len, 1, 1, 1, 1, 0.3);
-        b.rect(SCREEN.x + 6, SCREEN.y + 58, Math.round(len * clamp01(timer.progress)), 3, 1, 1, 1, 0.95);
+        const mid = SCREEN.x + SCREEN.w / 2;
+        if (clock(b, c, mid, SCREEN.y + 19, { gap: 0 })) word(b, c, mid, SCREEN.y + 4, { prefix: "cap" });
+        else word(b, c, mid, SCREEN.y + 18);
+        // a tomato runs along the line to the end of the session
+        const len = SCREEN.w - 20;
+        const run = Math.round(len * clamp01(timer.progress));
+        for (let i = 0; i <= 10; i++) b.rect(SCREEN.x + 10 + Math.round((len * i) / 10), SCREEN.y + 56, 1, 3, 1, 1, 1, 0.5);
+        b.rect(SCREEN.x + 10, SCREEN.y + 57, len, 1, 1, 1, 1, 0.42);
+        b.rect(SCREEN.x + 10, SCREEN.y + 56, run, 3, 1, 1, 1, 0.95);
+        b.sprite("runner", SCREEN.x + 10 + run - 7, SCREEN.y + 51 - (timer.state === "running" && t % 1 < 0.5 ? 1 : 0));
+        // the picture is renewed from top to bottom
+        b.rect(SCREEN.x, SCREEN.y + Math.floor((t * 20) % 260), SCREEN.w, (t * 20) % 260 < SCREEN.h - 3 ? 3 : 0, 0.12, 0.12, 0.12, 1, true);
         b.sprite("bloom", SCREEN.x + SCREEN.w / 2 - 120, SCREEN.y + SCREEN.h / 2 - 120, { add: true, a: 0.6 * live, tint: tone });
         b.layer("glass", { add: true });
 
@@ -91,7 +98,7 @@ const scene: SceneModule = {
 
         // a paper star on the sill for every session of the day
         for (let i = 0; i < Math.min(8, timer.done); i++) {
-          const x = 226 + i * 17;
+          const x = 226 + i * 15;
           const q = BARS[i % BARS.length];
           const g = mixN(0.8, 1, wobble(t, i));
           b.rect(x - 1, 297, 5, 2, q[0] * g, q[1] * g, q[2] * g);

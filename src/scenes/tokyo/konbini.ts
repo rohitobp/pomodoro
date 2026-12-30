@@ -1,11 +1,21 @@
 import { Fx, type LiveScene, type SceneModule } from "@/engine/types";
 import type { Batch } from "@/engine/batch";
 import { clock, hourglass } from "@/engine/brand";
-import { baked, flame, halos, neonFlicker, passing, phaseMark, rain, ramp, rand, splashes, steam } from "@/engine/effects";
+import { baked, clamp01, flame, halos, neonFlicker, passing, phaseMark, rain, ramp, rand, splashes, steam } from "@/engine/effects";
 import meta from "@/scenes/data/tokyo/konbini.json";
 
-/** Rainy night outside Yoru Mart. The rooftop sign is the timer; the street light follows the phase. */
+/**
+ * Rainy night outside Yoru Mart. The rooftop sign says how long until the next rice balls are ready, and its
+ * bulbs light up around it while you work; the street light follows the phase.
+ */
 const SIGN = { x: 218, y: 168, w: 160, h: 74 };
+/** The bulbs of the sign, from the middle of the top and clockwise, as in art/scenes/tokyo-konbini.ts. */
+const BULBS = Array.from({ length: 76 }, (_, i) => {
+  const [w, h] = [SIGN.w - 6, SIGN.h - 6];
+  const d = ((i / 76) * 2 * (w + h) + w / 2) % (2 * (w + h));
+  const [x, y] = d < w ? [d, 0] : d < w + h ? [w, d - w] : d < 2 * w + h ? [w - (d - w - h), h] : [0, h - (d - 2 * w - h)];
+  return [SIGN.x + 2 + Math.round(x), SIGN.y + 2 + Math.round(y)] as const;
+});
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
@@ -44,8 +54,17 @@ const scene: SceneModule = {
 
         // far side of the road first: people on the pavement are behind the traffic
         baked(b, "main", g);
-        b.sprite(timer.clock ? "adClock" : "ad", SIGN.x + 6, SIGN.y + 12);
-        clock(b, c, SIGN.x + 103, SIGN.y + 30);
+        b.sprite(timer.clock ? "adClock" : "ad", SIGN.x + 6, SIGN.y + 10);
+        // the rice ball blinks, and closes its eyes on breaks
+        b.sprite(`eyes${rest > 0.5 ? 2 : t % 5.3 < 0.18 ? 1 : 0}`, SIGN.x + 23, SIGN.y + 26);
+        clock(b, c, SIGN.x + 113, SIGN.y + 30, { gap: 1 });
+        const lit = timer.progress * BULBS.length;
+        BULBS.forEach(([x, y], i) => {
+          const on = clamp01(lit - i);
+          if (!on) return;
+          b.rect(x, y, 2, 2, 1, 0.93, 0.7, on);
+          if (i % 2 === 0) b.sprite("bulb", x - 4, y - 4, { add: true, a: on * (0.6 + 0.2 * Math.sin(t * 2.2 + i)) });
+        });
         glass(c, { tint: [0.86, 0.84, 1], glow: 0.55 });
         b.sprite(phaseMark(c), SIGN.x + 4, SIGN.y + SIGN.h - 20);
 

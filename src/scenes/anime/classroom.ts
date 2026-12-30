@@ -5,16 +5,19 @@ import type { LiveScene, SceneModule } from "@/engine/types";
 import meta from "@/scenes/data/anime/classroom.json";
 
 /**
- * After the last lesson. The time is on the blackboard, where chalk drawings appear one by one while
- * the sun goes down. On a break she stretches and a paper plane sails across the room.
+ * After the last lesson. Somebody has written the time on the blackboard with great care: in yellow while
+ * there is work, in blue and pink on breaks. The line under it grows with the session, chalk drawings appear
+ * one by one and the sun goes down. On a break she stretches and a paper plane sails across the room.
  */
 const BOARD = 500;
+/** Each kind of session has a chalk of its own. */
+const CHALK = { phaseFocus: "d", phaseShort: "e", phaseLong: "f" } as const;
 const H = 520;
 const DOODLE_AT = [[592, 186], [628, 190], [664, 184], [590, 220], [628, 224], [662, 220], [604, 250], [640, 250]] as const;
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: { x: 420, y: 178, w: 160, h: 78 },
+  keep: { x: 414, y: 178, w: 170, h: 82 },
   look: { x: 424, y: 262 },
   lookTall: { x: 442, y: 270 },
   create(b: Batch): LiveScene {
@@ -32,9 +35,15 @@ const scene: SceneModule = {
 
         // blackboard
         b.sprite("duty", 388, 186, { a: 0.8 });
-        const ticking = clock(b, c, BOARD, 213);
-        word(b, c, BOARD, ticking ? 181 : 204, { a: 0.96 });
-        b.sprite(phaseMark(c), BOARD - 62, 239, { a: 0.95 });
+        const now = phaseMark(c);
+        const ticking = clock(b, c, BOARD, 205, { prefix: CHALK[now as keyof typeof CHALK], gap: -2 });
+        word(b, c, BOARD, ticking ? 178 : 184, { a: 0.96 });
+        word(b, c, ticking ? 434 : BOARD + 2, ticking ? 201 : 208, { prefix: "chum" });
+        b.sprite(now, BOARD - 62, 243, { a: 0.95 });
+        if (ticking) {
+          b.sprite("lineOff", BOARD - 44, 236);
+          b.part(now.replace("phase", "line"), BOARD - 44, 236, 0, 0, Math.round(88 * clamp01(arc)), 6);
+        }
         const full = clamp01(arc) * DOODLE_AT.length;
         DOODLE_AT.forEach(([x, y], i) => b.sprite(`doodle${i}`, x, y, { a: 0.92 * clamp01((full - i) * 3) }));
         for (let i = 0; i < Math.min(10, timer.done); i++) b.sprite(`tally${i % 5}`, 562 + Math.floor(i / 5) * 18, 238, { a: 0.9 });

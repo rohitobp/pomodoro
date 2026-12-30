@@ -8,13 +8,13 @@ import meta from "@/scenes/data/tokyo/lantern-house.json";
  * A ramen house as night falls. Twelve lanterns under the eaves light up one by one while someone studies
  * on the terrace; on breaks friends come to eat and the wind brings cherry petals.
  */
-const SIGN = { x: 314, y: 207, mid: 70, h: 59 };
+const SIGN = { x: 314, y: 207, mid: 84, h: 59 };
 const LAMPS = 12;
 const STOOLS = [312, 346, 448] as const;
 
 const scene: SceneModule = {
   meta: meta as unknown as SceneModule["meta"],
-  keep: { x: 323, y: 215, w: 122, h: 36 },
+  keep: { x: 326, y: 212, w: 148, h: 54 },
   look: { x: 412, y: 254 },
   lookTall: { x: 400, y: 268 },
   create(b: Batch): LiveScene {
@@ -56,12 +56,20 @@ const scene: SceneModule = {
         // the sign
         const cx = SIGN.x + SIGN.mid;
         b.sprite(phaseMark(c), cx - 36, SIGN.y + SIGN.h - 11, { a: 0.55 + 0.45 * sign });
-        if (timer.clock) b.sprite("timeGlow", cx - 48, SIGN.y + 23 - 28, { add: true, a: sign });
-        if (!clock(b, c, cx, SIGN.y + 14, { gap: 0, a: 0.5 + 0.5 * sign })) {
-          const nx = Math.round(cx - b.meta.frames.name[2] / 2);
+        const tube = 0.5 + 0.5 * sign;
+        if (timer.clock) {
+          b.sprite("timeGlow", cx - 59, SIGN.y + 27 - 31, { add: true, a: sign });
+          b.sprite("leftGlow", SIGN.x + 28 - 26, SIGN.y + 32 - 19, { add: true, a: sign });
+          b.sprite("left", SIGN.x + 15, SIGN.y + 25, { a: tube });
+        }
+        if (!clock(b, c, cx, SIGN.y + 13, { gap: -1, a: tube })) {
+          // the name of the house, for those who hide the time
+          const nx = Math.round(SIGN.x + 66 - b.meta.frames.name[2] / 2);
           b.sprite("nameGlow", nx, SIGN.y + 5, { add: true, a: sign });
           b.sprite("name", nx, SIGN.y + 5, { a: 0.42 + 0.58 * sign });
         }
+
+        b.sprite(`chime${1 + Math.round(Math.sin(t * 1.3) * (0.5 + 0.5 * Math.sin(t * 0.37)) * mixN(0.8, 1.2, rest))}`, 418, 126);
 
         // people: one at the books all session, company when it is time to eat
         const eat = Math.floor(t * 1.6);

@@ -2,14 +2,15 @@ import * as A from "../lib/actors";
 import { SceneArt, addBaked } from "../lib/atlas";
 import { bake } from "../lib/bake";
 import { puffs } from "../lib/bits";
-import { addFigures } from "../lib/brand";
 import * as K from "../lib/clutter";
 import { type RGB, bayer4, clamp, hex, mix, mul, ramp, smooth } from "../lib/color";
 import { breadShelves, rooftiles, stonework, sunlight } from "../lib/daylight";
+import { bloom, crack, etch, letters, lichen, moss, tuft } from "../lib/detail";
 import { bigText, text, textWidth } from "../lib/font";
 import { potted, vine } from "../lib/house";
 import * as N from "../lib/nature";
-import { fbm, hash2, rng } from "../lib/noise";
+import { cells, fbm, hash2, rng, vnoise } from "../lib/noise";
+import { addNumerals, smallWord } from "../lib/numerals";
 import { pennants } from "../lib/props";
 import { type Pt, Px } from "../lib/px";
 import { type Light, Relief } from "../lib/relief";
@@ -51,7 +52,8 @@ function hydrangea(w: number, h: number, seed: number, tones: RGB[], ball = 7): 
       const c = r.pick(tones);
       const id = R.newId();
       const s = ball * r.range(0.8, 1.15);
-      R.ellipsoid(x, y, s, s * 0.86, { c: (a, b) => mul(c, hash2(a >> 1, b >> 1, seed) > 0.72 ? 1.24 : hash2(a, b, seed + 2) > 0.8 ? 0.8 : 1), z: cr * 0.8 + 6, id });
+      // every ball is made of many small flowers of four petals
+      R.ellipsoid(x, y, s, s * 0.86, { c: (a, b) => { const [d1, d2, n] = cells(a / 2.9, b / 2.7, seed + k); return d2 - d1 < 0.13 ? mul(c, 0.7) : d1 < 0.2 ? mix(c, hex("#fffbe0"), 0.6) : mul(c, 0.94 + n * 0.34); }, z: cr * 0.8 + 6, id });
     }
   return R.light(TREE, LIT).base;
 }
@@ -130,6 +132,62 @@ function floats(): Px {
   return p.rect(39, 0, 1, 8, hex("#e8dcc0")).rect(52, 0, 1, 12, hex("#e8dcc0")).rect(46, 0, 1, 20, hex("#e8dcc0"));
 }
 
+/** The ginger cat of the bakery, who looks out between the flowers. */
+const ginger = (): Px => letters(".o........o.|.oo......oo.|.opo....opo.|.oooooooooo.|oooddoddoooo|oooodoodoooo|oeeooooooeeo|oekoooooekoo|ooowwnnwwooo|doowwwwwwood|dooowwwwoood|.oooooooooo.|ooowwwwwwooo|oodwwwwwwdoo|ooowwwwwwooo|oodwwwwwwdoo|oooowwwwoooo", { o: hex("#f0a050"), d: hex("#c8742e"), p: hex("#f0b0a0"), e: hex("#e8f0a0"), k: hex("#2a2028"), w: hex("#fff2dc"), n: hex("#d8705a") });
+
+/** The baker, from the counter up. */
+const baker = (): Px => letters("....wwwww.....|...wwwwwww....|...wwwwwwv....|....wwwwv.....|....hsssh.....|....sksks.....|....sssss.....|.....sts......|....rrrrr.....|..wwwbwbwww...|.wwwwbwbwwww..|.wwwbbbbbwww..|.wwwbbbbbwww..|.swwbbbbbwws..|ttttttttttttt.|.ooqooqooqoo..|.wwwbbbbbwww..|..wwbbbbbww...|...wbbbbbw....|...wbbbbbw....|...wbbbbbw....|...wbbbbbw....", { w: hex("#fffaf0"), v: hex("#d8d4d8"), h: hex("#5a3424"), s: hex("#f0bc94"), k: hex("#2a2028"), t: hex("#8a5a34"), r: hex("#d8343c"), b: hex("#3f8fb8"), o: hex("#d8924a"), q: hex("#f4c078") });
+
+/** Flowers under a window: red, pink and white ones, leaves that hang over the board. `at` is where the box stands on the wall. */
+function flowerBox(w: number, at: number): Px {
+  const p = new Px(w, 24), r = rng(at);
+  p.rect(0, 9, w, 7, (x, y) => mul(hex("#9a6238"), y === 9 ? 1.25 : y === 15 ? 0.66 : (x + 3) % 13 === 0 ? 0.78 : 0.94 + (fbm(x / 7, y, 2, 4) - 0.5) * 0.2));
+  for (const x of [5, w - 7]) p.rect(x, 16, 2, 2, hex("#5a4a48")).set(x + 1, 18, hex("#5a4a48"));
+  for (let i = 0; i < 90; i++) { const x = r.int(0, w - 2), y = r.int(5, 11), c = r.pick(ramp("#3f8a44", "#57a850", "#76c062", "#2f7040")); p.set(x, y, c).set(x + 1, y, mul(c, 1.12)).set(x, y + 1, mul(c, 0.82)); }
+  for (let i = 0; i < 9; i++) { const x = r.int(1, w - 2), n = r.int(3, 11); for (let j = 0; j < n; j++) p.set(x + Math.round(Math.sin(j / 2 + i) * 0.9), 10 + j, j % 3 === 2 ? hex("#76c062") : hex("#3f8a44")); }
+  for (let i = 0; i < 17; i++) { const x = 1 + Math.round((i / 16) * (w - 5)) + r.int(-1, 1), y = r.int(1, 7), c = r.pick(ramp("#ff6a7a", "#ff8fa0", "#fff0f0", "#f0485a", "#ffb8c4")); p.rect(x, y + 1, 3, 1, c).rect(x + 1, y, 1, 3, c).set(x + 1, y + 1, hex("#ffe48a")).set(x + 2, y + 2, mul(c, 0.76)); }
+  return p;
+}
+
+/** What years by the sea do to a wall, and the small stones that only a mason sees. */
+function worn(wall: S.Wall) {
+  const p = wall.img, r = rng(1407), dark = hex("#a8926e"), pale = hex("#fffaf0"), clay = ramp("#c8845c", "#b8704c", "#d49468");
+  const cream = (x: number, y: number) => { if (!p.alpha(x, y)) return false; const c = p.get(x, y); return c[0] > 205 && c[2] > 165 && c[0] - c[2] < 58; };
+  // rain that runs down from ledges and window boxes
+  etch(p, 0, 0, p.w, p.h - 14, (c, x, y) => { if (!cream(x, y)) return null; const from = y > 84 ? 84 : y > 70 ? 70 : 8, n = vnoise(x / 1.6, from, 41) - 0.52 - (y - from) / 70; return n > 0 && n * 5 > bayer4(x, y) * 0.8 ? mix(c, dark, Math.min(0.32, n * 1.4)) : null; });
+  // dentils under the cornice and under the band
+  for (let x = 2; x < p.w; x += 7) { wall.rect(x, 8, 4, 3, hex("#e4d0aa")).rect(x, 11, 4, 1, hex("#b79c74")).rect(x + 4, 9, 1, 2, hex("#c4ab84")); if (x % 2) wall.rect(x, 83, 4, 2, hex("#dcc79e")).rect(x, 85, 4, 1, hex("#b79c74")); }
+  // bricks where the plaster has gone
+  for (const [bx, by, bw, bh] of [[137, 101, 13, 9], [306, 104, 8, 11], [156, 74, 9, 4], [20, 110, 16, 12]] as const) {
+    const gone = (x: number, y: number) => { const u = (x - bx) / bw, v = (y - by) / bh; return u * u + v * v < 0.5 + fbm(x / 4, y / 4, 2, bx) * 0.8; };
+    etch(p, bx - bw, by - bh, bw * 2, bh * 2, (c, x, y) => {
+      if (!gone(x, y) || !cream(x, y)) return null;
+      if (!gone(x, y - 1) || !gone(x - 1, y)) return dark;
+      if (!gone(x, y + 1) || !gone(x + 1, y)) return pale;
+      const row = Math.floor(y / 4), u = x + (row % 2) * 4;
+      return y % 4 === 3 || u % 8 === 7 ? hex("#d8c4a0") : mul(clay[Math.floor(hash2(Math.floor(u / 8), row, 3) * 3)], y % 4 === 0 ? 1.1 : 0.98);
+    });
+  }
+  const where = cream;
+  for (const [x, y, n, a] of [[150, 20, 18, 2.4], [214, 72, 12, 1.9], [226, 20, 22, 0.9], [146, 110, 16, 1.2], [300, 92, 20, 1.8], [128, 86, 12, 0.5], [290, 60, 14, 1.4], [80, 30, 20, 1.2], [40, 90, 24, 0.4]] as const) crack(p, r, x, y, n, a, hex("#8a7454"), pale, { where, k: 0.62, fork: 0.1 });
+  // windows: a flat arch with its keystone, folds and lace on the curtains, putty, hinges and hooks for the shutters
+  for (const x of [92, 168, 244]) {
+    for (let a = -3; a < 35; a++) wall.rect(x + a, 17, 1, 5, (_, b) => mul(hex("#ecdcb8"), (a + 45) % 6 === 0 ? 0.76 : b === 17 ? 1.08 : 0.97));
+    wall.rect(x + 13, 15, 6, 7, (a, b) => mul(hex("#f4e8c8"), a === x + 18 || b === 21 ? 0.82 : 1.02));
+    for (const a of [x + 2, x + 21]) { p.rect(a, 26, 9, 15, (u, v) => mul(hex("#f6efe4"), [1, 0.93, 0.86, 0.96, 1.02, 0.9, 0.84, 0.97, 1][u - a] * (v < 28 ? 0.92 : 1))); for (let u = 0; u < 9; u++) if (u % 2) p.set(a + u, 40, hex("#6a9fc0")); p.rect(a - 1, 25, 11, 1, hex("#8a5a34")); }
+    for (const [sx, s] of [[x - 16, 13], [x + 34, 0]] as const) {
+      p.frame(sx + 1, 23, 12, 42, hex("#347aa0")).rect(sx + 1, 43, 12, 2, hex("#347aa0"));
+      for (const b of [28, 58]) p.rect(sx + s - (s ? 2 : 0), b, 3, 2, hex("#2a3a4a"));
+      p.rect(sx + 6, 66, 2, 2, hex("#5a5048"));
+    }
+    wall.rect(x - 4, 72, 40, 1, dark);
+    p.blit(flowerBox(40, x), x - 4, 56);
+  }
+  // moss and drift on the stones of the base
+  moss(p, 0, p.h - 14, p.w, 14, ramp("#6a8a4a", "#86a45a", "#a4bc70"), { seed: 5, least: 0.6, deep: 3 });
+  lichen(p, 0, p.h - 14, p.w, 14, hex("#e8dcc0"), { seed: 6, cover: 0.3 });
+}
+
 function bakery(): S.Painted {
   // 325 x 202 px, 35 px per metre; the street corner is its right edge
   const w = 325;
@@ -149,17 +207,24 @@ function bakery(): S.Painted {
     wall.rect(x - 4, 64, 40, 8, (a, b) => mul(hex("#9a6238"), b === 64 ? 1.2 : 0.92));
     for (let k = 0; k < 15; k++) { const fx = x - 3 + k * 2.6; const fy = 59 + hash2(k, x, 3) * 5; wall.rect(fx - 1, fy + 1, 4, 5, hex("#4f9a4a")); wall.rect(fx, fy, 3, 3, [hex("#ff6a7a"), hex("#ff8fa0"), hex("#fff0f0")][Math.floor(hash2(k, x, 8) * 3)]); }
   }
+  worn(wall);
   // name of the shop
   const sign = new Px(150, 23);
   sign.rect(0, 0, 150, 23, (x, y) => mul(hex("#3a6f9a"), 0.95 + hash2(x >> 3, y, 2) * 0.08)).frame(0, 0, 150, 23, hex("#fbf1dc"));
   text(sign, "s12", "うみねこ", 30, 6, CREAM, { gap: 2 });
   text(sign, "s12", "BAKERY", 92, 6, hex("#ffd884"), { gap: 1, bold: true });
   sign.line(6, 13, 12, 8, CREAM).line(12, 8, 16, 12, CREAM).line(16, 12, 20, 8, CREAM).line(20, 8, 26, 13, CREAM).line(6, 14, 12, 9, CREAM).line(20, 9, 26, 14, CREAM);
+  for (const [x, y] of [[3, 3], [146, 3], [3, 19], [146, 19]] as const) sign.set(x, y, hex("#d8c48a"));
+  etch(sign, 1, 1, 148, 21, (c, x, y) => (fbm(x / 9, y / 2.2, 3, 33) > 0.66 && c[2] > c[0] ? mul(c, 0.86) : null));
   wall.add(sign, 150, 86, { shadow: 2 });
   // shop window and door
   const wood = hex("#8a5430");
   wall.rect(136, 118, 126, 68, wood).rect(136, 118, 126, 2, mul(wood, 1.3));
   const inside = breadShelves(118, 58, 7);
+  // prices, a lamp over every shelf and the baker, who has just brought another tray
+  for (const y of [19, 38, 55]) for (let x = 7; x < 116; x += 17) inside.rect(x, y, 6, 4, hex("#fff6e0")).rect(x + 1, y + 1, 4, 1, hex("#c8684a"));
+  for (const x of [20, 100]) inside.rect(x, 0, 1, 5, hex("#3a2a20")).poly([[x - 4, 9], [x - 1, 4], [x + 2, 4], [x + 5, 9]], hex("#c8483c")).rect(x - 2, 9, 5, 1, hex("#fff2b8"));
+  inside.blit(baker(), 84, 21);
   wall.img.blit(inside, 140, 122, { map: (c, x, y) => mix(mul(c, 0.92), hex("#ffcf8a"), 0.12 + 0.1 * Math.max(0, 1 - Math.hypot((x - 59) / 60, y / 30))) });
   for (const x of [178, 220]) wall.rect(x, 120, 3, 62, wood);
   for (let y = 122; y < 180; y++) for (let x = 140; x < 258; x++) { const k = (x + y * 0.8) % 74; if (k < 9 || (k > 13 && k < 16)) wall.img.set(x, y, mix(wall.img.get(x, y), hex("#e6f6ff"), 0.34)); }
@@ -178,9 +243,9 @@ function bakery(): S.Painted {
   for (const x of [166, 224, 282]) { wall.rect(x, 80, 1, 6, hex("#3a3f52")); wall.rect(x - 3, 85, 8, 3, hex("#3a6f9a")); wall.rect(x - 1, 88, 4, 1, hex("#fff2b0")); }
   wall.img.blit(pennants(206, 8, 0), 100, 6);
   wall.add(K.gasMeter(), 114, 152, { shadow: 2 });
-  wall.img.blit(K.pipe(new Px(8, 80), [[4, 0], [4, 80]], hex("#c8b48e"), 2), 119, 74);
+  K.pipe(wall.img, [[123, 74], [123, 153]], hex("#c8b48e"), 2);
   wall.img.blit(vine(34, 84, 21, { strands: 7, min: 0.35, bloom: hex("#ff9fc8") }), 296, 8).blit(vine(30, 60, 23, { strands: 6, min: 0.3, bloom: hex("#ff9fc8") }), 122, 8);
-  wall.rect(262, 52, 9, 11, hex("#f0a050")).rect(262, 49, 3, 4, hex("#f0a050")).rect(268, 49, 3, 4, hex("#f0a050")).rect(264, 55, 1, 2, hex("#2a2028")).rect(268, 55, 1, 2, hex("#2a2028"));
+  wall.img.blit(ginger(), 262, 45).blit(flowerBox(40, 244), 240, 56);
   // letterbox, lamp and meter
   wall.rect(116, 132, 12, 16, RED).rect(118, 136, 8, 2, hex("#5a1418"));
   return wall.painted;
@@ -191,12 +256,34 @@ function awningCloth(w: number, h: number, stripe: number, scallop: boolean): Px
   return p.rect(0, 0, w, h, (x, y) => {
     const k = Math.floor(x / stripe);
     if (scallop && y > h * 0.45 && Math.hypot((x % stripe) - stripe / 2 + 0.5, (y - h * 0.45) * (stripe / h)) > stripe / 2) return null;
-    return mul(k % 2 ? CREAM : RED, 0.96 + (scallop ? 0 : 0.06 * Math.sin((x / stripe) * Math.PI)));
+    if (scallop && Math.floor(y) === Math.floor(h * 0.3)) return mul(k % 2 ? CREAM : RED, 0.84);
+    return mul(k % 2 ? CREAM : RED, (0.96 + (scallop ? 0 : 0.06 * Math.sin((x / stripe) * Math.PI))) * (x % stripe === 0 ? 0.86 : 1) * (0.97 + (fbm(x / 13, y / 5, 2, 61) - 0.5) * 0.16));
   });
 }
 
 function asphalt(w: number, h: number, seed: number): Px {
-  return new Px(w, h).rect(0, 0, w, h, (x, y) => mul(hex("#bdb6ad"), 0.94 + (fbm(x / 40, y / 40, 3, seed) - 0.5) * 0.26 + (hash2(x, y, seed) - 0.5) * 0.1));
+  // stones in the tar, places that were opened and closed again, and long fine cracks
+  return new Px(w, h).rect(0, 0, w, h, (x, y) => {
+    const q = hash2(x, y, seed + 3), split = Math.abs(fbm(x / 58, y / 34, 4, seed + 8) - 0.5), mend = [[70, 88, 74, 34], [452, 176, 58, 52], [600, 60, 96, 26]].some(([a, b, c, d]) => x >= a && x < a + c && y >= b && y < b + d);
+    const edge = [[70, 88, 74, 34], [452, 176, 58, 52], [600, 60, 96, 26]].some(([a, b, c, d]) => x >= a - 1 && x < a + c + 1 && y >= b - 1 && y < b + d + 1) && !mend;
+    return mul(hex("#bdb6ad"), (0.94 + (fbm(x / 40, y / 40, 3, seed) - 0.5) * 0.26 + (hash2(x, y, seed) - 0.5) * 0.1) * (q > 0.985 ? 1.2 : q < 0.02 ? 0.74 : 1) * (split < 0.0028 ? 0.66 : 1) * (edge ? 0.7 : mend ? 0.88 : 1));
+  });
+}
+
+/** The side of the house that gets the wind from the sea: streaks, cracks and a pipe from the gutter. */
+function salted(p: Px): Px {
+  const r = rng(88);
+  etch(p, 0, 6, p.w, p.h - 6, (c, x, y) => { const n = vnoise(x / 2.1, y / 70, 12) - 0.6; return n > 0 && n * 5 > bayer4(x, y) * 0.8 ? mix(c, hex("#a8926e"), 0.28) : null; });
+  for (const [x, y, n, a] of [[60, 70, 40, 1.3], [92, 100, 46, 1.9], [140, 90, 60, 1.5], [24, 90, 50, 1.2], [80, 150, 40, 1]] as const) crack(p, r, x, y, n, a, hex("#8a7454"), hex("#fffaf0"), { k: 0.6, fork: 0.08 });
+  return K.pipe(p, [[82, 6], [82, 209]], hex("#b8a684"), 3);
+}
+
+/** A weed that has come up between the stones, with or without flowers. */
+function weed(seed: number, h: number, c?: readonly RGB[]): Px {
+  const p = new Px(h * 2, h + 2), r = rng(seed), g = ramp("#3f7a3a", "#5a9a48", "#7fbc58", "#a4d470");
+  tuft(p, r, h, h + 1, h, g, { n: Math.round(h * 0.9) });
+  if (c) for (let i = 0; i < 4; i++) bloom(p, r, h + r.int(-h * 0.6, h * 0.6), r.int(2, h * 0.6), 3, c, hex("#ffe07a"));
+  return p;
 }
 
 export function world(): World {
@@ -239,7 +326,7 @@ export function world(): World {
   const x1 = px(291);
   const top = py(182);
   w.paste(bakery(), -34, 182, Z, { gain: 0.62 });
-  w.side(x1, top, Z, 17.4, top + 2, 1, { img: (() => { const s = new S.Wall(S.plaster(170, 210, CREAM, 15, { stain: 0.5 })); s.rect(0, 0, 170, 6, hex("#e9d5b0")).rect(0, 78, 170, 4, hex("#ead7b4")); for (const x of [30, 100]) s.rect(x, 22, 30, 44, hex("#fffaf0")).rect(x + 2, 24, 26, 40, hex("#5f9ec6")).rect(x + 14, 24, 2, 40, hex("#fffaf0")); s.add(S.acUnit(30, 22, hex("#d8dcd8")), 60, 118, { shadow: 3 }).add(S.poster(24, 34, 12, ["海"]), 110, 112); return s.img; })() });
+  w.side(x1, top, Z, 17.4, top + 2, 1, { img: (() => { const s = new S.Wall(salted(S.plaster(170, 210, CREAM, 15, { stain: 0.5 }))); s.rect(0, 0, 170, 6, hex("#e9d5b0")).rect(0, 78, 170, 4, hex("#ead7b4")); for (const x of [30, 100]) s.rect(x, 22, 30, 44, hex("#fffaf0")).rect(x + 2, 24, 26, 40, hex("#5f9ec6")).rect(x + 14, 24, 2, 40, hex("#fffaf0")); s.add(S.acUnit(30, 22, hex("#d8dcd8")), 60, 118, { shadow: 3 }).add(S.poster(24, 34, 12, ["海"]), 110, 112); return s.img; })() });
   w.floor(-13, top, Z, x1 + 13, 5.4, { color: hex("#d8c39c") });
   w.box(-12, top + 0.5, Z + 1, 2.4, 0.5, 2, { front: { color: hex("#d8c39c") } });
   // on the roof: the chimney of the oven, an aerial, a tank and someone's garden
@@ -268,23 +355,28 @@ export function world(): World {
   w.paste(bench(), 194, 351, 11.8);
   w.paste(delivery(), 262, 360, 11.05);
   w.paste(potted(31, hex("#c2663c"), 24, 34, hex("#ff8fa0")), 278, 340, 11.75);
-  w.paste(K.crates(1, hex("#3f8fb8"), 3).crop(0, 9, 24, 14), 336, 378, 10.9);
+  w.paste(K.crates(1, hex("#3f8fb8"), 3), 336, 369, 10.9);
+  // a plinth on the corner of the roof: the hourglass is the emblem of the shop
+  w.paste(new Px(32, 6).rect(0, 0, 32, 6, (x, y) => mul(hex("#ead7b4"), y === 0 ? 1.1 : y === 5 || x === 31 ? 0.72 : y === 3 ? 0.84 : 1)), 263, 177, Z - 0.05);
+  // weeds along the kerb, at the foot of the walls and of the pillar
+  for (const [x, foot, z, h, s] of [[176, 396, 9.88, 6, 1], [118, 396, 9.88, 9, 2], [259, 396, 9.88, 7, 3], [214, 396, 9.88, 5, 4], [522, 407, 9.3, 11, 5], [546, 408, 9.2, 8, 6], [472, 377, 14, 7, 7]] as const) w.paste(weed(s, h, s % 2 ? ramp("#ffffff", "#fff0f4") : undefined), x - h, foot - h - 1, z, {}, { noShadow: true });
 
   // ── right-hand side: a low wall with a rail, gardens and roofs further down ──
   const wallTone = ramp("#b8ac98", "#c8bda8", "#d6cbb6");
   const wx = 3.45;
   const rail = hex("#f2f4f4");
+  const grown = (p: Px, seed: number) => lichen(etch(p, 0, 0, p.w, p.h, (c, x, y) => (c[0] < 116 && fbm(x / 13, y / 9, 3, seed + 70) > 0.52 ? mix(c, hash2(x, y, seed) > 0.5 ? hex("#5f8a3f") : hex("#86ac54"), 0.8) : null)), 0, 0, p.w, p.h, hex("#f0e6c4"), { seed: seed + 71, cover: 0.32, k: 0.5 });
   // flat by the shop, then it follows the slope of the street
   for (const [z0, y0, z1, y1, seed] of [[2.4, 0, 12, 0, 5], [12, 0, 26, drop(26), 6]] as const) {
     const d = z0 - z1;
     const n = Math.round(-d * 32);
-    w.quad([wx, 0.55 + y1, z1], [0, y0 - y1, d], [0, -0.75, 0], { img: stonework(n, 26, wallTone, seed, 13) });
+    w.quad([wx, 0.55 + y1, z1], [0, y0 - y1, d], [0, -0.75, 0], { img: grown(stonework(n, 26, wallTone, seed, 13), seed) });
     w.quad([wx, 0.55 + y1, z1], [0.42, 0, 0], [0, y0 - y1, d], { color: hex("#ded3bf") });
     for (const y of [1.25, 0.92]) w.quad([wx + 0.19, y + y1, z1], [0, y0 - y1, d], [0, -0.055, 0], { color: rail });
   }
   for (let z = 3.4; z < 26; z += 1.9) { const y = z < 12 ? 0 : drop(z); w.pole(wx + 0.21, z, 0.035, y + 0.5, y + 1.25, { color: rail }); }
   // a gate pillar with a cap, warm enough for a cat
-  w.box(px(516, 9.4), 1.42, 9.4, 0.86, 1.8, 0.8, { front: { img: stonework(39, 82, wallTone, 8, 11) }, side: { img: stonework(34, 82, wallTone, 9, 11) }, top: { color: hex("#e8dcc6") } });
+  w.box(px(516, 9.4), 1.42, 9.4, 0.86, 1.8, 0.8, { front: { img: grown(stonework(39, 82, wallTone, 8, 11), 8) }, side: { img: stonework(34, 82, wallTone, 9, 11) }, top: { color: hex("#e8dcc6") } });
   w.box(px(516, 9.4) - 0.06, 1.52, 9.34, 0.98, 0.12, 0.92, { front: { color: hex("#e8dcc6") }, side: { color: hex("#cfc3ad") }, top: { color: hex("#efe4d0") } });
   w.floor(wx + 0.4, 0.3, 2.2, 10, 9.8, { img: new Px(300, 300).rect(0, 0, 300, 300, (x, y) => mul(ramp("#4f8f3c", "#62a344", "#7ab850")[Math.floor(fbm(x / 12, y / 12, 3, 4) * 2.99)], 0.8 + hash2(x, y) * 0.4)) }, { noOutline: true });
   w.paste(hydrangea(150, 66, 11, ramp("#5f86f0", "#7f9cff", "#b07af0", "#f08ac0"), 8), 566, 334, 9.3, { flat: true });
@@ -331,6 +423,10 @@ export function world(): World {
   const cap = new Px(5, 9).rect(1, 0, 3, 8, hex("#f4f0e8")).rect(0, 3, 5, 2, hex("#d8d0c4")).rect(2, 8, 1, 1, hex("#5a544e"));
   for (const y of [84, 115]) for (const x of [518, 530, 542, 570, 582, 594]) w.paste(cap, x, y, zu - 0.2);
   w.paste(K.fuseBox(17, 26, hex("#c0c4c4")), 548, 240, zu - 0.3);
+  // steel bands, steps and the number of the pole
+  for (const y of [132, 178, 232, 272, 322]) w.paste(new Px(12, 3).rect(0, 0, 12, 3, (x, b) => mul(hex("#8a8f98"), b === 0 ? 1.3 : b === 2 ? 0.6 : 1)).rect(5, 1, 2, 1, hex("#e8ecf2")), 550, y, zu - 0.16);
+  for (let y = 96, i = 0; y < 232; y += 17, i++) w.paste(new Px(6, 2).rect(0, 0, 6, 1, hex("#9aa0a8")).rect(0, 1, 6, 1, hex("#5a5f68")), i % 2 ? 561 : 545, y, zu - 0.14);
+  w.paste(K.plate("31", hex("#f4f0e4"), hex("#2f5a8a"), { pad: 1 }), 550, 313, zu - 0.36);
   const lamp = new Px(40, 18).path([[39, 16], [30, 4], [14, 4]], hex("#8a8078"), 2).poly([[2, 5], [16, 2], [18, 8], [4, 9]], hex("#5f9ec6")).rect(4, 9, 13, 2, hex("#fff6d8"));
   w.paste(lamp, 515, 196, zu - 0.2);
   const way = new Px(58, 17).poly([[0, 8], [9, 0], [58, 0], [58, 17], [9, 17]], hex("#2f86b8")).poly([[2, 8], [10, 2], [56, 2], [56, 15], [10, 15]], hex("#3f9ad0"));
@@ -421,6 +517,9 @@ function iceFlag(f: number): Px {
   return p.rect(2, 0, 2, 46, hex("#c9985a"));
 }
 
+/** The cloth under the balloon, without its scalloped edge. The scallops are 8 wide. */
+const CLOTH = { w: 96, h: 42 };
+
 /** Black cat asleep on the pillar, one paw and the tail over the edge. */
 function napper(breath: number, tail: number): Px {
   const p = new Px(56, 40);
@@ -452,7 +551,14 @@ export async function compose(q: Quality): Promise<SceneArt> {
   const art = new SceneArt("anime/seaside", W, H);
   addBaked(art, await bake(world(), ["far", "main"], q, { exposure: 0.42, outline: 0.42 }));
 
-  art.add("sky", skyGradient(W, 306, ramp("#1f5cc4", "#2668d0", "#2f78dc", "#4290e8", "#62abf0", "#8ac8f6", "#b6e0fa", "#dcf2fc"), { curve: 1.1 }), { trim: false });
+  const heaven = skyGradient(W, 306, ramp("#1f5cc4", "#2668d0", "#2f78dc", "#4290e8", "#62abf0", "#8ac8f6", "#b6e0fa", "#dcf2fc"), { curve: 1.1 });
+  // cirrus: threads of ice very high up, combed by the wind, and what an aeroplane has left
+  heaven.each((x, y) => {
+    if (y > 214) return;
+    const v = y + x * 0.16 + Math.sin(x / 83) * 6, comb = fbm(x / 74 + v / 60, v / 2.6, 4, 191), where = fbm(x / 130, y / 46, 3, 193) - 0.5, t = (comb - 0.57) * 1.9 + where * 1.5 - Math.max(0, y - 140) / 150;
+    if (t > 0.02 && t * 5 > bayer4(x, y)) heaven.set(x, y, mix(heaven.get(x, y), hex("#ffffff"), t > 0.2 ? 0.32 : t > 0.1 ? 0.2 : 0.11));
+  });
+  art.add("sky", heaven, { trim: false });
   const tones = ramp("#86a8e0", "#a6c4ee", "#c6dcf6", "#e0edfb", "#f4f9ff", "#ffffff");
   art.add("heap", billow(430, 250, { seed: 52, peaks: [[0.16, 0.12, 0.34], [0.38, 0.13, 0.66], [0.6, 0.15, 0.96], [0.84, 0.14, 0.72], [0.98, 0.1, 0.5]], tones, lx: 0.5, ly: -0.7, size: 1.05 }), { x: 420, y: 70 });
   art.add("heapL", billow(330, 150, { seed: 57, peaks: [[0.1, 0.14, 0.8], [0.4, 0.16, 0.62], [0.68, 0.12, 0.4], [0.9, 0.1, 0.2]], tones, lx: 0.5, ly: -0.7 }), { x: 30, y: 168 });
@@ -492,11 +598,26 @@ export async function compose(q: Quality): Promise<SceneArt> {
   bt.ellipse(41, 19, 6, 4, hex("#ffd0b8")).ellipse(42, 18, 3, 2, hex("#ffffff"));
   for (const [a, b] of [[-19, 7], [-9, 11], [2, 12], [12, 10], [20, 5]] as const) bt.poly([[27, 8], [35, 8], [31 + a, 9 + b]], (x) => gt[x < 31 + a / 2 ? 1 : 0]);
   bt.taper([[31, 11], [31, 4], [35, 0]], 5, 3, gt[2]);
+  // stitches along its ribs and the belt that the ropes hang from
+  for (const k of [-0.62, -0.2, 0.24, 0.66]) for (let y = 14; y < 52; y += 3) { const v = (y - 32) / 23.6, x = Math.round(31 + k * 28 * Math.sqrt(Math.max(0, 1 - v * v))); if (bt.alpha(x, y)) bt.set(x, y, mul(bt.get(x, y), 0.72)); }
+  for (let x = 14; x < 49; x++) { const y = Math.round(49.5 - ((x - 31) / 26) ** 2 * 5); if (bt.alpha(x, y)) bt.set(x, y, hex("#f4dca8")).set(x, y + 1, hex("#a86a3a")); }
   art.add("balloon", bt.outline(hex("#5a1420")), { trim: false });
-  const panel = new Px(92, 42).rect(0, 0, 92, 42, hex("#c8383a")).rect(2, 2, 88, 38, hex("#fffaf0")).rect(2, 27, 88, 13, hex("#ffe9b8"));
-  for (const x of [5, 85]) panel.rect(x, 4, 2, 2, hex("#c8a878"));
-  art.add("panel", panel.outline(hex("#5a1420")), { trim: false });
-  addFigures(art, (_, y) => (y < 9 ? hex("#2f6fc0") : hex("#23508f")));
+  // the cloth hangs from a rod, with the edge of the awning of the shop
+  const cloth = new Px(CLOTH.w + 14, CLOTH.h + 13), CX0 = 7, seam = hex("#5a1420");
+  cloth.rect(CX0, 5, CLOTH.w, CLOTH.h, (x, y) => {
+    const [u, v] = [x - CX0, y - 5], fold = 1 - 0.035 * (1 + Math.sin(u / 5.3 + 0.6)) * (1 - v / 90);
+    if (u === 0 || u === CLOTH.w - 1) return hex("#c8383a");
+    if (u === 2 || u === CLOTH.w - 3 || v === 2) return mul(hex("#f0a89a"), fold);
+    return mul(v > CLOTH.h - 15 ? hex("#ffe4a8") : hex("#fffaf0"), v === CLOTH.h - 15 ? 0.86 : fold);
+  });
+  for (let i = 0; i < CLOTH.w / 8; i++) cloth.rect(CX0 + i * 8, 5 + CLOTH.h, 8, 5, (x, y) => (y - CLOTH.h - 5 > 2 && (x - CX0 - i * 8 === 0 || x - CX0 - i * 8 === 7) ? null : mul(hex("#fff4dc"), y === 5 + CLOTH.h ? 0.82 : 1)));
+  cloth.outline(seam);
+  // the rod, its red knobs, and the loops of the cloth around it
+  cloth.rect(2, 1, CLOTH.w + 10, 4, (_, y) => mul(hex("#b87a44"), [1.3, 1.1, 0.9, 0.62][y - 1])).ellipse(2.5, 3, 2.5, 2.8, RED).ellipse(CLOTH.w + 11.5, 3, 2.5, 2.8, RED).set(2, 1, hex("#ff9a8a")).set(CLOTH.w + 11, 1, hex("#ff9a8a"));
+  for (let x = CX0 + 6; x < CX0 + CLOTH.w; x += 14) cloth.rect(x, 0, 5, 6, (a) => mul(hex("#fffaf0"), a === x + 4 ? 0.76 : a === x ? 0.9 : 1));
+  art.add("panel", cloth, { trim: false });
+  art.add("scallop", new Px(8, 5).rect(0, 0, 8, 5, (x, y) => (y > 2 && (x === 0 || x === 7) ? null : mul(RED, y === 0 ? 0.8 : x < 2 ? 1.12 : 1))), { trim: false });
+  addNumerals(art, { w: 16, h: 24, t: 5, round: 5, pad: 1, colon: 5, paint: (_, y, { d, side }) => (d > 0.72 && side > 0 ? hex("#1f4684") : mix(hex("#3f86d8"), hex("#23508f"), y / 24)), finish: (p) => { const from = p.clone(); return p.each((x, y) => { if (!from.alpha(x, y) && from.alpha(x - 1, y - 1)) p.set(x, y, hex("#d0dcea")); }); } }, smallWord((p) => text(p, "s12", "min", 0, 0, hex("#23508f"), { gap: 1 }), 34, 14));
   const mark = (jp: string, en: string, c: RGB) => { const p = new Px(88, 14), n = textWidth("s10", jp, 2), x = (p.w - n - 6 - textWidth("s10", en, 1)) >> 1; text(p, "s10", jp, x, 0, c, { gap: 2 }); return text(p, "s10", en, x + n + 6, 0, c, { gap: 1 }); };
   art.add("phaseFocus", mark("集中", "FOCUS", RED), { trim: false }).add("phaseShort", mark("休憩", "BREAK", hex("#1f8a6a")), { trim: false }).add("phaseLong", mark("休息", "REST", hex("#5a5ac0")), { trim: false });
   art.add("name", bigText("s12", "うみねこ", hex("#2f6fc0"), { gap: 0 }).crop(0, 0, 90, 22), { trim: false });

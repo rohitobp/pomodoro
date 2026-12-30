@@ -10,7 +10,7 @@ export type Framing = {
   /** Same for tall screens */
   tall: readonly [number, number];
 };
-export type Placed = { scale: number; x: number; y: number; w: number; h: number };
+export type Placed = { scale: number; x: number; y: number; w: number; h: number; /** Rows at the bottom that the controls of the timer cover. */ foot?: number };
 
 /**
  * `dw` and `dh` are device pixels. Returns the zoom and the visible part of the scene. The zoom is a whole
@@ -24,11 +24,18 @@ export function frame(f: Framing, dw: number, dh: number, ui = 0): Placed {
   let s = Math.max(1, Math.round(dh / rows));
   while (s > 1 && dw / s < rows * 0.645) s--;
   while (dw / s > W - 20 || dh / s > H - 6) s++;
-  // small phones: come closer if what matters would otherwise be behind the panel at the end of the scene
-  const panel = (dw < 656 * ui ? 204 : dh < 480 * ui ? 94 : 116) * ui;
+  // how much the controls cover in each of their shapes, with the tabs on their edge: phones, phones on their
+  // side, tablets and wide screens (see dock.module.css). The frame and letters of Dark Fantasy take more room
+  const phone = dw < 656 * ui, low = !phone && dh <= 480 * ui;
+  const panel = (phone ? (rows < 300 ? 243 : 204) : low ? 145 : dw < 1033 * ui ? 205 : 116) * ui;
+  const room = dh - panel - 62 * ui;
+  // the smallest ones: go further away until what matters fits between the bar and the panel
+  if (phone || low) s = Math.max(fill, Math.min(s, room / c[3]));
+  // or come closer if it would otherwise be behind the panel at the end of the scene, as long as it still fits
   const behind = () => ui > 0 && (c[1] + c[3] - (H - 3 - dh / s)) * s > dh - panel;
-  while (behind() && dw / (s + 1) >= c[2] + 14) s++;
-  if (behind()) s = Math.max(s, dw / (c[2] + 14));
+  const most = Math.min(dw / (c[2] + 14), room / c[3]);
+  while (behind() && s + 1 <= most) s++;
+  if (behind()) s = Math.max(s, most);
   // very tall and narrow: the zoom that reaches the bottom would cut it at the sides
   if (dw / s < c[2] + 14) s = fill;
   const w = Math.ceil(dw / s), h = Math.ceil(dh / s);
@@ -47,5 +54,5 @@ export function frame(f: Framing, dw: number, dh: number, ui = 0): Placed {
   const top = Math.max(free, (62 * ui) / s);
   const foot = Math.max(free, panel / s);
   const y = Math.min(Math.max(ty - h / 2, c[1] + c[3] + foot - h), c[1] - top);
-  return { scale: s, x: Math.round(Math.min(W - 10 - w, Math.max(10, x))), y: Math.round(Math.min(H - 3 - h, Math.max(3, y))), w, h };
+  return { scale: s, x: Math.round(Math.min(W - 10 - w, Math.max(10, x))), y: Math.round(Math.min(H - 3 - h, Math.max(3, y))), w, h, foot: panel / s };
 }
